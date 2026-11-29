@@ -1,14 +1,35 @@
 # Schola for Godot
 
-Schola for Godot brings AMD's reinforcement-learning toolkit to Godot 4.7. Built for game developers, machine learning researchers, and simulation developers, it allows AI agents to train through trial and error in Godot's 3D physics worlds and then run natively inside the game, without Python. CSC301 Team 20 develops this C++ GDExtension port in partnership with AMD.
+Schola for Godot brings AMD's reinforcement-learning toolkit to Godot 4.7. Built for game developers, machine learning researchers, and simulation developers, it allows AI agents to train through trial and error in Godot's 3D physics worlds and then run natively inside the game, without Python. CSC301 Team 20 develops this C++ GDExtension (native Godot plugin) port in partnership with AMD.
+
+**The problem:** to train an agent in a game engine with reinforcement learning (RL), developers must connect the game to Python training libraries, keep both sides in sync at every step, and then find a way to run the trained model in the finished game, where Python is not available.
+
+**Contents:** [Partner](#partner) · [Key features](#key-features) · <!-- [Demo video](#demo-video) · -->[Access and installation](#access-and-installation) · [Where to start](#where-to-start) · [Core workflows](#core-workflows) · [Project overview](#project-overview) · [Non-Functional Requirements](#non-functional-requirements) · [Automated testing and distribution](#automated-testing-and-distribution) · [Maintaining and integrating the codebase](#maintaining-and-integrating-the-codebase) · [Project resources](#project-resources) · [License](#license)
+
+## Partner
+
+[AMD Schola](https://github.com/GPUOpen-LibrariesAndSDKs/Schola) is AMD's open-source plugin that connects Unreal Engine games to Python RL trainers and runs trained models inside the game. It had no version for Godot, a free and open-source game engine, so the Schola team partnered with us to build one.
+
+- **Contact:** Alexander Cann, Member of Technical Staff, [alexander.cann@amd.com](mailto:alexander.cann@amd.com)
+- **Secondary contact:** TianYue "Michael" Liu, Senior Software Engineer, [tianyliu@amd.com](mailto:tianyliu@amd.com)
 
 ## Key features
 
 - **Built from Godot nodes:** create agents and environments with `ScholaEnvironment` and `ScholaAgent`, and set them up in the Inspector or in code.
 - **Ready-made sensors and actuators:** rays, camera, movement, rotation, and teleport.
-- **Training with Python:** connect Stable-Baselines3 or RLlib over gRPC, with one agent or many.
-- **No Python in your game:** run exported ONNX policies directly in Godot.
+- **Training with Python:** connect Stable-Baselines3 or RLlib (Python RL libraries) to Godot over gRPC, a local connection between the two, with one agent or many.
+- **No Python in your game:** export the trained model as an ONNX file (a standard model format) and run it directly in Godot.
 - **Editor tools:** Inspector warnings, a Schola dock, and an episode monitor catch setup problems early.
+
+<!--
+## Demo video
+
+[Watch the D5 demo](<VIDEO_LINK>)
+
+Permission: Athena sample
+- Partner: Alexander Cann, <DATE>, by email reply.
+- "I agree", <FULL_NAME>, <DATE>.
+-->
 
 ## Access and installation
 
@@ -34,7 +55,7 @@ Then follow the [installation guide](Godot/docs/distribution.md) to start traini
 **Requires:** Godot 4.7.2, Python 3.12 with pip, Git LFS, and a C++17 compiler (GCC on Linux, MSVC on Windows, or Apple Clang on macOS).
 
 1. `git clone --recurse-submodules https://github.com/csc301-2026-f/20-AMD-Schola.git`
-2. Fetch the Git LFS files, then create and activate a Python virtual environment.
+2. Run `git lfs pull`, then create and activate a Python virtual environment.
 3. Install SCons: `pip install --require-hashes -r Godot/requirements.txt`
 4. Download ONNX Runtime: `python Godot/tools/setup_onnxruntime.py`. For the training add-on on Windows or Linux, also run `python Godot/tools/setup_grpc.py`.
 5. Build with SCons ([commands per platform](Godot/README.md#build-and-run)) and open the `Godot/` project.
@@ -43,19 +64,28 @@ Then follow the [installation guide](Godot/docs/distribution.md) to start traini
 
 ## Where to start
 
-The [RaceTrack example](Godot/examples/race_track/README.md) covers the full loop: train a car with Stable-Baselines3 PPO, export it to ONNX, and watch the committed policy drive without Python. Its evaluation compares trained and untrained policies on laps, collisions, obstacles, and random layouts. [Watch the video](https://youtu.be/s9P6hWiZxb4).
+The [RaceTrack example](Godot/examples/race_track/README.md) covers the full loop: train a car with Stable-Baselines3 PPO, export it to ONNX, and watch the committed policy (the trained model saved in the repo) drive without Python. Its evaluation compares trained and untrained policies on laps, collisions, obstacles, and random layouts. [Watch the video](https://youtu.be/s9P6hWiZxb4).
 
 ![The committed RaceTrack policy steering around an obstacle](Godot/examples/race_track/media/avoiding_obstacles.png)
 
-For image observations, see the [camera example](Godot/examples/camera_target/README.md). Camera capture needs a display; for headless training, use non-visual sensors or the deterministic fake camera.
+For image observations, see the [camera example](Godot/examples/camera_target/README.md). Camera capture needs a display; for training without a window, use non-visual sensors or the deterministic fake camera.
+
+## Core workflows
+
+1. **Describe the task.** Add a `ScholaEnvironment` with child `ScholaAgent` nodes. Define observation and action spaces in the Inspector or in code, and implement reset and `_get_step_result(agent)` for rewards and episode endings. See [code-defined spaces](Godot/examples/code_defined_spaces/README.md).
+2. **Add sensors and actuators.** Use the built-in rays, camera, movement, rotation, and teleport components, or write your own observation and action hooks. See the [component guide](Godot/README.md#reusable-sensors-and-actuators) and the [interactive component example](Godot/examples/us8_components/README.md).
+3. **Check your setup.** Inspector warnings, the Schola dock, and the episode monitor flag missing or mismatched setup. The [manual environment example](Godot/examples/manual_environment/README.md) tests reset, actions, and results without Python.
+4. **Train with Python.** Install the training add-on and Python client from the [Windows or Linux package](Godot/docs/distribution.md#train-from-the-windows-or-linux-package) or from source. Add a `ScholaTrainingConnector` to the training scene, start Godot, and connect the trainer over localhost gRPC. Keep the connector in training scenes only; see the [training guide](Godot/README.md#train-with-python) for timeouts and reconnecting.
+5. **Train several agents.** One environment can hold agents with different spaces, each ending its episode independently. Use RLlib for mixed agents; see the [two-agent example](Godot/examples/multi_agent/README.md). Our Windows RLlib run completed 4,096 steps and 300 episodes ([US12](Godot/docs/user_stories/US12.md)).
+6. **Run the policy in your game.** Export to ONNX, assign it to `ScholaOnnxPolicy`, and list the agents in `ScholaInferenceStepper`. No Python needed. See [policy setup and observation stacking](Godot/README.md#running-a-trained-policy).
 
 ## Project overview
 
 ### Scope
 
-AMD Schola started as an Unreal Engine plugin, with no Godot version. We rebuilt its features natively for Godot instead of porting the Unreal code line by line, and kept the same workflow: set up a task, train it, play the result.
+We rebuilt Schola's features natively for Godot instead of porting the Unreal code line by line, and kept the same workflow: set up a task, train it, play the result.
 
-- `Godot/`: our plugin, examples, tests, and docs.
+- `Godot/`: our plugin, examples, tests, and docs. See the [directory structure](Godot/README.md#directory-structure) for what each folder does.
 - `Source/`: the original Unreal plugin, unchanged.
 - `Resources/python/`: Schola's Python trainers, shared by both engines.
 
@@ -89,15 +119,6 @@ Made with AMD's feedback:
 - A policy checks the agent's spaces when it starts.
 
 The training connector uses the same gRPC protocol and Python wrappers as Unreal Schola.
-
-## Core workflows
-
-1. **Describe the task.** Add a `ScholaEnvironment` with child `ScholaAgent` nodes. Define observation and action spaces in the Inspector or in code, and implement reset and `_get_step_result(agent)` for rewards and episode endings. See [code-defined spaces](Godot/examples/code_defined_spaces/README.md).
-2. **Add sensors and actuators.** Use the built-in rays, camera, movement, rotation, and teleport components, or write your own observation and action hooks. See the [component guide](Godot/README.md#reusable-sensors-and-actuators) and the [interactive component example](Godot/examples/us8_components/README.md).
-3. **Check your setup.** Inspector warnings, the Schola dock, and the episode monitor flag missing or mismatched setup. The [manual environment example](Godot/examples/manual_environment/README.md) tests reset, actions, and results without Python.
-4. **Train with Python.** Install the training add-on and Python client from the [Windows or Linux package](Godot/docs/distribution.md#train-from-the-windows-or-linux-package) or from source. Add a `ScholaTrainingConnector` to the training scene, start Godot, and connect the trainer over localhost gRPC. Keep the connector in training scenes only; see the [training guide](Godot/README.md#train-with-python) for timeouts and reconnecting.
-5. **Train several agents.** One environment can hold agents with different spaces, each ending its episode independently. Use RLlib for mixed agents; see the [two-agent example](Godot/examples/multi_agent/README.md). Our Windows RLlib run completed 4,096 steps and 300 episodes ([US12](Godot/docs/user_stories/US12.md)).
-6. **Run the policy in your game.** Export to ONNX, assign it to `ScholaOnnxPolicy`, and list the agents in `ScholaInferenceStepper`. No Python needed. See [policy setup and observation stacking](Godot/README.md#running-a-trained-policy).
 
 ## Non-Functional Requirements
 
@@ -135,7 +156,10 @@ Both use the same packaging workflow. The [D4 release](https://github.com/csc301
 
 ## Maintaining and integrating the codebase
 
-Start with the [AMD codebase map](Godot/docs/maintenance.md): where the code, shared protocol and Python interfaces, build inputs, tests, and docs live, and how to extend the plugin. The [developer README](Godot/README.md) covers toolchains, setup, builds, and tests.
+Start with the [AMD codebase map](Godot/docs/maintenance.md): where the code, shared protocol and Python interfaces, build inputs, tests, and docs live, and how to extend the plugin.
+
+- **User docs:** [installation guide](Godot/docs/distribution.md), [RaceTrack guide](Godot/examples/race_track/README.md), [inference guide](Godot/docs/inference.md)
+- **Developer docs:** [developer README](Godot/README.md) (toolchains, setup, builds, tests), [development contract](Godot/docs/development_contract.md), [CONTRIBUTING.md](CONTRIBUTING.md), [verification record](Godot/docs/verification.md)
 
 The handoff includes:
 
@@ -147,10 +171,8 @@ The handoff includes:
 
 When extending either engine, keep the shared protocol and Python interfaces compatible.
 
-## Partner and project resources
+## Project resources
 
-- **AMD contact:** Alexander Cann, Member of Technical Staff, [alexander.cann@amd.com](mailto:alexander.cann@amd.com).
-- **Secondary AMD contact:** TianYue "Michael" Liu, Senior Software Engineer, [tianyliu@amd.com](mailto:tianyliu@amd.com).
 - [Current user stories](Godot/docs/user_stories/README.md) and [maintenance and future opportunities](Godot/docs/user_stories/remaining.md).
 - [Team meeting records](deliverables/team/minutes/) and [Trello board](https://trello.com/b/Ry0Qkx2R).
 - Historical [D3 report](deliverables/D3/product-evolution.md), [D3 demo/video](https://youtu.be/JGB_9ZzR93k), [D2 release](https://github.com/csc301-2026-f/20-AMD-Schola/releases/tag/D2), and [D1 prototype](Godot/demo/d1/README.md).
