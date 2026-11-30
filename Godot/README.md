@@ -489,7 +489,7 @@ func take_turn() -> void:
     $Enemy._act(action)
 ```
 
-`state` holds the memory of recurrent models; for other models you can leave it out. The observation must be in the agent's final (adapted) space.
+`state` holds the memory of recurrent models; for other models you can leave it out. The observation must be in the agent's final space, so use the stepper for agents with observation adapters such as `ScholaStacker`.
 
 **Observation stacking.** To let the policy see recent observations, add a `ScholaStacker` to the agent's `observation_adapters`:
 
