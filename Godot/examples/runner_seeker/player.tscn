@@ -1,0 +1,36 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://examples/runner_seeker/player.gd" id="1"]
+
+[sub_resource type="CapsuleShape3D" id="Shape"]
+radius = 0.35
+height = 1.6
+
+[sub_resource type="CapsuleMesh" id="Mesh"]
+radius = 0.35
+height = 1.6
+
+[sub_resource type="StandardMaterial3D" id="Material"]
+resource_local_to_scene = true
+albedo_color = Color(0.1, 0.65, 1, 1)
+roughness = 0.7
+
+[node name="Player" type="CharacterBody3D"]
+collision_layer = 2
+collision_mask = 1
+script = ExtResource("1")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+shape = SubResource("Shape")
+
+[node name="Visual" type="MeshInstance3D" parent="."]
+mesh = SubResource("Mesh")
+material_override = SubResource("Material")
+
+[node name="Role" type="Label3D" parent="."]
+position = Vector3(0, 1.3, 0)
+billboard = 1
+text = "Runner"
+font_size = 48
+pixel_size = 0.015
+outline_size = 8

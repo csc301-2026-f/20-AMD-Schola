@@ -1,0 +1,249 @@
+# Copyright (c) 2026 Advanced Micro Devices, Inc. All Rights Reserved.
+extends Node3D
+
+var host: ScholaTrainingHost
+var training := false
+var active := false
+var paused := false
+var finished := false
+var frame := 0
+var smoke := false
+
+@onready var environment: ScholaEnvironment = $Environment
+@onready var runner: CharacterBody3D = $Arena/Runner
+@onready var seeker: CharacterBody3D = $Arena/Seeker
+
+
+func _ready() -> void:
+	training = "--train" in OS.get_cmdline_user_args()
+	smoke = "--smoke-test" in OS.get_cmdline_user_args()
+	_start.call_deferred()
+
+
+func _start() -> void:
+	if training:
+		var connector := ClassDB.instantiate("ScholaTrainingConnector") as Node
+		if connector == null:
+			push_error("Build both Schola extensions before training.")
+			get_tree().quit(1)
+			return
+		connector.set("start_timeout_sec", 300.0)
+		connector.set("step_timeout_sec", 300.0)
+		add_child(connector)
+		return
+	host = ScholaTrainingHost.new()
+	add_child(host)
+	for operation in [host.initialize_session, host.set_autoreset_mode.bind(2), host.define]:
+		if not _ok(operation.call()):
+			return
+	_reset()
+	if smoke and active:
+		if environment.curriculum == "full":
+			_run_smoke()
+		elif environment.curriculum in ["fast", "obstacles", "duel"]:
+			_run_advanced_smoke()
+		else:
+			_run_curriculum_smoke()
+
+
+func _ok(result: Dictionary) -> bool:
+	if result["status"]["code"] == 0:
+		return true
+	push_error(str(result))
+	active = false
+	get_tree().quit(1)
+	return false
+
+
+func _reset() -> void:
+	active = _ok(host.reset({0: {"seed": 42}})) if smoke else _ok(host.reset({0: {}}))
+	finished = false
+
+
+func _physics_process(_delta: float) -> void:
+	$HUD.update_match(environment, training, paused)
+	if training or smoke or not active or paused:
+		return
+	frame += 1
+	if frame % 2 != 0:
+		return
+	if finished:
+		_reset()
+		return
+	var runner_action := _keyboard_action(KEY_D, KEY_A, KEY_S, KEY_W, KEY_E)
+	var seeker_action := _keyboard_action(KEY_RIGHT, KEY_LEFT, KEY_DOWN, KEY_UP, KEY_ENTER)
+	if runner_action < 0:
+		runner_action = _direction_action(runner.global_position - seeker.global_position)
+	if seeker_action < 0:
+		seeker_action = _direction_action(runner.global_position - seeker.global_position)
+	_step(runner_action, seeker_action)
+
+
+func _step(runner_action: int, seeker_action: int) -> Dictionary:
+	var result := host.step({"actions": [{"runner": runner_action, "seeker": seeker_action}]})
+	if not _ok(result):
+		return {}
+	var state: Dictionary = result["value"]["state"][0]
+	finished = state["runner"]["terminated"] or state["runner"]["truncated"]
+	return state
+
+
+func _keyboard_action(right: Key, left: Key, back: Key, forward: Key, jump: Key) -> int:
+	var action := -1
+	if Input.is_physical_key_pressed(right): action = 1
+	elif Input.is_physical_key_pressed(left): action = 2
+	elif Input.is_physical_key_pressed(back): action = 3
+	elif Input.is_physical_key_pressed(forward): action = 4
+	if Input.is_physical_key_pressed(jump): action = maxi(action, 0) + 5
+	return action
+
+
+func _direction_action(direction: Vector3) -> int:
+	if absf(direction.x) > absf(direction.z):
+		return 1 if direction.x > 0 else 2
+	return 3 if direction.z > 0 else 4
+
+
+func _unhandled_key_input(event: InputEvent) -> void:
+	if training or smoke or not event.is_pressed() or event.is_echo(): return
+	if event.keycode == KEY_SPACE: paused = not paused
+	if event.keycode == KEY_R and active: _reset()
+
+
+# Exercise the real host/adapter path, geometry, terminal flags and resets.
+func _run_smoke() -> void:
+	var initial := runner.global_position
+	_reset()
+	if not _check(runner.global_position.is_equal_approx(initial), "seeded reset"): return
+	runner.place(Vector3(-7, 0.81, -7))
+	initial = runner.global_position
+	for _i in range(100):
+		if _step(2, 0).is_empty(): return
+	if not _check(runner.global_position.x >= -9.66 and runner.global_position.y > 0.7, "wall/floor collisions"): return
+	if not _check(runner.global_position.x < initial.x - 0.5, "movement action"): return
+	_reset()
+	var before_y := runner.global_position.y
+	_step(5, 0)
+	# The initial spawn is slightly above the floor: settle before testing jump.
+	for _i in range(30): _step(0, 0)
+	_step(5, 0)
+	if not _check(runner.global_position.y > before_y, "jump action"): return
+	runner.place(Vector3(-4, 0.81, -7))
+	seeker.place(Vector3(-3.2, 0.81, -7))
+	var caught_state := _step(0, 0)
+	if not _check(caught_state["runner"]["terminated"] and caught_state["seeker"]["terminated"], "both terminate on capture"): return
+	if not _check(caught_state["runner"]["reward"] < 0 and caught_state["seeker"]["reward"] > 0, "opposing capture rewards"): return
+	if not _check(is_zero_approx(caught_state["runner"]["reward"] + caught_state["seeker"]["reward"]), "zero-sum rewards"): return
+	_reset()
+	# A wall must block a catch even when centers are inside catch_distance.
+	runner.place(Vector3(0, 0.81, -9.7))
+	seeker.place(Vector3(0, 0.81, -10.6))
+	var blocked := _step(0, 0)
+	if not _check(not blocked["runner"]["terminated"], "wall blocks capture"): return
+	_reset()
+	runner.place(Vector3(-2, 0.81, -2.5))
+	seeker.place(Vector3(8, 0.81, -7))
+	var sensed: PackedFloat32Array = runner.sense_terrain()
+	if not _check(sensed.size() == 24 and sensed[0] < 0.4 and sensed[8] < 0.4, "low/high obstacle sensing"): return
+	var observed: PackedFloat32Array = environment.runner._observe()
+	if not _check(observed.size() == 40, "terrain observation contract"): return
+	for value in observed:
+		if not _check(is_finite(value) and value >= -1.0 and value <= 1.0, "observation bounds"): return
+	for _i in range(20): _step(1, 0)
+	if not _check(runner.global_position.x < -0.6, "barrier blocks direct route"): return
+	for _i in range(24): _step(4, 0)
+	for _i in range(24): _step(1, 0)
+	if not _check(runner.global_position.x > 2.0, "route around barrier"): return
+	_reset()
+	runner.place(Vector3(0, 0.81, 1))
+	seeker.place(Vector3(8, 0.81, -7))
+	sensed = runner.sense_terrain()
+	if not _check(sensed[18] > 0.03, "terrain probe sees ramp rise"): return
+	for _i in range(40): _step(3, 0)
+	if not _check(runner.global_position.y > 2.7 and runner.global_position.z > 6.5 and runner.grounded(), "walk up ramp onto platform"): return
+	for _i in range(40): _step(4, 0)
+	if not _check(runner.global_position.y < 1.0 and runner.global_position.z < 1.5 and runner.grounded(), "walk down ramp"): return
+	environment.max_steps = 2
+	_reset()
+	_step(0, 0)
+	var timeout_state := _step(0, 0)
+	if not _check(timeout_state["runner"]["truncated"] and timeout_state["seeker"]["truncated"], "both truncate on timeout"): return
+	print("PASSED runner/seeker: reset, movement, jump, capture, timeout, terrain sensing, obstacle detour, ramp ascent/descent.")
+	get_tree().quit(0)
+
+
+func _check(condition: bool, description: String) -> bool:
+	if not condition or not active:
+		push_error("Runner/seeker smoke failed: " + description)
+		get_tree().quit(1)
+	return condition
+
+
+func _run_curriculum_smoke() -> void:
+	var start := runner.global_position
+	for _i in range(6): _step(9, 0)
+	var displacement := Vector2(runner.global_position.x - start.x, runner.global_position.z - start.z).length()
+	if environment.curriculum == "stationary":
+		if not _check(displacement < 0.001, "stationary runner ignores policy actions"): return
+	else:
+		if not _check(displacement > 0.1 and displacement < 0.3, "scripted slow runner"): return
+	if not _check($Arena/Obstacles/Barrier.collision_layer == 0, "curriculum disables obstacles"): return
+	if not _check(environment.runner._observe().size() == 40, "unchanged curriculum spaces"): return
+	for seed in range(8):
+		if not _ok(host.reset({0: {"seed": seed}})): return
+		finished = false
+		for _step_index in range(80):
+			var direction := runner.global_position - seeker.global_position
+			_step(0, _direction_action(direction))
+			if finished: break
+		if not _check(environment.caught, "direct pursuit catches fixed opponent across seeds"): return
+	_reset()
+	runner.place(Vector3(0, 0.81, 0))
+	seeker.place(Vector3(0.8, 0.81, 0))
+	var result := _step(9, 0)
+	if not _check(result["seeker"]["terminated"] and result["runner"]["terminated"], "curriculum capture"): return
+	environment.max_steps = 2
+	_reset()
+	_step(0, 0)
+	result = _step(0, 0)
+	if not _check(result["seeker"]["truncated"], "curriculum timeout"): return
+	print("PASSED runner/seeker curriculum: " + environment.curriculum)
+	get_tree().quit(0)
+
+
+func _run_advanced_smoke() -> void:
+	for seed in range(20):
+		if not _ok(host.reset({0: {"seed": seed}})): return
+		if not _check(runner.global_position.distance_to(seeker.global_position) > 3.9, "advanced spawn separation"): return
+		for agent in [environment.runner, environment.seeker]:
+			var observation: PackedFloat32Array = agent._observe()
+			if not _check(observation.size() == 40, "stable advanced observations"): return
+			for value in observation:
+				if not _check(is_finite(value) and absf(value) <= 1.0, "advanced observation bounds"): return
+	if environment.curriculum in ["obstacles", "duel"]:
+		if not _check($Arena/Obstacles/Barrier.collision_layer == 1, "advanced obstacles remain active"): return
+		runner.place(Vector3(-7, 0.81, -7))
+		seeker.place(Vector3(7, 0.81, -7))
+		var initial := runner.global_position
+		_step(1, 0)
+		if not _check(runner.global_position.x > initial.x, "learned runner action reaches body"): return
+		if "--route-test" in OS.get_cmdline_user_args():
+			for layout in [
+				[Vector3(-3, 0.9, -2.5), Vector3(3, 0.9, -2.5)],
+				[Vector3(0, 2.85, 7.5), Vector3(0, 0.9, 0.5)],
+			]:
+				_reset()
+				runner.speed = 0.0
+				runner.place(layout[0])
+				seeker.place(layout[1])
+				for _index in range(320):
+					_step(0, environment.scripted_seeker_action())
+					if finished: break
+				if not _check(environment.caught, "fixed pursuer routes around barrier/up ramp"): return
+	_reset()
+	environment.max_steps = 2
+	_step(0, 0)
+	var result := _step(0, 0)
+	if not _check(result["runner"]["truncated"] and result["seeker"]["truncated"], "advanced timeout"): return
+	print("PASSED advanced runner/seeker curriculum: " + environment.curriculum)
+	get_tree().quit(0)
