@@ -111,3 +111,35 @@ func _step(host: ScholaTrainingHost, pedals: Dictionary) -> Dictionary:
 
 func _step_code(host: ScholaTrainingHost, pedals: Dictionary) -> int:
 	return host.step(_actions(pedals)).status.code
+
+
+func test_cars_that_all_finish_on_the_first_step_race_again_after_auto_reset() -> void:
+	var scene := _scene()
+	var environment: RaceTrackMultiAgentEnvironment = scene.get_node("RaceTrackEnvironment")
+	environment.random_obstacles = false
+	environment.random_start = false
+	environment.maximum_steps = 1
+	get_tree().root.add_child(scene)
+	var previous := get_tree().current_scene
+	get_tree().current_scene = scene
+	var host := ScholaTrainingHost.new()
+	scene.add_child(host)
+	await get_tree().physics_frame
+	assert_int(host.initialize_session().status.code).is_equal(0)
+	assert_int(host.set_autoreset_mode(0).status.code).is_equal(0)
+	assert_int(host.define().status.code).is_equal(0)
+	assert_int(host.reset({}).status.code).is_equal(0)
+
+	await get_tree().physics_frame
+	var result := host.step(_actions({"car_1": 1.0, "car_2": 1.0, "car_3": 1.0}))
+	assert_int(result.status.code).override_failure_message(str(result.status.message)).is_equal(0)
+	assert_array(result.value.initial_state.keys()).contains_exactly([0])
+	for frame in 2:
+		await get_tree().physics_frame
+	for agent: RaceTrackAgent in environment.get_agents():
+		assert_bool(environment.racing[agent]).is_true()
+		assert_bool(agent.car.visible).is_true()
+		assert_bool(agent.car.freeze).is_false()
+		assert_int(agent.car.collision_layer).is_equal(1)
+	host.close()
+	get_tree().current_scene = previous
