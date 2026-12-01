@@ -123,6 +123,13 @@ RunnerSeeker (Node3D, main.gd)
   `walkable_slope_degrees` defaults to 46 degrees; steeper surfaces block
   movement. Ground snapping keeps players attached while descending ramps.
   `obstacle_range` controls the horizontal sensors (default 6 units).
+- **Visual smoothing:** enabled by default on each player. The capsule mesh and
+  role label interpolate toward each new simulation position over one decision
+  interval (1/30 second), and the mesh eases its facing direction. Adjust
+  `visual_turn_response` for faster/slower turning, or disable `visual_smoothing`
+  to view the raw simulation steps. Collision bodies, sensors, actions, rewards,
+  and learned policies keep their original timing and positions. Resets snap
+  the visuals immediately to the new spawn; headless runs skip render smoothing.
 - **Match rules:** select `Environment`. Default `max_steps` is 600 (20 seconds
   of simulated motion at 30 decisions/second). `catch_distance` is 1 unit
   between body centers; a world-collision ray must also be clear. Timeout

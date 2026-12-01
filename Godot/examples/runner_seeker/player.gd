@@ -7,10 +7,57 @@ extends CharacterBody3D
 @export_range(1.0, 60.0) var walkable_slope_degrees := 46.0
 @export_range(0.05, 0.5) var ground_snap_distance := 0.25
 @export_range(1.0, 12.0) var obstacle_range := 6.0
+@export var visual_smoothing := true
+@export_range(1.0, 30.0) var visual_turn_response := 14.0
 
 const STEP_SECONDS := 1.0 / 30.0
 var last_action := 0
 var last_horizontal_motion := 0.0
+var _visual_from := Vector3.ZERO
+var _visual_to := Vector3.ZERO
+var _visual_elapsed := 0.0
+var _visual_offset := Vector3.ZERO
+var _role_offset := Vector3.ZERO
+var _target_yaw := 0.0
+
+@onready var _visual: MeshInstance3D = $Visual
+@onready var _role: Label3D = $Role
+
+
+func _ready() -> void:
+	# Render proxies stay independent of the body that advances in RL steps.
+	# Keep the existing child paths/material overrides and authored offsets.
+	_visual_offset = _visual.global_position - global_position
+	_role_offset = _role.global_position - global_position
+	for node in [_visual, _role]:
+		var pose: Transform3D = node.global_transform
+		node.top_level = true
+		node.global_transform = pose
+		node.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	_target_yaw = _visual.global_rotation.y
+	_snap_presentation()
+	set_process(DisplayServer.get_name() != "headless")
+
+
+func _process(delta: float) -> void:
+	_visual_elapsed = minf(_visual_elapsed + delta, STEP_SECONDS)
+	var weight := _visual_elapsed / STEP_SECONDS if visual_smoothing else 1.0
+	var rendered_position := _visual_from.lerp(_visual_to, weight)
+	_visual.global_position = rendered_position + _visual_offset
+	_role.global_position = rendered_position + _role_offset
+	var turn_weight := 1.0 - exp(-visual_turn_response * delta) if visual_smoothing else 1.0
+	_visual.rotation.y = lerp_angle(_visual.rotation.y, _target_yaw, turn_weight)
+
+
+func _snap_presentation() -> void:
+	_visual_from = global_position
+	_visual_to = global_position
+	_visual_elapsed = STEP_SECONDS
+	_visual.global_position = global_position + _visual_offset
+	_role.global_position = global_position + _role_offset
+	_visual.rotation.y = _target_yaw
+	_visual.reset_physics_interpolation()
+	_role.reset_physics_interpolation()
 
 
 func grounded() -> bool:
@@ -67,7 +114,12 @@ func advance(action: int) -> void:
 	if on_floor and not jumping:
 		move_and_collide(Vector3.DOWN * ground_snap_distance)
 	if direction != Vector3.ZERO:
-		$Visual.rotation.y = atan2(direction.x, direction.z)
+		_target_yaw = atan2(direction.x, direction.z)
+	_visual_from = _visual.global_position - _visual_offset
+	_visual_to = global_position
+	_visual_elapsed = 0.0
+	if not visual_smoothing or not is_processing():
+		_snap_presentation()
 	last_horizontal_motion = Vector2(global_position.x - before.x, global_position.z - before.z).length()
 
 
@@ -103,3 +155,4 @@ func place(at: Vector3) -> void:
 	last_action = 0
 	last_horizontal_motion = 0.0
 	reset_physics_interpolation()
+	_snap_presentation()

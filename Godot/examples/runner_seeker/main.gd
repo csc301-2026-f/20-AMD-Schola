@@ -241,6 +241,30 @@ func _run_smoke() -> void:
 	var initial := runner.global_position
 	_reset()
 	if not _check(runner.global_position.is_equal_approx(initial), "seeded reset"): return
+	# Presentation moves between steps without changing what the policy observes.
+	var was_processing := runner.is_processing()
+	runner.set_process(true)
+	runner.place(Vector3(-7, 0.81, -7))
+	var visual := runner.get_node("Visual") as MeshInstance3D
+	var role := runner.get_node("Role") as Label3D
+	var rendered_before := visual.global_position
+	_step(1, 0)
+	var physical_position := runner.global_position
+	var observation: PackedFloat32Array = environment.runner._observe()
+	if not _check(visual.global_position.is_equal_approx(rendered_before), "visual does not jump with simulation body"): return
+	var turn_before := absf(angle_difference(visual.rotation.y, PI / 2.0))
+	runner._process(1.0 / 60.0)
+	var halfway := rendered_before.lerp(physical_position, 0.5)
+	if not _check(visual.global_position.is_equal_approx(halfway) and role.global_position.is_equal_approx(halfway + Vector3.UP * 1.3), "mesh and role interpolate together"): return
+	var turn_after := absf(angle_difference(visual.rotation.y, PI / 2.0))
+	if not _check(turn_after > 0.0 and turn_after < turn_before, "facing eases toward movement direction"): return
+	if not _check(runner.global_position == physical_position and environment.runner._observe() == observation, "render smoothing preserves collision and observation state"): return
+	runner.place(Vector3(7, 0.81, -7))
+	if not _check(visual.global_position.is_equal_approx(runner.global_position), "teleport snaps presentation"): return
+	runner._process(1.0 / 60.0)
+	if not _check(visual.global_position.is_equal_approx(runner.global_position), "teleport clears old interpolation history"): return
+	runner.set_process(was_processing)
+	_reset()
 	runner.place(Vector3(-7, 0.81, -7))
 	initial = runner.global_position
 	for _i in range(100):
