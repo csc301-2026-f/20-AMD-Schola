@@ -1,0 +1,3 @@
+# These small, selected inference models are part of the portable demo.
+!runner.onnx
+!seeker.onnx

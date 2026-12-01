@@ -39,6 +39,16 @@ var evaluated_step := -1
 
 
 func _ready() -> void:
+	if get_parent().learned_playback or "--learned" in OS.get_cmdline_user_args():
+		var selection := preload("res://examples/runner_seeker/policy_bundle.gd").read_manifest()
+		if selection.is_empty():
+			get_tree().quit(1)
+			return
+		curriculum = selection.stage
+		runner_control = "policy"
+		seeker_control = "policy"
+		runner_speed_override = selection.runner_speed
+		seeker_speed_override = selection.seeker_speed
 	for argument in OS.get_cmdline_user_args():
 		if argument.begins_with("--curriculum="):
 			curriculum = argument.get_slice("=", 1)

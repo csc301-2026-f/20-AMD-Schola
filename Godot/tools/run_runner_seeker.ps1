@@ -2,7 +2,7 @@
 [CmdletBinding()]
 param(
 	[Parameter(Mandatory = $true)]
-	[ValidateSet('Preview', 'Server', 'Train', 'Check', 'Watch')]
+	[ValidateSet('Preview', 'Server', 'Train', 'Check', 'Watch', 'Evaluate')]
 	[string]$Mode,
 	[string]$Godot = 'godot',
 	[string]$Schola = '.venv/Scripts/schola.exe',
@@ -12,36 +12,41 @@ param(
 	[int]$Timesteps = 100000,
 	[ValidateRange(1, 1000)]
 	[int]$Episodes = 10,
+	[int]$Seed = 42,
+	[string]$Output = '',
 	[ValidateSet('full', 'stationary', 'slow', 'open', 'fast', 'obstacles', 'duel')]
 	[string]$Curriculum = 'full',
 	[switch]$Windowed,
+	[switch]$Headless,
 	[switch]$Fast,
 	[switch]$DryRun
 )
 
-if ($Mode -eq 'Watch') {
+if ($Mode -in @('Watch', 'Evaluate')) {
 	$repositoryRoot = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
 	Push-Location $repositoryRoot
 	try {
-		$selection = Get-Content 'Godot/build/runner_seeker/latest_curriculum.json' -Raw | ConvertFrom-Json
 		$godotExecutable = (Get-Command $Godot -ErrorAction Stop).Source
 		if ($godotExecutable -match '\.exe$' -and $godotExecutable -notmatch '_console\.exe$') {
 			$consoleExecutable = $godotExecutable -replace '\.exe$', '_console.exe'
 			if (Test-Path -LiteralPath $consoleExecutable) { $godotExecutable = $consoleExecutable }
 		}
-		$watchOutput = 'Godot/build/runner_seeker/watch_' + (Get-Date -Format 'yyyyMMdd-HHmmss-fff')
-		$watchArguments = @('Godot/tools/train_runner_seeker.py', 'eval', '--godot', $godotExecutable,
-			'--stage', $selection.stage, '--resume', $selection.checkpoint,
-			'--episodes', "$Episodes", '--windowed', '--output', $watchOutput, '--port', "$Port")
-		foreach ($role in @('runner', 'seeker')) {
-			if ($selection.PSObject.Properties.Name -contains ($role + '_speed')) {
-				$watchArguments += ('--' + $role + '-speed')
-				$watchArguments += [string]$selection.($role + '_speed')
-			}
+		$watchArguments = @('--path', 'Godot', 'res://examples/runner_seeker/learned.tscn')
+		if ($Headless -or $Mode -eq 'Evaluate') {
+			$watchArguments = @('--headless', '--fixed-fps', '60') + $watchArguments
 		}
-		Write-Host ('Watching selected policy pair: ' + $selection.checkpoint)
+		$watchArguments += @('--', '--learned', "--episodes=$Episodes", "--seed=$Seed")
+		if ($Mode -eq 'Evaluate') {
+			if (-not $Output) { $Output = 'Godot/build/runner_seeker/eval_' + (Get-Date -Format 'yyyyMMdd-HHmmss-fff') }
+			$watchArguments += @('--evaluate', "--output=$([IO.Path]::GetFullPath($Output))")
+		}
+		Write-Host 'Using committed runner/seeker ONNX policies (no Python required).'
 		if ($DryRun) { Write-Host ($watchArguments -join ' '); return }
-		& './.venv/Scripts/python.exe' @watchArguments
+		$logDirectory = Join-Path $repositoryRoot 'Godot/build/runner_seeker'
+		New-Item -ItemType Directory -Path $logDirectory -Force | Out-Null
+		New-Item -ItemType File -Path (Join-Path $repositoryRoot 'Godot/build/.gdignore') -Force | Out-Null
+		$watchArguments = @('--log-file', (Join-Path $logDirectory ('playback_' + (Get-Date -Format 'yyyyMMdd-HHmmss-fff') + '.log'))) + $watchArguments
+		& $godotExecutable @watchArguments
 		if ($LASTEXITCODE -ne 0) { throw "Policy playback exited with code $LASTEXITCODE" }
 	} finally { Pop-Location }
 	return

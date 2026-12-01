@@ -92,7 +92,7 @@ func _ready() -> void:
 	_ignore_mouse(root)
 
 
-func update_match(environment: ScholaEnvironment, training: bool, paused: bool) -> void:
+func update_match(environment: ScholaEnvironment, training: bool, paused: bool, learned := false) -> void:
 	var remaining := maxf(0.0, (environment.max_steps - environment.get_episode_step()) / 30.0)
 	var seconds := int(ceilf(remaining))
 	timer_label.text = "%02d:%02d" % [seconds / 60, seconds % 60]
@@ -101,7 +101,10 @@ func update_match(environment: ScholaEnvironment, training: bool, paused: bool) 
 	runner_score.text = str(environment.escapes)
 	seeker_score.text = str(environment.catches)
 	progress.value = remaining * 30.0 / environment.max_steps * 100.0
-	if training:
+	if learned:
+		mode_label.text = "PAUSED" if paused else "LEARNED MATCH  /  ONNX POLICIES"
+		controls_label.text = "Blue / Runner     Orange / Seeker\nSpace / Pause     R / New round"
+	elif training:
 		var learned_pair: bool = environment.runner_control == "policy" and environment.seeker_control == "policy"
 		mode_label.text = "POLICY SESSION" if learned_pair else "CURRICULUM SESSION"
 		controls_label.text = "Python controls the agents\nBlue / Runner     Orange / Seeker"

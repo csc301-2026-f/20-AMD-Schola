@@ -1,6 +1,8 @@
 # Copyright (c) 2026 Advanced Micro Devices, Inc. All Rights Reserved.
 extends Node3D
 
+@export var learned_playback := false
+
 var host: ScholaTrainingHost
 var training := false
 var active := false
@@ -8,6 +10,11 @@ var paused := false
 var finished := false
 var frame := 0
 var smoke := false
+var evaluating := false
+var episode_limit := 0
+var evaluation_seed := 42
+var evaluation_output := "res://build/runner_seeker/evaluation"
+var policies: Dictionary = {}
 
 @onready var environment: ScholaEnvironment = $Environment
 @onready var runner: CharacterBody3D = $Arena/Runner
@@ -17,6 +24,16 @@ var smoke := false
 func _ready() -> void:
 	training = "--train" in OS.get_cmdline_user_args()
 	smoke = "--smoke-test" in OS.get_cmdline_user_args()
+	learned_playback = learned_playback or "--learned" in OS.get_cmdline_user_args()
+	evaluating = "--evaluate" in OS.get_cmdline_user_args()
+	for argument in OS.get_cmdline_user_args():
+		if argument.begins_with("--episodes="): episode_limit = int(argument.get_slice("=", 1))
+		elif argument.begins_with("--seed="): evaluation_seed = int(argument.get_slice("=", 1))
+		elif argument.begins_with("--output="): evaluation_output = argument.trim_prefix("--output=")
+	if evaluating and (not learned_playback or episode_limit < 1):
+		push_error("Evaluation requires --learned and --episodes=<positive count>.")
+		get_tree().quit(1)
+		return
 	_start.call_deferred()
 
 
@@ -36,6 +53,11 @@ func _start() -> void:
 	for operation in [host.initialize_session, host.set_autoreset_mode.bind(2), host.define]:
 		if not _ok(operation.call()):
 			return
+	if learned_playback:
+		if not _load_policies(): return
+	if evaluating:
+		_run_evaluation()
+		return
 	_reset()
 	if smoke and active:
 		if environment.curriculum == "full":
@@ -56,19 +78,27 @@ func _ok(result: Dictionary) -> bool:
 
 
 func _reset() -> void:
-	active = _ok(host.reset({0: {"seed": 42}})) if smoke else _ok(host.reset({0: {}}))
+	var options := {"seed": 42} if smoke else {}
+	if learned_playback and environment.episode == 0: options = {"seed": evaluation_seed}
+	active = _ok(host.reset({0: options}))
 	finished = false
 
 
 func _physics_process(_delta: float) -> void:
-	$HUD.update_match(environment, training, paused)
-	if training or smoke or not active or paused:
+	$HUD.update_match(environment, training, paused, learned_playback)
+	if training or smoke or evaluating or not active or paused:
 		return
 	frame += 1
 	if frame % 2 != 0:
 		return
 	if finished:
+		if learned_playback and episode_limit > 0 and environment.catches + environment.escapes >= episode_limit:
+			get_tree().quit()
+			return
 		_reset()
+		return
+	if learned_playback:
+		_policy_step()
 		return
 	var runner_action := _keyboard_action(KEY_D, KEY_A, KEY_S, KEY_W, KEY_E)
 	var seeker_action := _keyboard_action(KEY_RIGHT, KEY_LEFT, KEY_DOWN, KEY_UP, KEY_ENTER)
@@ -77,6 +107,69 @@ func _physics_process(_delta: float) -> void:
 	if seeker_action < 0:
 		seeker_action = _direction_action(runner.global_position - seeker.global_position)
 	_step(runner_action, seeker_action)
+
+
+func _load_policies() -> bool:
+	var bundle := preload("res://examples/runner_seeker/policy_bundle.gd")
+	if bundle.read_manifest().is_empty(): return false
+	for role in ["runner", "seeker"]:
+		var policy := ScholaOnnxPolicy.new()
+		policy.model_path = bundle.DIRECTORY + role + ".onnx"
+		if policy.initialize(environment.get_node(role.capitalize())) != OK:
+			push_error(policy.get_last_error())
+			get_tree().quit(1)
+			return false
+		policies[role] = policy
+	return true
+
+
+func _policy_step() -> void:
+	# Observe BOTH agents before either action moves a player.
+	var runner_action = policies.runner.infer(environment.runner._observe())
+	var seeker_action = policies.seeker.infer(environment.seeker._observe())
+	if runner_action == null or seeker_action == null:
+		active = false
+		push_error("Runner/seeker inference failed.")
+		get_tree().quit(1)
+		return
+	_step(int(runner_action), int(seeker_action))
+
+
+func _run_evaluation() -> void:
+	var output := ProjectSettings.globalize_path(evaluation_output)
+	if DirAccess.make_dir_recursive_absolute(output) != OK:
+		push_error("Cannot create evaluation directory: " + output)
+		get_tree().quit(1)
+		return
+	var records: Array[Dictionary] = []
+	for index in range(episode_limit):
+		await get_tree().physics_frame
+		if not _ok(host.reset({0: {"seed": evaluation_seed + index}})): return
+		active = true
+		finished = false
+		while not finished and active:
+			_policy_step()
+		if not active: return
+		records.append({
+			"seed": evaluation_seed + index, "caught": environment.caught,
+			"steps": environment.get_episode_step(), "scenario": environment.scenario,
+			"runner_blocked_steps": environment.runner_blocked_steps,
+			"seeker_blocked_steps": environment.seeker_blocked_steps,
+		})
+	var summary := {
+		"episodes": records.size(), "catches": environment.catches,
+		"escapes": environment.escapes, "seed": evaluation_seed,
+		"stage": environment.curriculum, "controls": {"runner": "policy", "seeker": "policy"},
+		"records": records,
+	}
+	var file := FileAccess.open(output.path_join("summary.json"), FileAccess.WRITE)
+	if file == null:
+		push_error("Cannot write evaluation summary: " + output)
+		get_tree().quit(1)
+		return
+	file.store_string(JSON.stringify(summary, "\t") + "\n")
+	print("Runner/seeker evaluation: %d catches, %d escapes. %s" % [environment.catches, environment.escapes, output])
+	get_tree().quit()
 
 
 func _step(runner_action: int, seeker_action: int) -> Dictionary:

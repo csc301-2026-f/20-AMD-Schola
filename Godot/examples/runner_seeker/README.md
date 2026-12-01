@@ -14,6 +14,47 @@ to make the barrier, ramp, and platform heights visible.
 
 ## Open and play
 
+### Reproducible learned playback
+
+After building the runtime extension using [the development guide](../../README.md#build-and-run),
+open `res://examples/runner_seeker/learned.tscn` and press **F6**. The committed
+`policies/runner.onnx`, `seeker.onnx`, and `manifest.json` contain the selected
+learned pair. No Python, Ray, training extension, or local checkpoint is required.
+Model paths are relative to this example and their SHA-256 hashes are checked
+before playback. Space pauses and R starts a new round.
+
+From PowerShell at the repository root:
+
+```powershell
+.\Godot\tools\run_runner_seeker.ps1 -Mode Watch -Godot godot -Episodes 10
+.\Godot\tools\run_runner_seeker.ps1 -Mode Evaluate -Godot godot -Episodes 80 -Seed 314159
+```
+
+Replace `godot` with your executable path if it is not on PATH. Evaluation runs
+headlessly and writes `summary.json`, including each episode's seed and outcome,
+under a new `Godot/build/runner_seeker/eval_*` directory. Use `-Output` to choose
+another directory. Seeds are consecutive starting at `-Seed`; this differs from
+the older RLlib sampler's seed sequence, so historical aggregate scores need not
+match exactly. Playback uses the manifest's obstacle stage, ground-only actions,
+5/5.5 movement speeds, and 360-step episodes. Both actions are inferred before
+either player moves, then applied together through `ScholaTrainingHost`.
+
+The two small models are stored directly in Git. They do not require Git LFS.
+To regenerate them from a **trusted local** training checkpoint, install the
+repository's Python `rllib` extra and run:
+
+```powershell
+python Godot/tools/package_runner_seeker.py <checkpoint-directory>
+```
+
+The exporter checks both actor weight hashes against the checkpoint metadata
+and compares 256 greedy ONNX actions per role against RLlib. Its output manifest
+records the source checkpoint name, actor hashes, and model file hashes without
+machine-specific paths. This is an inference package; keep full checkpoints
+locally for optimizer-state resume.
+
+### Scripted preview
+
 Use the same Godot 4.7.2 build and native extensions as the successful
 [two-agent smoke run](../multi_agent/README.md). These additions are GDScript
 and scenes; they do not require rebuilding C++ if those extensions are current.
@@ -344,8 +385,9 @@ automatically pairing the strongest hunter with the latest runner. The stronger
 hunter and harder-speed benchmark remain saved as separate references. Exact
 selected results and source checkpoints are recorded in the manifest below.
 
-The selected local checkpoint is recorded in
-[`latest_curriculum.json`](../../build/runner_seeker/latest_curriculum.json).
+The original local checkpoint selection was recorded in
+`Godot/build/runner_seeker/latest_curriculum.json`. Portable playback now uses
+the committed [`policies/manifest.json`](policies/manifest.json).
 
 ### Selected balanced showcase pair
 
@@ -373,15 +415,16 @@ The stronger retained hunter is recorded in the manifest's
 `stronger_seeker_checkpoint`; it caught 70/80 matches against the same runner
 on seed 73073. It is intentionally not the balanced showcase default.
 
-To watch the selected learned pair (the tool starts/stops the windowed server):
+To watch the selected learned pair through native ONNX inference:
 
-The shortest playback command reads the selected **pair** and starts everything:
+The shortest playback command loads the committed **pair**:
 
 ```powershell
 .\Godot\tools\run_runner_seeker.ps1 -Mode Watch -Godot $godot -Episodes 10
 ```
 
-For direct Python control:
+For historical local experiments using direct Python control (requires the
+original local manifest and checkpoints):
 
 ```powershell
 $selection = Get-Content Godot/build/runner_seeker/latest_curriculum.json | ConvertFrom-Json
@@ -392,8 +435,8 @@ $watchOutput = 'Godot/build/runner_seeker/watch_' + (Get-Date -Format 'yyyyMMdd-
 
 The manifest describes the selected stage, both policy sources, controls and
 evaluation results. Use the recorded stage rather than switching to `full`,
-whose legacy normalization and jump settings differ. F6 remains a scripted
-preview; windowed evaluation runs the saved learned policies through Python.
+whose legacy normalization and jump settings differ. F6 on `main.tscn` remains
+a scripted preview; F6 on `learned.tscn` runs the committed learned pair natively.
 Advanced checkpoints use ground movement and ramp walking. Jumping and
 movable-object interactions are not learned capabilities of these checkpoints.
 
@@ -412,8 +455,8 @@ Start the windowed server as above. In another terminal, use the actual
 ```
 
 This uses the existing RLlib evaluation path and saved role mappings. It is
-different from the F6 preview, which uses scripted opponents. ONNX export and
-standalone playback without Python are not part of this starter setup.
+different from the F6 preview on `main.tscn`, which uses scripted opponents.
+Use `learned.tscn` or `-Mode Watch` for portable playback without Python.
 
 ## Validate gameplay
 
