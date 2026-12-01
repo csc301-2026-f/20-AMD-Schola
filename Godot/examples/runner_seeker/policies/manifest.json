@@ -7,7 +7,14 @@
   "observations": 40,
   "actions": 10,
   "jumps": false,
-  "source_checkpoint": "seeker_showcase_01/checkpoint_000314368",
+  "source_checkpoint": "stall_refine_01/checkpoint_000339968",
+  "training": {
+    "seed": 8675309,
+    "steps": 25600,
+    "train_role": "seeker",
+    "stall_penalty": 0.25,
+    "layout": "original"
+  },
   "models": {
     "runner": {
       "path": "runner.onnx",
@@ -17,8 +24,8 @@
     },
     "seeker": {
       "path": "seeker.onnx",
-      "sha256": "967031918101ef60e6ba0bdf315ff7c9f7e9b841e80e01a36fc15bfd0186639b",
-      "weights_sha256": "711ada4800c7a0454b9d27e59dfdfd7c0d7da2893922f855f7936ee61cca5bc4",
+      "sha256": "7cb1ab4a79847e3ce20ab1e1f95c1002086f0b93c07cbf1ad182d6652334b8fe",
+      "weights_sha256": "43381398989a3fe91d7a834d91e4ee754ad25bea5ae92d2b16370d8bc9c765c8",
       "parity_observations": 256
     }
   }

@@ -1,0 +1,1586 @@
+{
+    "format_version":  1,
+    "evaluated_on":  "2026-11-30",
+    "platform":  "Godot 4.7.2 / Windows x86_64 / CPU ONNX Runtime 1.30.0",
+    "screening":  {
+                      "baseline":  {
+                                       "episodes_per_case":  40,
+                                       "seeds":  [
+                                                     314159,
+                                                     161803
+                                                 ],
+                                       "layouts":  [
+                                                       "original",
+                                                       "shifted",
+                                                       "rotated"
+                                                   ],
+                                       "manifest":  {
+                                                        "format_version":  1,
+                                                        "stage":  "obstacles",
+                                                        "runner_speed":  5.0,
+                                                        "seeker_speed":  5.5,
+                                                        "max_steps":  360,
+                                                        "observations":  40,
+                                                        "actions":  10,
+                                                        "jumps":  false,
+                                                        "source_checkpoint":  "seeker_showcase_01/checkpoint_000314368",
+                                                        "models":  {
+                                                                       "runner":  {
+                                                                                      "path":  "runner.onnx",
+                                                                                      "sha256":  "3fa4456c99c24aa2dbf939d17d55284013de587c678c92cb726c32afeba7d4e3",
+                                                                                      "weights_sha256":  "6e266116c3122130684baaa2701d177f1fd5f346a9ac46af6ddd434df5a7f9ce",
+                                                                                      "parity_observations":  256
+                                                                                  },
+                                                                       "seeker":  {
+                                                                                      "path":  "seeker.onnx",
+                                                                                      "sha256":  "967031918101ef60e6ba0bdf315ff7c9f7e9b841e80e01a36fc15bfd0186639b",
+                                                                                      "weights_sha256":  "711ada4800c7a0454b9d27e59dfdfd7c0d7da2893922f855f7936ee61cca5bc4",
+                                                                                      "parity_observations":  256
+                                                                                  }
+                                                                   }
+                                                    },
+                                       "cases":  [
+                                                     {
+                                                         "layout":  "original",
+                                                         "seed":  314159,
+                                                         "episodes":  40,
+                                                         "catches":  17,
+                                                         "catch_rate":  0.425,
+                                                         "mean_episode_steps":  251.25,
+                                                         "navigation":  {
+                                                                            "runner":  {
+                                                                                           "blocked_steps":  81,
+                                                                                           "blocked_seconds":  2.7,
+                                                                                           "mean_blocked_seconds":  0.0675,
+                                                                                           "blocked_fraction":  0.008059701492537314,
+                                                                                           "attempted_move_blocked_fraction":  0.00815545710833669,
+                                                                                           "longest_stall_seconds":  1.2666666666666666
+                                                                                       },
+                                                                            "seeker":  {
+                                                                                           "blocked_steps":  1882,
+                                                                                           "blocked_seconds":  62.733333333333334,
+                                                                                           "mean_blocked_seconds":  1.5683333333333334,
+                                                                                           "blocked_fraction":  0.1872636815920398,
+                                                                                           "attempted_move_blocked_fraction":  0.1872636815920398,
+                                                                                           "longest_stall_seconds":  9.966666666666667
+                                                                                       }
+                                                                        }
+                                                     },
+                                                     {
+                                                         "layout":  "original",
+                                                         "seed":  161803,
+                                                         "episodes":  40,
+                                                         "catches":  23,
+                                                         "catch_rate":  0.575,
+                                                         "mean_episode_steps":  247.75,
+                                                         "navigation":  {
+                                                                            "runner":  {
+                                                                                           "blocked_steps":  139,
+                                                                                           "blocked_seconds":  4.633333333333334,
+                                                                                           "mean_blocked_seconds":  0.11583333333333333,
+                                                                                           "blocked_fraction":  0.014026236125126134,
+                                                                                           "attempted_move_blocked_fraction":  0.014297469656449291,
+                                                                                           "longest_stall_seconds":  1.9
+                                                                                       },
+                                                                            "seeker":  {
+                                                                                           "blocked_steps":  1032,
+                                                                                           "blocked_seconds":  34.4,
+                                                                                           "mean_blocked_seconds":  0.86,
+                                                                                           "blocked_fraction":  0.1041372351160444,
+                                                                                           "attempted_move_blocked_fraction":  0.1041372351160444,
+                                                                                           "longest_stall_seconds":  6.366666666666666
+                                                                                       }
+                                                                        }
+                                                     },
+                                                     {
+                                                         "layout":  "shifted",
+                                                         "seed":  314159,
+                                                         "episodes":  40,
+                                                         "catches":  14,
+                                                         "catch_rate":  0.35,
+                                                         "mean_episode_steps":  274.925,
+                                                         "navigation":  {
+                                                                            "runner":  {
+                                                                                           "blocked_steps":  51,
+                                                                                           "blocked_seconds":  1.7,
+                                                                                           "mean_blocked_seconds":  0.0425,
+                                                                                           "blocked_fraction":  0.004637628444121124,
+                                                                                           "attempted_move_blocked_fraction":  0.00468448608432075,
+                                                                                           "longest_stall_seconds":  1.0333333333333334
+                                                                                       },
+                                                                            "seeker":  {
+                                                                                           "blocked_steps":  1700,
+                                                                                           "blocked_seconds":  56.666666666666664,
+                                                                                           "mean_blocked_seconds":  1.4166666666666667,
+                                                                                           "blocked_fraction":  0.15458761480403746,
+                                                                                           "attempted_move_blocked_fraction":  0.15458761480403746,
+                                                                                           "longest_stall_seconds":  10.033333333333333
+                                                                                       }
+                                                                        }
+                                                     },
+                                                     {
+                                                         "layout":  "shifted",
+                                                         "seed":  161803,
+                                                         "episodes":  40,
+                                                         "catches":  16,
+                                                         "catch_rate":  0.4,
+                                                         "mean_episode_steps":  271.275,
+                                                         "navigation":  {
+                                                                            "runner":  {
+                                                                                           "blocked_steps":  43,
+                                                                                           "blocked_seconds":  1.4333333333333333,
+                                                                                           "mean_blocked_seconds":  0.035833333333333335,
+                                                                                           "blocked_fraction":  0.003962768408441618,
+                                                                                           "attempted_move_blocked_fraction":  0.004038696346388654,
+                                                                                           "longest_stall_seconds":  0.2
+                                                                                       },
+                                                                            "seeker":  {
+                                                                                           "blocked_steps":  1090,
+                                                                                           "blocked_seconds":  36.333333333333336,
+                                                                                           "mean_blocked_seconds":  0.9083333333333333,
+                                                                                           "blocked_fraction":  0.10045157128375265,
+                                                                                           "attempted_move_blocked_fraction":  0.10045157128375265,
+                                                                                           "longest_stall_seconds":  7.333333333333333
+                                                                                       }
+                                                                        }
+                                                     },
+                                                     {
+                                                         "layout":  "rotated",
+                                                         "seed":  314159,
+                                                         "episodes":  40,
+                                                         "catches":  24,
+                                                         "catch_rate":  0.6,
+                                                         "mean_episode_steps":  225.45,
+                                                         "navigation":  {
+                                                                            "runner":  {
+                                                                                           "blocked_steps":  54,
+                                                                                           "blocked_seconds":  1.8,
+                                                                                           "mean_blocked_seconds":  0.045,
+                                                                                           "blocked_fraction":  0.005988023952095809,
+                                                                                           "attempted_move_blocked_fraction":  0.005988688033714096,
+                                                                                           "longest_stall_seconds":  0.03333333333333333
+                                                                                       },
+                                                                            "seeker":  {
+                                                                                           "blocked_steps":  1147,
+                                                                                           "blocked_seconds":  38.233333333333334,
+                                                                                           "mean_blocked_seconds":  0.9558333333333333,
+                                                                                           "blocked_fraction":  0.1271900643158128,
+                                                                                           "attempted_move_blocked_fraction":  0.1271900643158128,
+                                                                                           "longest_stall_seconds":  10.3
+                                                                                       }
+                                                                        }
+                                                     },
+                                                     {
+                                                         "layout":  "rotated",
+                                                         "seed":  161803,
+                                                         "episodes":  40,
+                                                         "catches":  26,
+                                                         "catch_rate":  0.65,
+                                                         "mean_episode_steps":  228.425,
+                                                         "navigation":  {
+                                                                            "runner":  {
+                                                                                           "blocked_steps":  68,
+                                                                                           "blocked_seconds":  2.2666666666666666,
+                                                                                           "mean_blocked_seconds":  0.056666666666666664,
+                                                                                           "blocked_fraction":  0.007442267702747072,
+                                                                                           "attempted_move_blocked_fraction":  0.007442267702747072,
+                                                                                           "longest_stall_seconds":  0.03333333333333333
+                                                                                       },
+                                                                            "seeker":  {
+                                                                                           "blocked_steps":  848,
+                                                                                           "blocked_seconds":  28.266666666666666,
+                                                                                           "mean_blocked_seconds":  0.7066666666666667,
+                                                                                           "blocked_fraction":  0.09280945605778702,
+                                                                                           "attempted_move_blocked_fraction":  0.09280945605778702,
+                                                                                           "longest_stall_seconds":  9.633333333333333
+                                                                                       }
+                                                                        }
+                                                     }
+                                                 ],
+                                       "episodes":  240,
+                                       "catches":  120,
+                                       "catch_rate":  0.5,
+                                       "mean_episode_steps":  249.84583333333333,
+                                       "navigation":  {
+                                                          "runner":  {
+                                                                         "blocked_steps":  436,
+                                                                         "blocked_seconds":  14.533333333333333,
+                                                                         "mean_blocked_seconds":  0.06055555555555556,
+                                                                         "blocked_fraction":  0.007271150542834748,
+                                                                         "attempted_move_blocked_fraction":  0.007347241414175458,
+                                                                         "longest_stall_seconds":  1.9
+                                                                     },
+                                                          "seeker":  {
+                                                                         "blocked_steps":  7699,
+                                                                         "blocked_seconds":  256.6333333333333,
+                                                                         "mean_blocked_seconds":  1.0693055555555555,
+                                                                         "blocked_fraction":  0.12839584410386404,
+                                                                         "attempted_move_blocked_fraction":  0.12839584410386404,
+                                                                         "longest_stall_seconds":  10.3
+                                                                     }
+                                                      }
+                                   },
+                      "selected":  {
+                                       "episodes_per_case":  40,
+                                       "seeds":  [
+                                                     314159,
+                                                     161803
+                                                 ],
+                                       "layouts":  [
+                                                       "original",
+                                                       "shifted",
+                                                       "rotated"
+                                                   ],
+                                       "manifest":  {
+                                                        "format_version":  1,
+                                                        "stage":  "obstacles",
+                                                        "runner_speed":  5.0,
+                                                        "seeker_speed":  5.5,
+                                                        "max_steps":  360,
+                                                        "observations":  40,
+                                                        "actions":  10,
+                                                        "jumps":  false,
+                                                        "source_checkpoint":  "stall_refine_01/checkpoint_000339968",
+                                                        "training":  {
+                                                                         "seed":  8675309,
+                                                                         "steps":  25600,
+                                                                         "train_role":  "seeker",
+                                                                         "stall_penalty":  0.25,
+                                                                         "layout":  "original"
+                                                                     },
+                                                        "models":  {
+                                                                       "runner":  {
+                                                                                      "path":  "runner.onnx",
+                                                                                      "sha256":  "3fa4456c99c24aa2dbf939d17d55284013de587c678c92cb726c32afeba7d4e3",
+                                                                                      "weights_sha256":  "6e266116c3122130684baaa2701d177f1fd5f346a9ac46af6ddd434df5a7f9ce",
+                                                                                      "parity_observations":  256
+                                                                                  },
+                                                                       "seeker":  {
+                                                                                      "path":  "seeker.onnx",
+                                                                                      "sha256":  "7cb1ab4a79847e3ce20ab1e1f95c1002086f0b93c07cbf1ad182d6652334b8fe",
+                                                                                      "weights_sha256":  "43381398989a3fe91d7a834d91e4ee754ad25bea5ae92d2b16370d8bc9c765c8",
+                                                                                      "parity_observations":  256
+                                                                                  }
+                                                                   }
+                                                    },
+                                       "cases":  [
+                                                     {
+                                                         "layout":  "original",
+                                                         "seed":  314159,
+                                                         "episodes":  40,
+                                                         "catches":  31,
+                                                         "catch_rate":  0.775,
+                                                         "mean_episode_steps":  197.425,
+                                                         "navigation":  {
+                                                                            "runner":  {
+                                                                                           "blocked_steps":  243,
+                                                                                           "blocked_seconds":  8.1,
+                                                                                           "mean_blocked_seconds":  0.2025,
+                                                                                           "blocked_fraction":  0.030771178928707104,
+                                                                                           "attempted_move_blocked_fraction":  0.031599479843953185,
+                                                                                           "longest_stall_seconds":  1.5
+                                                                                       },
+                                                                            "seeker":  {
+                                                                                           "blocked_steps":  1016,
+                                                                                           "blocked_seconds":  33.86666666666667,
+                                                                                           "mean_blocked_seconds":  0.8466666666666667,
+                                                                                           "blocked_fraction":  0.12865645181714574,
+                                                                                           "attempted_move_blocked_fraction":  0.12865645181714574,
+                                                                                           "longest_stall_seconds":  11.0
+                                                                                       }
+                                                                        }
+                                                     },
+                                                     {
+                                                         "layout":  "original",
+                                                         "seed":  161803,
+                                                         "episodes":  40,
+                                                         "catches":  38,
+                                                         "catch_rate":  0.95,
+                                                         "mean_episode_steps":  144.775,
+                                                         "navigation":  {
+                                                                            "runner":  {
+                                                                                           "blocked_steps":  39,
+                                                                                           "blocked_seconds":  1.3,
+                                                                                           "mean_blocked_seconds":  0.0325,
+                                                                                           "blocked_fraction":  0.006734588154032119,
+                                                                                           "attempted_move_blocked_fraction":  0.007196899797010519,
+                                                                                           "longest_stall_seconds":  0.13333333333333333
+                                                                                       },
+                                                                            "seeker":  {
+                                                                                           "blocked_steps":  75,
+                                                                                           "blocked_seconds":  2.5,
+                                                                                           "mean_blocked_seconds":  0.0625,
+                                                                                           "blocked_fraction":  0.012951131065446382,
+                                                                                           "attempted_move_blocked_fraction":  0.012951131065446382,
+                                                                                           "longest_stall_seconds":  1.0
+                                                                                       }
+                                                                        }
+                                                     },
+                                                     {
+                                                         "layout":  "shifted",
+                                                         "seed":  314159,
+                                                         "episodes":  40,
+                                                         "catches":  31,
+                                                         "catch_rate":  0.775,
+                                                         "mean_episode_steps":  195.1,
+                                                         "navigation":  {
+                                                                            "runner":  {
+                                                                                           "blocked_steps":  77,
+                                                                                           "blocked_seconds":  2.566666666666667,
+                                                                                           "mean_blocked_seconds":  0.06416666666666666,
+                                                                                           "blocked_fraction":  0.009866735007688365,
+                                                                                           "attempted_move_blocked_fraction":  0.010371767241379311,
+                                                                                           "longest_stall_seconds":  0.9333333333333333
+                                                                                       },
+                                                                            "seeker":  {
+                                                                                           "blocked_steps":  491,
+                                                                                           "blocked_seconds":  16.366666666666667,
+                                                                                           "mean_blocked_seconds":  0.4091666666666667,
+                                                                                           "blocked_fraction":  0.06291645310097387,
+                                                                                           "attempted_move_blocked_fraction":  0.06291645310097387,
+                                                                                           "longest_stall_seconds":  7.1
+                                                                                       }
+                                                                        }
+                                                     },
+                                                     {
+                                                         "layout":  "shifted",
+                                                         "seed":  161803,
+                                                         "episodes":  40,
+                                                         "catches":  35,
+                                                         "catch_rate":  0.875,
+                                                         "mean_episode_steps":  159.9,
+                                                         "navigation":  {
+                                                                            "runner":  {
+                                                                                           "blocked_steps":  258,
+                                                                                           "blocked_seconds":  8.6,
+                                                                                           "mean_blocked_seconds":  0.215,
+                                                                                           "blocked_fraction":  0.040337711069418386,
+                                                                                           "attempted_move_blocked_fraction":  0.04161290322580645,
+                                                                                           "longest_stall_seconds":  6.5
+                                                                                       },
+                                                                            "seeker":  {
+                                                                                           "blocked_steps":  665,
+                                                                                           "blocked_seconds":  22.166666666666668,
+                                                                                           "mean_blocked_seconds":  0.5541666666666667,
+                                                                                           "blocked_fraction":  0.1039712320200125,
+                                                                                           "attempted_move_blocked_fraction":  0.1039712320200125,
+                                                                                           "longest_stall_seconds":  9.666666666666666
+                                                                                       }
+                                                                        }
+                                                     },
+                                                     {
+                                                         "layout":  "rotated",
+                                                         "seed":  314159,
+                                                         "episodes":  40,
+                                                         "catches":  38,
+                                                         "catch_rate":  0.95,
+                                                         "mean_episode_steps":  181.475,
+                                                         "navigation":  {
+                                                                            "runner":  {
+                                                                                           "blocked_steps":  54,
+                                                                                           "blocked_seconds":  1.8,
+                                                                                           "mean_blocked_seconds":  0.045,
+                                                                                           "blocked_fraction":  0.007439041190246591,
+                                                                                           "attempted_move_blocked_fraction":  0.007443142660234321,
+                                                                                           "longest_stall_seconds":  0.03333333333333333
+                                                                                       },
+                                                                            "seeker":  {
+                                                                                           "blocked_steps":  306,
+                                                                                           "blocked_seconds":  10.2,
+                                                                                           "mean_blocked_seconds":  0.255,
+                                                                                           "blocked_fraction":  0.04215456674473068,
+                                                                                           "attempted_move_blocked_fraction":  0.04215456674473068,
+                                                                                           "longest_stall_seconds":  10.1
+                                                                                       }
+                                                                        }
+                                                     },
+                                                     {
+                                                         "layout":  "rotated",
+                                                         "seed":  161803,
+                                                         "episodes":  40,
+                                                         "catches":  35,
+                                                         "catch_rate":  0.875,
+                                                         "mean_episode_steps":  194.55,
+                                                         "navigation":  {
+                                                                            "runner":  {
+                                                                                           "blocked_steps":  4,
+                                                                                           "blocked_seconds":  0.13333333333333333,
+                                                                                           "mean_blocked_seconds":  0.0033333333333333335,
+                                                                                           "blocked_fraction":  0.0005140066820868671,
+                                                                                           "attempted_move_blocked_fraction":  0.0005140727412928929,
+                                                                                           "longest_stall_seconds":  0.03333333333333333
+                                                                                       },
+                                                                            "seeker":  {
+                                                                                           "blocked_steps":  185,
+                                                                                           "blocked_seconds":  6.166666666666667,
+                                                                                           "mean_blocked_seconds":  0.15416666666666667,
+                                                                                           "blocked_fraction":  0.023772809046517605,
+                                                                                           "attempted_move_blocked_fraction":  0.023772809046517605,
+                                                                                           "longest_stall_seconds":  6.166666666666667
+                                                                                       }
+                                                                        }
+                                                     }
+                                                 ],
+                                       "episodes":  240,
+                                       "catches":  208,
+                                       "catch_rate":  0.8666666666666667,
+                                       "mean_episode_steps":  178.87083333333334,
+                                       "navigation":  {
+                                                          "runner":  {
+                                                                         "blocked_steps":  675,
+                                                                         "blocked_seconds":  22.5,
+                                                                         "mean_blocked_seconds":  0.09375,
+                                                                         "blocked_fraction":  0.015723636702462206,
+                                                                         "attempted_move_blocked_fraction":  0.01616031027795734,
+                                                                         "longest_stall_seconds":  6.5
+                                                                     },
+                                                          "seeker":  {
+                                                                         "blocked_steps":  2738,
+                                                                         "blocked_seconds":  91.26666666666667,
+                                                                         "mean_blocked_seconds":  0.38027777777777777,
+                                                                         "blocked_fraction":  0.06377972932050595,
+                                                                         "attempted_move_blocked_fraction":  0.06377972932050595,
+                                                                         "longest_stall_seconds":  11.0
+                                                                     }
+                                                      },
+                                       "comparison":  {
+                                                          "catch_rate_delta":  0.3666666666666667,
+                                                          "blocked_seconds_reduction":  {
+                                                                                            "runner":  -7.966666666666667,
+                                                                                            "seeker":  165.36666666666667
+                                                                                        }
+                                                      }
+                                   }
+                  },
+    "regression":  {
+                       "baseline":  {
+                                        "episodes_per_case":  40,
+                                        "seeds":  [
+                                                      90000,
+                                                      100000
+                                                  ],
+                                        "layouts":  [
+                                                        "original",
+                                                        "shifted",
+                                                        "rotated"
+                                                    ],
+                                        "manifest":  {
+                                                         "format_version":  1,
+                                                         "stage":  "obstacles",
+                                                         "runner_speed":  5.0,
+                                                         "seeker_speed":  5.5,
+                                                         "max_steps":  360,
+                                                         "observations":  40,
+                                                         "actions":  10,
+                                                         "jumps":  false,
+                                                         "source_checkpoint":  "seeker_showcase_01/checkpoint_000314368",
+                                                         "models":  {
+                                                                        "runner":  {
+                                                                                       "path":  "runner.onnx",
+                                                                                       "sha256":  "3fa4456c99c24aa2dbf939d17d55284013de587c678c92cb726c32afeba7d4e3",
+                                                                                       "weights_sha256":  "6e266116c3122130684baaa2701d177f1fd5f346a9ac46af6ddd434df5a7f9ce",
+                                                                                       "parity_observations":  256
+                                                                                   },
+                                                                        "seeker":  {
+                                                                                       "path":  "seeker.onnx",
+                                                                                       "sha256":  "967031918101ef60e6ba0bdf315ff7c9f7e9b841e80e01a36fc15bfd0186639b",
+                                                                                       "weights_sha256":  "711ada4800c7a0454b9d27e59dfdfd7c0d7da2893922f855f7936ee61cca5bc4",
+                                                                                       "parity_observations":  256
+                                                                                   }
+                                                                    }
+                                                     },
+                                        "cases":  [
+                                                      {
+                                                          "layout":  "original",
+                                                          "seed":  90000,
+                                                          "episodes":  40,
+                                                          "catches":  21,
+                                                          "catch_rate":  0.525,
+                                                          "mean_episode_steps":  238.7,
+                                                          "navigation":  {
+                                                                             "runner":  {
+                                                                                            "blocked_steps":  235,
+                                                                                            "blocked_seconds":  7.833333333333333,
+                                                                                            "mean_blocked_seconds":  0.19583333333333333,
+                                                                                            "blocked_fraction":  0.024612484289903643,
+                                                                                            "attempted_move_blocked_fraction":  0.025266100419309753,
+                                                                                            "longest_stall_seconds":  2.466666666666667
+                                                                                        },
+                                                                             "seeker":  {
+                                                                                            "blocked_steps":  1515,
+                                                                                            "blocked_seconds":  50.5,
+                                                                                            "mean_blocked_seconds":  1.2625,
+                                                                                            "blocked_fraction":  0.15867197318810222,
+                                                                                            "attempted_move_blocked_fraction":  0.15867197318810222,
+                                                                                            "longest_stall_seconds":  9.833333333333334
+                                                                                        }
+                                                                         }
+                                                      },
+                                                      {
+                                                          "layout":  "original",
+                                                          "seed":  100000,
+                                                          "episodes":  40,
+                                                          "catches":  16,
+                                                          "catch_rate":  0.4,
+                                                          "mean_episode_steps":  269.025,
+                                                          "navigation":  {
+                                                                             "runner":  {
+                                                                                            "blocked_steps":  306,
+                                                                                            "blocked_seconds":  10.2,
+                                                                                            "mean_blocked_seconds":  0.255,
+                                                                                            "blocked_fraction":  0.02843601895734597,
+                                                                                            "attempted_move_blocked_fraction":  0.02944006157398499,
+                                                                                            "longest_stall_seconds":  3.066666666666667
+                                                                                        },
+                                                                             "seeker":  {
+                                                                                            "blocked_steps":  1715,
+                                                                                            "blocked_seconds":  57.166666666666664,
+                                                                                            "mean_blocked_seconds":  1.4291666666666667,
+                                                                                            "blocked_fraction":  0.15937180559427563,
+                                                                                            "attempted_move_blocked_fraction":  0.15937180559427563,
+                                                                                            "longest_stall_seconds":  9.833333333333334
+                                                                                        }
+                                                                         }
+                                                      },
+                                                      {
+                                                          "layout":  "shifted",
+                                                          "seed":  90000,
+                                                          "episodes":  40,
+                                                          "catches":  9,
+                                                          "catch_rate":  0.225,
+                                                          "mean_episode_steps":  300.275,
+                                                          "navigation":  {
+                                                                             "runner":  {
+                                                                                            "blocked_steps":  115,
+                                                                                            "blocked_seconds":  3.8333333333333335,
+                                                                                            "mean_blocked_seconds":  0.09583333333333334,
+                                                                                            "blocked_fraction":  0.009574556656398302,
+                                                                                            "attempted_move_blocked_fraction":  0.009685026107461681,
+                                                                                            "longest_stall_seconds":  1.6
+                                                                                        },
+                                                                             "seeker":  {
+                                                                                            "blocked_steps":  2002,
+                                                                                            "blocked_seconds":  66.73333333333333,
+                                                                                            "mean_blocked_seconds":  1.6683333333333332,
+                                                                                            "blocked_fraction":  0.1666805428357339,
+                                                                                            "attempted_move_blocked_fraction":  0.1666805428357339,
+                                                                                            "longest_stall_seconds":  9.766666666666667
+                                                                                        }
+                                                                         }
+                                                      },
+                                                      {
+                                                          "layout":  "shifted",
+                                                          "seed":  100000,
+                                                          "episodes":  40,
+                                                          "catches":  12,
+                                                          "catch_rate":  0.3,
+                                                          "mean_episode_steps":  297.125,
+                                                          "navigation":  {
+                                                                             "runner":  {
+                                                                                            "blocked_steps":  56,
+                                                                                            "blocked_seconds":  1.8666666666666667,
+                                                                                            "mean_blocked_seconds":  0.04666666666666667,
+                                                                                            "blocked_fraction":  0.004711821623895667,
+                                                                                            "attempted_move_blocked_fraction":  0.004770829783608792,
+                                                                                            "longest_stall_seconds":  0.6666666666666666
+                                                                                        },
+                                                                             "seeker":  {
+                                                                                            "blocked_steps":  1432,
+                                                                                            "blocked_seconds":  47.733333333333334,
+                                                                                            "mean_blocked_seconds":  1.1933333333333334,
+                                                                                            "blocked_fraction":  0.12048801009676062,
+                                                                                            "attempted_move_blocked_fraction":  0.12048801009676062,
+                                                                                            "longest_stall_seconds":  10.033333333333333
+                                                                                        }
+                                                                         }
+                                                      },
+                                                      {
+                                                          "layout":  "rotated",
+                                                          "seed":  90000,
+                                                          "episodes":  40,
+                                                          "catches":  21,
+                                                          "catch_rate":  0.525,
+                                                          "mean_episode_steps":  250.225,
+                                                          "navigation":  {
+                                                                             "runner":  {
+                                                                                            "blocked_steps":  15,
+                                                                                            "blocked_seconds":  0.5,
+                                                                                            "mean_blocked_seconds":  0.0125,
+                                                                                            "blocked_fraction":  0.0014986512139074832,
+                                                                                            "attempted_move_blocked_fraction":  0.001498800959232614,
+                                                                                            "longest_stall_seconds":  0.03333333333333333
+                                                                                        },
+                                                                             "seeker":  {
+                                                                                            "blocked_steps":  276,
+                                                                                            "blocked_seconds":  9.2,
+                                                                                            "mean_blocked_seconds":  0.23,
+                                                                                            "blocked_fraction":  0.027575182335897692,
+                                                                                            "attempted_move_blocked_fraction":  0.027575182335897692,
+                                                                                            "longest_stall_seconds":  2.933333333333333
+                                                                                        }
+                                                                         }
+                                                      },
+                                                      {
+                                                          "layout":  "rotated",
+                                                          "seed":  100000,
+                                                          "episodes":  40,
+                                                          "catches":  22,
+                                                          "catch_rate":  0.55,
+                                                          "mean_episode_steps":  248.475,
+                                                          "navigation":  {
+                                                                             "runner":  {
+                                                                                            "blocked_steps":  33,
+                                                                                            "blocked_seconds":  1.1,
+                                                                                            "mean_blocked_seconds":  0.0275,
+                                                                                            "blocked_fraction":  0.0033202535466344703,
+                                                                                            "attempted_move_blocked_fraction":  0.0033209218073865353,
+                                                                                            "longest_stall_seconds":  0.03333333333333333
+                                                                                        },
+                                                                             "seeker":  {
+                                                                                            "blocked_steps":  612,
+                                                                                            "blocked_seconds":  20.4,
+                                                                                            "mean_blocked_seconds":  0.51,
+                                                                                            "blocked_fraction":  0.06157561122849381,
+                                                                                            "attempted_move_blocked_fraction":  0.06157561122849381,
+                                                                                            "longest_stall_seconds":  3.2666666666666666
+                                                                                        }
+                                                                         }
+                                                      }
+                                                  ],
+                                        "episodes":  240,
+                                        "catches":  101,
+                                        "catch_rate":  0.42083333333333334,
+                                        "mean_episode_steps":  267.3041666666667,
+                                        "navigation":  {
+                                                           "runner":  {
+                                                                          "blocked_steps":  760,
+                                                                          "blocked_seconds":  25.333333333333332,
+                                                                          "mean_blocked_seconds":  0.10555555555555556,
+                                                                          "blocked_fraction":  0.011846679032936885,
+                                                                          "attempted_move_blocked_fraction":  0.01201543034212357,
+                                                                          "longest_stall_seconds":  3.066666666666667
+                                                                      },
+                                                           "seeker":  {
+                                                                          "blocked_steps":  7552,
+                                                                          "blocked_seconds":  251.73333333333332,
+                                                                          "mean_blocked_seconds":  1.048888888888889,
+                                                                          "blocked_fraction":  0.11771857902202547,
+                                                                          "attempted_move_blocked_fraction":  0.11771857902202547,
+                                                                          "longest_stall_seconds":  10.033333333333333
+                                                                      }
+                                                       }
+                                    },
+                       "selected":  {
+                                        "episodes_per_case":  40,
+                                        "seeds":  [
+                                                      90000,
+                                                      100000
+                                                  ],
+                                        "layouts":  [
+                                                        "original",
+                                                        "shifted",
+                                                        "rotated"
+                                                    ],
+                                        "manifest":  {
+                                                         "format_version":  1,
+                                                         "stage":  "obstacles",
+                                                         "runner_speed":  5.0,
+                                                         "seeker_speed":  5.5,
+                                                         "max_steps":  360,
+                                                         "observations":  40,
+                                                         "actions":  10,
+                                                         "jumps":  false,
+                                                         "source_checkpoint":  "stall_refine_01/checkpoint_000339968",
+                                                         "training":  {
+                                                                          "seed":  8675309,
+                                                                          "steps":  25600,
+                                                                          "train_role":  "seeker",
+                                                                          "stall_penalty":  0.25,
+                                                                          "layout":  "original"
+                                                                      },
+                                                         "models":  {
+                                                                        "runner":  {
+                                                                                       "path":  "runner.onnx",
+                                                                                       "sha256":  "3fa4456c99c24aa2dbf939d17d55284013de587c678c92cb726c32afeba7d4e3",
+                                                                                       "weights_sha256":  "6e266116c3122130684baaa2701d177f1fd5f346a9ac46af6ddd434df5a7f9ce",
+                                                                                       "parity_observations":  256
+                                                                                   },
+                                                                        "seeker":  {
+                                                                                       "path":  "seeker.onnx",
+                                                                                       "sha256":  "7cb1ab4a79847e3ce20ab1e1f95c1002086f0b93c07cbf1ad182d6652334b8fe",
+                                                                                       "weights_sha256":  "43381398989a3fe91d7a834d91e4ee754ad25bea5ae92d2b16370d8bc9c765c8",
+                                                                                       "parity_observations":  256
+                                                                                   }
+                                                                    }
+                                                     },
+                                        "cases":  [
+                                                      {
+                                                          "layout":  "original",
+                                                          "seed":  90000,
+                                                          "episodes":  40,
+                                                          "catches":  33,
+                                                          "catch_rate":  0.825,
+                                                          "mean_episode_steps":  168.125,
+                                                          "navigation":  {
+                                                                             "runner":  {
+                                                                                            "blocked_steps":  239,
+                                                                                            "blocked_seconds":  7.966666666666667,
+                                                                                            "mean_blocked_seconds":  0.19916666666666666,
+                                                                                            "blocked_fraction":  0.03553903345724907,
+                                                                                            "attempted_move_blocked_fraction":  0.03803915327073054,
+                                                                                            "longest_stall_seconds":  1.2666666666666666
+                                                                                        },
+                                                                             "seeker":  {
+                                                                                            "blocked_steps":  776,
+                                                                                            "blocked_seconds":  25.866666666666667,
+                                                                                            "mean_blocked_seconds":  0.6466666666666666,
+                                                                                            "blocked_fraction":  0.1153903345724907,
+                                                                                            "attempted_move_blocked_fraction":  0.1153903345724907,
+                                                                                            "longest_stall_seconds":  10.933333333333334
+                                                                                        }
+                                                                         }
+                                                      },
+                                                      {
+                                                          "layout":  "original",
+                                                          "seed":  100000,
+                                                          "episodes":  40,
+                                                          "catches":  32,
+                                                          "catch_rate":  0.8,
+                                                          "mean_episode_steps":  186.875,
+                                                          "navigation":  {
+                                                                             "runner":  {
+                                                                                            "blocked_steps":  80,
+                                                                                            "blocked_seconds":  2.6666666666666665,
+                                                                                            "mean_blocked_seconds":  0.06666666666666667,
+                                                                                            "blocked_fraction":  0.010702341137123745,
+                                                                                            "attempted_move_blocked_fraction":  0.011114198388441235,
+                                                                                            "longest_stall_seconds":  0.1
+                                                                                        },
+                                                                             "seeker":  {
+                                                                                            "blocked_steps":  692,
+                                                                                            "blocked_seconds":  23.066666666666666,
+                                                                                            "mean_blocked_seconds":  0.5766666666666667,
+                                                                                            "blocked_fraction":  0.0925752508361204,
+                                                                                            "attempted_move_blocked_fraction":  0.0925752508361204,
+                                                                                            "longest_stall_seconds":  9.366666666666667
+                                                                                        }
+                                                                         }
+                                                      },
+                                                      {
+                                                          "layout":  "shifted",
+                                                          "seed":  90000,
+                                                          "episodes":  40,
+                                                          "catches":  30,
+                                                          "catch_rate":  0.75,
+                                                          "mean_episode_steps":  202.5,
+                                                          "navigation":  {
+                                                                             "runner":  {
+                                                                                            "blocked_steps":  342,
+                                                                                            "blocked_seconds":  11.4,
+                                                                                            "mean_blocked_seconds":  0.285,
+                                                                                            "blocked_fraction":  0.042222222222222223,
+                                                                                            "attempted_move_blocked_fraction":  0.04400411734431292,
+                                                                                            "longest_stall_seconds":  6.4
+                                                                                        },
+                                                                             "seeker":  {
+                                                                                            "blocked_steps":  736,
+                                                                                            "blocked_seconds":  24.533333333333335,
+                                                                                            "mean_blocked_seconds":  0.6133333333333333,
+                                                                                            "blocked_fraction":  0.0908641975308642,
+                                                                                            "attempted_move_blocked_fraction":  0.0908641975308642,
+                                                                                            "longest_stall_seconds":  10.866666666666667
+                                                                                        }
+                                                                         }
+                                                      },
+                                                      {
+                                                          "layout":  "shifted",
+                                                          "seed":  100000,
+                                                          "episodes":  40,
+                                                          "catches":  28,
+                                                          "catch_rate":  0.7,
+                                                          "mean_episode_steps":  213.875,
+                                                          "navigation":  {
+                                                                             "runner":  {
+                                                                                            "blocked_steps":  59,
+                                                                                            "blocked_seconds":  1.9666666666666666,
+                                                                                            "mean_blocked_seconds":  0.049166666666666664,
+                                                                                            "blocked_fraction":  0.006896551724137931,
+                                                                                            "attempted_move_blocked_fraction":  0.007024645791165615,
+                                                                                            "longest_stall_seconds":  0.2
+                                                                                        },
+                                                                             "seeker":  {
+                                                                                            "blocked_steps":  753,
+                                                                                            "blocked_seconds":  25.1,
+                                                                                            "mean_blocked_seconds":  0.6275,
+                                                                                            "blocked_fraction":  0.08801870251315021,
+                                                                                            "attempted_move_blocked_fraction":  0.08801870251315021,
+                                                                                            "longest_stall_seconds":  7.2
+                                                                                        }
+                                                                         }
+                                                      },
+                                                      {
+                                                          "layout":  "rotated",
+                                                          "seed":  90000,
+                                                          "episodes":  40,
+                                                          "catches":  35,
+                                                          "catch_rate":  0.875,
+                                                          "mean_episode_steps":  209.725,
+                                                          "navigation":  {
+                                                                             "runner":  {
+                                                                                            "blocked_steps":  2,
+                                                                                            "blocked_seconds":  0.06666666666666667,
+                                                                                            "mean_blocked_seconds":  0.0016666666666666668,
+                                                                                            "blocked_fraction":  0.00023840743831207532,
+                                                                                            "attempted_move_blocked_fraction":  0.0002385211687537269,
+                                                                                            "longest_stall_seconds":  0.03333333333333333
+                                                                                        },
+                                                                             "seeker":  {
+                                                                                            "blocked_steps":  31,
+                                                                                            "blocked_seconds":  1.0333333333333334,
+                                                                                            "mean_blocked_seconds":  0.025833333333333333,
+                                                                                            "blocked_fraction":  0.0036953152938371675,
+                                                                                            "attempted_move_blocked_fraction":  0.0036953152938371675,
+                                                                                            "longest_stall_seconds":  0.43333333333333335
+                                                                                        }
+                                                                         }
+                                                      },
+                                                      {
+                                                          "layout":  "rotated",
+                                                          "seed":  100000,
+                                                          "episodes":  40,
+                                                          "catches":  30,
+                                                          "catch_rate":  0.75,
+                                                          "mean_episode_steps":  223.05,
+                                                          "navigation":  {
+                                                                             "runner":  {
+                                                                                            "blocked_steps":  195,
+                                                                                            "blocked_seconds":  6.5,
+                                                                                            "mean_blocked_seconds":  0.1625,
+                                                                                            "blocked_fraction":  0.021856086079354405,
+                                                                                            "attempted_move_blocked_fraction":  0.02186834137041606,
+                                                                                            "longest_stall_seconds":  0.03333333333333333
+                                                                                        },
+                                                                             "seeker":  {
+                                                                                            "blocked_steps":  1192,
+                                                                                            "blocked_seconds":  39.733333333333334,
+                                                                                            "mean_blocked_seconds":  0.9933333333333333,
+                                                                                            "blocked_fraction":  0.13360233131584848,
+                                                                                            "attempted_move_blocked_fraction":  0.13360233131584848,
+                                                                                            "longest_stall_seconds":  11.4
+                                                                                        }
+                                                                         }
+                                                      }
+                                                  ],
+                                        "episodes":  240,
+                                        "catches":  188,
+                                        "catch_rate":  0.7833333333333333,
+                                        "mean_episode_steps":  200.69166666666666,
+                                        "navigation":  {
+                                                           "runner":  {
+                                                                          "blocked_steps":  917,
+                                                                          "blocked_seconds":  30.566666666666666,
+                                                                          "mean_blocked_seconds":  0.12736111111111112,
+                                                                          "blocked_fraction":  0.019038325789976333,
+                                                                          "attempted_move_blocked_fraction":  0.019529752523746644,
+                                                                          "longest_stall_seconds":  6.4
+                                                                      },
+                                                           "seeker":  {
+                                                                          "blocked_steps":  4180,
+                                                                          "blocked_seconds":  139.33333333333334,
+                                                                          "mean_blocked_seconds":  0.5805555555555556,
+                                                                          "blocked_fraction":  0.08678320807208405,
+                                                                          "attempted_move_blocked_fraction":  0.08678320807208405,
+                                                                          "longest_stall_seconds":  11.4
+                                                                      }
+                                                       },
+                                        "comparison":  {
+                                                           "catch_rate_delta":  0.3625,
+                                                           "blocked_seconds_reduction":  {
+                                                                                             "runner":  -5.233333333333334,
+                                                                                             "seeker":  112.39999999999998
+                                                                                         }
+                                                       }
+                                    }
+                   },
+    "final":  {
+                  "baseline":  {
+                                   "episodes_per_case":  40,
+                                   "seeds":  [
+                                                 170000,
+                                                 190000
+                                             ],
+                                   "layouts":  [
+                                                   "original",
+                                                   "shifted",
+                                                   "rotated"
+                                               ],
+                                   "manifest":  {
+                                                    "format_version":  1,
+                                                    "stage":  "obstacles",
+                                                    "runner_speed":  5.0,
+                                                    "seeker_speed":  5.5,
+                                                    "max_steps":  360,
+                                                    "observations":  40,
+                                                    "actions":  10,
+                                                    "jumps":  false,
+                                                    "source_checkpoint":  "seeker_showcase_01/checkpoint_000314368",
+                                                    "models":  {
+                                                                   "runner":  {
+                                                                                  "path":  "runner.onnx",
+                                                                                  "sha256":  "3fa4456c99c24aa2dbf939d17d55284013de587c678c92cb726c32afeba7d4e3",
+                                                                                  "weights_sha256":  "6e266116c3122130684baaa2701d177f1fd5f346a9ac46af6ddd434df5a7f9ce",
+                                                                                  "parity_observations":  256
+                                                                              },
+                                                                   "seeker":  {
+                                                                                  "path":  "seeker.onnx",
+                                                                                  "sha256":  "967031918101ef60e6ba0bdf315ff7c9f7e9b841e80e01a36fc15bfd0186639b",
+                                                                                  "weights_sha256":  "711ada4800c7a0454b9d27e59dfdfd7c0d7da2893922f855f7936ee61cca5bc4",
+                                                                                  "parity_observations":  256
+                                                                              }
+                                                               }
+                                                },
+                                   "cases":  [
+                                                 {
+                                                     "layout":  "original",
+                                                     "seed":  170000,
+                                                     "episodes":  40,
+                                                     "catches":  20,
+                                                     "catch_rate":  0.5,
+                                                     "mean_episode_steps":  261.825,
+                                                     "navigation":  {
+                                                                        "runner":  {
+                                                                                       "blocked_steps":  41,
+                                                                                       "blocked_seconds":  1.3666666666666667,
+                                                                                       "mean_blocked_seconds":  0.034166666666666665,
+                                                                                       "blocked_fraction":  0.0039148286068939175,
+                                                                                       "attempted_move_blocked_fraction":  0.00400390625,
+                                                                                       "longest_stall_seconds":  0.1
+                                                                                   },
+                                                                        "seeker":  {
+                                                                                       "blocked_steps":  1907,
+                                                                                       "blocked_seconds":  63.56666666666667,
+                                                                                       "mean_blocked_seconds":  1.5891666666666666,
+                                                                                       "blocked_fraction":  0.18208727203284636,
+                                                                                       "attempted_move_blocked_fraction":  0.18208727203284636,
+                                                                                       "longest_stall_seconds":  9.666666666666666
+                                                                                   }
+                                                                    }
+                                                 },
+                                                 {
+                                                     "layout":  "original",
+                                                     "seed":  190000,
+                                                     "episodes":  40,
+                                                     "catches":  18,
+                                                     "catch_rate":  0.45,
+                                                     "mean_episode_steps":  271.575,
+                                                     "navigation":  {
+                                                                        "runner":  {
+                                                                                       "blocked_steps":  309,
+                                                                                       "blocked_seconds":  10.3,
+                                                                                       "mean_blocked_seconds":  0.2575,
+                                                                                       "blocked_fraction":  0.028445180889257113,
+                                                                                       "attempted_move_blocked_fraction":  0.029258592936274974,
+                                                                                       "longest_stall_seconds":  1.7666666666666666
+                                                                                   },
+                                                                        "seeker":  {
+                                                                                       "blocked_steps":  1373,
+                                                                                       "blocked_seconds":  45.766666666666666,
+                                                                                       "mean_blocked_seconds":  1.1441666666666668,
+                                                                                       "blocked_fraction":  0.12639234097394828,
+                                                                                       "attempted_move_blocked_fraction":  0.12639234097394828,
+                                                                                       "longest_stall_seconds":  9.766666666666667
+                                                                                   }
+                                                                    }
+                                                 },
+                                                 {
+                                                     "layout":  "shifted",
+                                                     "seed":  170000,
+                                                     "episodes":  40,
+                                                     "catches":  14,
+                                                     "catch_rate":  0.35,
+                                                     "mean_episode_steps":  280.175,
+                                                     "navigation":  {
+                                                                        "runner":  {
+                                                                                       "blocked_steps":  38,
+                                                                                       "blocked_seconds":  1.2666666666666666,
+                                                                                       "mean_blocked_seconds":  0.03166666666666667,
+                                                                                       "blocked_fraction":  0.003390737931649862,
+                                                                                       "attempted_move_blocked_fraction":  0.003442964573706623,
+                                                                                       "longest_stall_seconds":  0.06666666666666667
+                                                                                   },
+                                                                        "seeker":  {
+                                                                                       "blocked_steps":  1713,
+                                                                                       "blocked_seconds":  57.1,
+                                                                                       "mean_blocked_seconds":  1.4275,
+                                                                                       "blocked_fraction":  0.15285089676095298,
+                                                                                       "attempted_move_blocked_fraction":  0.15285089676095298,
+                                                                                       "longest_stall_seconds":  9.766666666666667
+                                                                                   }
+                                                                    }
+                                                 },
+                                                 {
+                                                     "layout":  "shifted",
+                                                     "seed":  190000,
+                                                     "episodes":  40,
+                                                     "catches":  18,
+                                                     "catch_rate":  0.45,
+                                                     "mean_episode_steps":  252.675,
+                                                     "navigation":  {
+                                                                        "runner":  {
+                                                                                       "blocked_steps":  56,
+                                                                                       "blocked_seconds":  1.8666666666666667,
+                                                                                       "mean_blocked_seconds":  0.04666666666666667,
+                                                                                       "blocked_fraction":  0.005540714356386663,
+                                                                                       "attempted_move_blocked_fraction":  0.005641180618515161,
+                                                                                       "longest_stall_seconds":  0.9
+                                                                                   },
+                                                                        "seeker":  {
+                                                                                       "blocked_steps":  1556,
+                                                                                       "blocked_seconds":  51.86666666666667,
+                                                                                       "mean_blocked_seconds":  1.2966666666666666,
+                                                                                       "blocked_fraction":  0.15395270604531514,
+                                                                                       "attempted_move_blocked_fraction":  0.15395270604531514,
+                                                                                       "longest_stall_seconds":  10.0
+                                                                                   }
+                                                                    }
+                                                 },
+                                                 {
+                                                     "layout":  "rotated",
+                                                     "seed":  170000,
+                                                     "episodes":  40,
+                                                     "catches":  21,
+                                                     "catch_rate":  0.525,
+                                                     "mean_episode_steps":  265.85,
+                                                     "navigation":  {
+                                                                        "runner":  {
+                                                                                       "blocked_steps":  69,
+                                                                                       "blocked_seconds":  2.3,
+                                                                                       "mean_blocked_seconds":  0.0575,
+                                                                                       "blocked_fraction":  0.006488621403046831,
+                                                                                       "attempted_move_blocked_fraction":  0.006488621403046831,
+                                                                                       "longest_stall_seconds":  0.03333333333333333
+                                                                                   },
+                                                                        "seeker":  {
+                                                                                       "blocked_steps":  1028,
+                                                                                       "blocked_seconds":  34.266666666666666,
+                                                                                       "mean_blocked_seconds":  0.8566666666666667,
+                                                                                       "blocked_fraction":  0.09667105510626293,
+                                                                                       "attempted_move_blocked_fraction":  0.09667105510626293,
+                                                                                       "longest_stall_seconds":  10.366666666666667
+                                                                                   }
+                                                                    }
+                                                 },
+                                                 {
+                                                     "layout":  "rotated",
+                                                     "seed":  190000,
+                                                     "episodes":  40,
+                                                     "catches":  22,
+                                                     "catch_rate":  0.55,
+                                                     "mean_episode_steps":  246.825,
+                                                     "navigation":  {
+                                                                        "runner":  {
+                                                                                       "blocked_steps":  72,
+                                                                                       "blocked_seconds":  2.4,
+                                                                                       "mean_blocked_seconds":  0.06,
+                                                                                       "blocked_fraction":  0.007292616226071103,
+                                                                                       "attempted_move_blocked_fraction":  0.007293354943273906,
+                                                                                       "longest_stall_seconds":  0.03333333333333333
+                                                                                   },
+                                                                        "seeker":  {
+                                                                                       "blocked_steps":  684,
+                                                                                       "blocked_seconds":  22.8,
+                                                                                       "mean_blocked_seconds":  0.57,
+                                                                                       "blocked_fraction":  0.06927985414767548,
+                                                                                       "attempted_move_blocked_fraction":  0.06927985414767548,
+                                                                                       "longest_stall_seconds":  8.7
+                                                                                   }
+                                                                    }
+                                                 }
+                                             ],
+                                   "episodes":  240,
+                                   "catches":  113,
+                                   "catch_rate":  0.4708333333333333,
+                                   "mean_episode_steps":  263.15416666666664,
+                                   "navigation":  {
+                                                      "runner":  {
+                                                                     "blocked_steps":  585,
+                                                                     "blocked_seconds":  19.5,
+                                                                     "mean_blocked_seconds":  0.08125,
+                                                                     "blocked_fraction":  0.009262631220608959,
+                                                                     "attempted_move_blocked_fraction":  0.009394421159127041,
+                                                                     "longest_stall_seconds":  1.7666666666666666
+                                                                 },
+                                                      "seeker":  {
+                                                                     "blocked_steps":  8261,
+                                                                     "blocked_seconds":  275.3666666666667,
+                                                                     "mean_blocked_seconds":  1.147361111111111,
+                                                                     "blocked_fraction":  0.13080101968111216,
+                                                                     "attempted_move_blocked_fraction":  0.13080101968111216,
+                                                                     "longest_stall_seconds":  10.366666666666667
+                                                                 }
+                                                  }
+                               },
+                  "selected":  {
+                                   "episodes_per_case":  40,
+                                   "seeds":  [
+                                                 170000,
+                                                 190000
+                                             ],
+                                   "layouts":  [
+                                                   "original",
+                                                   "shifted",
+                                                   "rotated"
+                                               ],
+                                   "manifest":  {
+                                                    "format_version":  1,
+                                                    "stage":  "obstacles",
+                                                    "runner_speed":  5.0,
+                                                    "seeker_speed":  5.5,
+                                                    "max_steps":  360,
+                                                    "observations":  40,
+                                                    "actions":  10,
+                                                    "jumps":  false,
+                                                    "source_checkpoint":  "stall_refine_01/checkpoint_000339968",
+                                                    "training":  {
+                                                                     "seed":  8675309,
+                                                                     "steps":  25600,
+                                                                     "train_role":  "seeker",
+                                                                     "stall_penalty":  0.25,
+                                                                     "layout":  "original"
+                                                                 },
+                                                    "models":  {
+                                                                   "runner":  {
+                                                                                  "path":  "runner.onnx",
+                                                                                  "sha256":  "3fa4456c99c24aa2dbf939d17d55284013de587c678c92cb726c32afeba7d4e3",
+                                                                                  "weights_sha256":  "6e266116c3122130684baaa2701d177f1fd5f346a9ac46af6ddd434df5a7f9ce",
+                                                                                  "parity_observations":  256
+                                                                              },
+                                                                   "seeker":  {
+                                                                                  "path":  "seeker.onnx",
+                                                                                  "sha256":  "7cb1ab4a79847e3ce20ab1e1f95c1002086f0b93c07cbf1ad182d6652334b8fe",
+                                                                                  "weights_sha256":  "43381398989a3fe91d7a834d91e4ee754ad25bea5ae92d2b16370d8bc9c765c8",
+                                                                                  "parity_observations":  256
+                                                                              }
+                                                               }
+                                                },
+                                   "cases":  [
+                                                 {
+                                                     "layout":  "original",
+                                                     "seed":  170000,
+                                                     "episodes":  40,
+                                                     "catches":  35,
+                                                     "catch_rate":  0.875,
+                                                     "mean_episode_steps":  169.95,
+                                                     "navigation":  {
+                                                                        "runner":  {
+                                                                                       "blocked_steps":  111,
+                                                                                       "blocked_seconds":  3.7,
+                                                                                       "mean_blocked_seconds":  0.0925,
+                                                                                       "blocked_fraction":  0.016328331862312445,
+                                                                                       "attempted_move_blocked_fraction":  0.017076923076923076,
+                                                                                       "longest_stall_seconds":  0.36666666666666664
+                                                                                   },
+                                                                        "seeker":  {
+                                                                                       "blocked_steps":  778,
+                                                                                       "blocked_seconds":  25.933333333333334,
+                                                                                       "mean_blocked_seconds":  0.6483333333333333,
+                                                                                       "blocked_fraction":  0.11444542512503678,
+                                                                                       "attempted_move_blocked_fraction":  0.11444542512503678,
+                                                                                       "longest_stall_seconds":  10.666666666666666
+                                                                                   }
+                                                                    }
+                                                 },
+                                                 {
+                                                     "layout":  "original",
+                                                     "seed":  190000,
+                                                     "episodes":  40,
+                                                     "catches":  35,
+                                                     "catch_rate":  0.875,
+                                                     "mean_episode_steps":  166.8,
+                                                     "navigation":  {
+                                                                        "runner":  {
+                                                                                       "blocked_steps":  143,
+                                                                                       "blocked_seconds":  4.766666666666667,
+                                                                                       "mean_blocked_seconds":  0.11916666666666667,
+                                                                                       "blocked_fraction":  0.021432853717026377,
+                                                                                       "attempted_move_blocked_fraction":  0.022741730279898217,
+                                                                                       "longest_stall_seconds":  1.2
+                                                                                   },
+                                                                        "seeker":  {
+                                                                                       "blocked_steps":  441,
+                                                                                       "blocked_seconds":  14.7,
+                                                                                       "mean_blocked_seconds":  0.3675,
+                                                                                       "blocked_fraction":  0.06609712230215828,
+                                                                                       "attempted_move_blocked_fraction":  0.06609712230215828,
+                                                                                       "longest_stall_seconds":  10.9
+                                                                                   }
+                                                                    }
+                                                 },
+                                                 {
+                                                     "layout":  "shifted",
+                                                     "seed":  170000,
+                                                     "episodes":  40,
+                                                     "catches":  37,
+                                                     "catch_rate":  0.925,
+                                                     "mean_episode_steps":  176.525,
+                                                     "navigation":  {
+                                                                        "runner":  {
+                                                                                       "blocked_steps":  50,
+                                                                                       "blocked_seconds":  1.6666666666666667,
+                                                                                       "mean_blocked_seconds":  0.041666666666666664,
+                                                                                       "blocked_fraction":  0.00708114997875655,
+                                                                                       "attempted_move_blocked_fraction":  0.0073003358154475105,
+                                                                                       "longest_stall_seconds":  0.1
+                                                                                   },
+                                                                        "seeker":  {
+                                                                                       "blocked_steps":  306,
+                                                                                       "blocked_seconds":  10.2,
+                                                                                       "mean_blocked_seconds":  0.255,
+                                                                                       "blocked_fraction":  0.043336637869990084,
+                                                                                       "attempted_move_blocked_fraction":  0.043336637869990084,
+                                                                                       "longest_stall_seconds":  4.666666666666667
+                                                                                   }
+                                                                    }
+                                                 },
+                                                 {
+                                                     "layout":  "shifted",
+                                                     "seed":  190000,
+                                                     "episodes":  40,
+                                                     "catches":  33,
+                                                     "catch_rate":  0.825,
+                                                     "mean_episode_steps":  181.775,
+                                                     "navigation":  {
+                                                                        "runner":  {
+                                                                                       "blocked_steps":  117,
+                                                                                       "blocked_seconds":  3.9,
+                                                                                       "mean_blocked_seconds":  0.0975,
+                                                                                       "blocked_fraction":  0.016091321688901115,
+                                                                                       "attempted_move_blocked_fraction":  0.0166358595194085,
+                                                                                       "longest_stall_seconds":  0.4
+                                                                                   },
+                                                                        "seeker":  {
+                                                                                       "blocked_steps":  402,
+                                                                                       "blocked_seconds":  13.4,
+                                                                                       "mean_blocked_seconds":  0.335,
+                                                                                       "blocked_fraction":  0.055288130931096136,
+                                                                                       "attempted_move_blocked_fraction":  0.055288130931096136,
+                                                                                       "longest_stall_seconds":  10.866666666666667
+                                                                                   }
+                                                                    }
+                                                 },
+                                                 {
+                                                     "layout":  "rotated",
+                                                     "seed":  170000,
+                                                     "episodes":  40,
+                                                     "catches":  31,
+                                                     "catch_rate":  0.775,
+                                                     "mean_episode_steps":  223.15,
+                                                     "navigation":  {
+                                                                        "runner":  {
+                                                                                       "blocked_steps":  240,
+                                                                                       "blocked_seconds":  8.0,
+                                                                                       "mean_blocked_seconds":  0.2,
+                                                                                       "blocked_fraction":  0.02688774367017701,
+                                                                                       "attempted_move_blocked_fraction":  0.02689075630252101,
+                                                                                       "longest_stall_seconds":  0.03333333333333333
+                                                                                   },
+                                                                        "seeker":  {
+                                                                                       "blocked_steps":  1620,
+                                                                                       "blocked_seconds":  54.0,
+                                                                                       "mean_blocked_seconds":  1.35,
+                                                                                       "blocked_fraction":  0.18149226977369481,
+                                                                                       "attempted_move_blocked_fraction":  0.18149226977369481,
+                                                                                       "longest_stall_seconds":  11.4
+                                                                                   }
+                                                                    }
+                                                 },
+                                                 {
+                                                     "layout":  "rotated",
+                                                     "seed":  190000,
+                                                     "episodes":  40,
+                                                     "catches":  31,
+                                                     "catch_rate":  0.775,
+                                                     "mean_episode_steps":  219.5,
+                                                     "navigation":  {
+                                                                        "runner":  {
+                                                                                       "blocked_steps":  54,
+                                                                                       "blocked_seconds":  1.8,
+                                                                                       "mean_blocked_seconds":  0.045,
+                                                                                       "blocked_fraction":  0.0061503416856492025,
+                                                                                       "attempted_move_blocked_fraction":  0.006151742993848257,
+                                                                                       "longest_stall_seconds":  0.03333333333333333
+                                                                                   },
+                                                                        "seeker":  {
+                                                                                       "blocked_steps":  802,
+                                                                                       "blocked_seconds":  26.733333333333334,
+                                                                                       "mean_blocked_seconds":  0.6683333333333333,
+                                                                                       "blocked_fraction":  0.09134396355353075,
+                                                                                       "attempted_move_blocked_fraction":  0.09134396355353075,
+                                                                                       "longest_stall_seconds":  10.466666666666667
+                                                                                   }
+                                                                    }
+                                                 }
+                                             ],
+                                   "episodes":  240,
+                                   "catches":  202,
+                                   "catch_rate":  0.8416666666666667,
+                                   "mean_episode_steps":  189.61666666666667,
+                                   "navigation":  {
+                                                      "runner":  {
+                                                                     "blocked_steps":  715,
+                                                                     "blocked_seconds":  23.833333333333332,
+                                                                     "mean_blocked_seconds":  0.09930555555555555,
+                                                                     "blocked_fraction":  0.015711523248659577,
+                                                                     "attempted_move_blocked_fraction":  0.016113402294187906,
+                                                                     "longest_stall_seconds":  1.2
+                                                                 },
+                                                      "seeker":  {
+                                                                     "blocked_steps":  4349,
+                                                                     "blocked_seconds":  144.96666666666667,
+                                                                     "mean_blocked_seconds":  0.6040277777777778,
+                                                                     "blocked_fraction":  0.09556561483695175,
+                                                                     "attempted_move_blocked_fraction":  0.09556561483695175,
+                                                                     "longest_stall_seconds":  11.4
+                                                                 }
+                                                  },
+                                   "comparison":  {
+                                                      "catch_rate_delta":  0.37083333333333335,
+                                                      "blocked_seconds_reduction":  {
+                                                                                        "runner":  -4.333333333333332,
+                                                                                        "seeker":  130.4
+                                                                                    }
+                                                  }
+                               }
+              },
+    "rejected_runner_refinement":  {
+                                       "episodes_per_case":  40,
+                                       "seeds":  [
+                                                     314159,
+                                                     161803
+                                                 ],
+                                       "layouts":  [
+                                                       "original",
+                                                       "shifted",
+                                                       "rotated"
+                                                   ],
+                                       "manifest":  {
+                                                        "format_version":  1,
+                                                        "stage":  "obstacles",
+                                                        "runner_speed":  5.0,
+                                                        "seeker_speed":  5.5,
+                                                        "max_steps":  360,
+                                                        "observations":  40,
+                                                        "actions":  10,
+                                                        "jumps":  false,
+                                                        "source_checkpoint":  "stall_runner_refine_01/checkpoint_000355328",
+                                                        "training":  {
+                                                                         "seed":  76123,
+                                                                         "steps":  15360,
+                                                                         "train_role":  "runner",
+                                                                         "stall_penalty":  0.25,
+                                                                         "layout":  "original"
+                                                                     },
+                                                        "models":  {
+                                                                       "runner":  {
+                                                                                      "path":  "runner.onnx",
+                                                                                      "sha256":  "1a36a3698a61bada7b77036f72fd21d6f06b8d2fad166e1b78015e612458774c",
+                                                                                      "weights_sha256":  "9b61a9e1456583e22205ab3a485b0cf0c98e0e4484dd90404fef8e2c83265925",
+                                                                                      "parity_observations":  256
+                                                                                  },
+                                                                       "seeker":  {
+                                                                                      "path":  "seeker.onnx",
+                                                                                      "sha256":  "7cb1ab4a79847e3ce20ab1e1f95c1002086f0b93c07cbf1ad182d6652334b8fe",
+                                                                                      "weights_sha256":  "43381398989a3fe91d7a834d91e4ee754ad25bea5ae92d2b16370d8bc9c765c8",
+                                                                                      "parity_observations":  256
+                                                                                  }
+                                                                   }
+                                                    },
+                                       "cases":  [
+                                                     {
+                                                         "layout":  "original",
+                                                         "seed":  314159,
+                                                         "episodes":  40,
+                                                         "catches":  20,
+                                                         "catch_rate":  0.5,
+                                                         "mean_episode_steps":  264.3,
+                                                         "navigation":  {
+                                                                            "runner":  {
+                                                                                           "blocked_steps":  160,
+                                                                                           "blocked_seconds":  5.333333333333333,
+                                                                                           "mean_blocked_seconds":  0.13333333333333333,
+                                                                                           "blocked_fraction":  0.01513431706394249,
+                                                                                           "attempted_move_blocked_fraction":  0.01766394347538088,
+                                                                                           "longest_stall_seconds":  1.2
+                                                                                       },
+                                                                            "seeker":  {
+                                                                                           "blocked_steps":  868,
+                                                                                           "blocked_seconds":  28.933333333333334,
+                                                                                           "mean_blocked_seconds":  0.7233333333333334,
+                                                                                           "blocked_fraction":  0.082103670071888,
+                                                                                           "attempted_move_blocked_fraction":  0.082103670071888,
+                                                                                           "longest_stall_seconds":  11.4
+                                                                                       }
+                                                                        }
+                                                     },
+                                                     {
+                                                         "layout":  "original",
+                                                         "seed":  161803,
+                                                         "episodes":  40,
+                                                         "catches":  28,
+                                                         "catch_rate":  0.7,
+                                                         "mean_episode_steps":  201.95,
+                                                         "navigation":  {
+                                                                            "runner":  {
+                                                                                           "blocked_steps":  436,
+                                                                                           "blocked_seconds":  14.533333333333333,
+                                                                                           "mean_blocked_seconds":  0.36333333333333334,
+                                                                                           "blocked_fraction":  0.05397375588016836,
+                                                                                           "attempted_move_blocked_fraction":  0.06291486291486291,
+                                                                                           "longest_stall_seconds":  1.2666666666666666
+                                                                                       },
+                                                                            "seeker":  {
+                                                                                           "blocked_steps":  855,
+                                                                                           "blocked_seconds":  28.5,
+                                                                                           "mean_blocked_seconds":  0.7125,
+                                                                                           "blocked_fraction":  0.10584303045308245,
+                                                                                           "attempted_move_blocked_fraction":  0.10584303045308245,
+                                                                                           "longest_stall_seconds":  11.566666666666666
+                                                                                       }
+                                                                        }
+                                                     },
+                                                     {
+                                                         "layout":  "shifted",
+                                                         "seed":  314159,
+                                                         "episodes":  40,
+                                                         "catches":  19,
+                                                         "catch_rate":  0.475,
+                                                         "mean_episode_steps":  265.675,
+                                                         "navigation":  {
+                                                                            "runner":  {
+                                                                                           "blocked_steps":  539,
+                                                                                           "blocked_seconds":  17.966666666666665,
+                                                                                           "mean_blocked_seconds":  0.44916666666666666,
+                                                                                           "blocked_fraction":  0.050719864496094856,
+                                                                                           "attempted_move_blocked_fraction":  0.05776444111027757,
+                                                                                           "longest_stall_seconds":  7.0
+                                                                                       },
+                                                                            "seeker":  {
+                                                                                           "blocked_steps":  2597,
+                                                                                           "blocked_seconds":  86.56666666666666,
+                                                                                           "mean_blocked_seconds":  2.1641666666666666,
+                                                                                           "blocked_fraction":  0.24437752893572975,
+                                                                                           "attempted_move_blocked_fraction":  0.24437752893572975,
+                                                                                           "longest_stall_seconds":  11.4
+                                                                                       }
+                                                                        }
+                                                     },
+                                                     {
+                                                         "layout":  "shifted",
+                                                         "seed":  161803,
+                                                         "episodes":  40,
+                                                         "catches":  24,
+                                                         "catch_rate":  0.6,
+                                                         "mean_episode_steps":  232.225,
+                                                         "navigation":  {
+                                                                            "runner":  {
+                                                                                           "blocked_steps":  550,
+                                                                                           "blocked_seconds":  18.333333333333332,
+                                                                                           "mean_blocked_seconds":  0.4583333333333333,
+                                                                                           "blocked_fraction":  0.05920981806437722,
+                                                                                           "attempted_move_blocked_fraction":  0.07015306122448979,
+                                                                                           "longest_stall_seconds":  7.133333333333334
+                                                                                       },
+                                                                            "seeker":  {
+                                                                                           "blocked_steps":  1530,
+                                                                                           "blocked_seconds":  51.0,
+                                                                                           "mean_blocked_seconds":  1.275,
+                                                                                           "blocked_fraction":  0.16471094843363118,
+                                                                                           "attempted_move_blocked_fraction":  0.16471094843363118,
+                                                                                           "longest_stall_seconds":  11.566666666666666
+                                                                                       }
+                                                                        }
+                                                     },
+                                                     {
+                                                         "layout":  "rotated",
+                                                         "seed":  314159,
+                                                         "episodes":  40,
+                                                         "catches":  30,
+                                                         "catch_rate":  0.75,
+                                                         "mean_episode_steps":  216.825,
+                                                         "navigation":  {
+                                                                            "runner":  {
+                                                                                           "blocked_steps":  53,
+                                                                                           "blocked_seconds":  1.7666666666666666,
+                                                                                           "mean_blocked_seconds":  0.04416666666666667,
+                                                                                           "blocked_fraction":  0.006110918943848726,
+                                                                                           "attempted_move_blocked_fraction":  0.007211865559940128,
+                                                                                           "longest_stall_seconds":  0.03333333333333333
+                                                                                       },
+                                                                            "seeker":  {
+                                                                                           "blocked_steps":  2105,
+                                                                                           "blocked_seconds":  70.16666666666667,
+                                                                                           "mean_blocked_seconds":  1.7541666666666667,
+                                                                                           "blocked_fraction":  0.24270725239248242,
+                                                                                           "attempted_move_blocked_fraction":  0.24270725239248242,
+                                                                                           "longest_stall_seconds":  10.366666666666667
+                                                                                       }
+                                                                        }
+                                                     },
+                                                     {
+                                                         "layout":  "rotated",
+                                                         "seed":  161803,
+                                                         "episodes":  40,
+                                                         "catches":  29,
+                                                         "catch_rate":  0.725,
+                                                         "mean_episode_steps":  220.8,
+                                                         "navigation":  {
+                                                                            "runner":  {
+                                                                                           "blocked_steps":  41,
+                                                                                           "blocked_seconds":  1.3666666666666667,
+                                                                                           "mean_blocked_seconds":  0.034166666666666665,
+                                                                                           "blocked_fraction":  0.004642210144927536,
+                                                                                           "attempted_move_blocked_fraction":  0.005128205128205128,
+                                                                                           "longest_stall_seconds":  0.03333333333333333
+                                                                                       },
+                                                                            "seeker":  {
+                                                                                           "blocked_steps":  1521,
+                                                                                           "blocked_seconds":  50.7,
+                                                                                           "mean_blocked_seconds":  1.2675,
+                                                                                           "blocked_fraction":  0.1722146739130435,
+                                                                                           "attempted_move_blocked_fraction":  0.1722146739130435,
+                                                                                           "longest_stall_seconds":  10.333333333333334
+                                                                                       }
+                                                                        }
+                                                     }
+                                                 ],
+                                       "episodes":  240,
+                                       "catches":  150,
+                                       "catch_rate":  0.625,
+                                       "mean_episode_steps":  233.62916666666666,
+                                       "navigation":  {
+                                                          "runner":  {
+                                                                         "blocked_steps":  1779,
+                                                                         "blocked_seconds":  59.3,
+                                                                         "mean_blocked_seconds":  0.24708333333333332,
+                                                                         "blocked_fraction":  0.031727631039218135,
+                                                                         "attempted_move_blocked_fraction":  0.03667814361998227,
+                                                                         "longest_stall_seconds":  7.133333333333334
+                                                                     },
+                                                          "seeker":  {
+                                                                         "blocked_steps":  9476,
+                                                                         "blocked_seconds":  315.8666666666667,
+                                                                         "mean_blocked_seconds":  1.316111111111111,
+                                                                         "blocked_fraction":  0.16900001783453122,
+                                                                         "attempted_move_blocked_fraction":  0.16900001783453122,
+                                                                         "longest_stall_seconds":  11.566666666666666
+                                                                     }
+                                                      },
+                                       "comparison":  {
+                                                          "catch_rate_delta":  0.125,
+                                                          "blocked_seconds_reduction":  {
+                                                                                            "runner":  -44.766666666666666,
+                                                                                            "seeker":  -59.23333333333335
+                                                                                        }
+                                                      }
+                                   }
+}

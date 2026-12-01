@@ -117,6 +117,21 @@ Use `scons -C Godot schola platform=linux target=template_debug` for a runtime-o
 
 The extension entry points are stable composition roots. Runtime bindings and inference register through their own `register_types` files, and training-only bindings register through `src/training/bindings/register_types`. Feature branches add registrations only to the hook owned by their module; they do not add production classes directly to the runtime or training composition roots.
 
+## 3D runner / seeker showcase
+
+The editable [runner/seeker arena](examples/runner_seeker/README.md) includes
+two capsule players, obstacle/terrain sensors, a barrier, a ramp and platform,
+jumping, slope movement, capture and timeout endings, and separate RLlib policies.
+Open `examples/runner_seeker/main.tscn` and press
+F6 for a local preview with scripted opponents. The example guide covers
+scene editing, training, and evaluation of saved policies. Open
+`examples/runner_seeker/learned.tscn` or use
+`Godot/tools/run_runner_seeker.ps1 -Mode Watch` for the committed ONNX pair;
+playback needs no Python or local checkpoints. Supply `-Godot` with your
+executable path when needed. The [navigation evaluation guide](docs/runner_seeker_evaluation.md)
+records seeded layout benchmarks, blocked-time measurements, and the retained
+balanced baseline. Movable-object interaction remains future work.
+
 ## Code-defined spaces example
 
 The current [US15 example](examples/code_defined_spaces/README.md) demonstrates a

@@ -23,6 +23,14 @@ learned pair. No Python, Ray, training extension, or local checkpoint is require
 Model paths are relative to this example and their SHA-256 hashes are checked
 before playback. Space pauses and R starts a new round.
 
+The current default retains the original runner and uses a seeker refined with
+a larger penalty for blocked movement. The original balanced pair remains in
+`policies/baseline/`; use `-PolicyDirectory Godot/examples/runner_seeker/policies/baseline`
+to watch it instead. See [current navigation measurements](../../docs/runner_seeker_evaluation.md)
+for the comparison, seed/layout coverage, and remaining stalls. The refined
+seeker is stronger, so the default has more catches than the original balanced
+showcase. Both roles still use learned actions without navigation overrides.
+
 From PowerShell at the repository root:
 
 ```powershell
@@ -38,6 +46,11 @@ the older RLlib sampler's seed sequence, so historical aggregate scores need not
 match exactly. Playback uses the manifest's obstacle stage, ground-only actions,
 5/5.5 movement speeds, and 360-step episodes. Both actions are inferred before
 either player moves, then applied together through `ScholaTrainingHost`.
+
+`-Layout original`, `shifted`, and `rotated` select reproducible obstacle-layout
+variants. Reports include both roles' blocked seconds, fraction of blocked
+steps, and longest continuous stall. The multi-layout benchmark and metric
+definitions are documented in the navigation guide linked above.
 
 The two small models are stored directly in Git. They do not require Git LFS.
 To regenerate them from a **trusted local** training checkpoint, install the
@@ -387,9 +400,11 @@ selected results and source checkpoints are recorded in the manifest below.
 
 The original local checkpoint selection was recorded in
 `Godot/build/runner_seeker/latest_curriculum.json`. Portable playback now uses
-the committed [`policies/manifest.json`](policies/manifest.json).
+the committed [`policies/manifest.json`](policies/manifest.json). The historical
+balanced pair described below is retained in `policies/baseline/`; its results
+do not describe the newer default seeker.
 
-### Selected balanced showcase pair
+### Retained original balanced showcase pair
 
 The selected runner is the retained `runner_pair_01/checkpoint_000404480`
 policy. The selected seeker averages compatible retained seeker weights
@@ -415,12 +430,12 @@ The stronger retained hunter is recorded in the manifest's
 `stronger_seeker_checkpoint`; it caught 70/80 matches against the same runner
 on seed 73073. It is intentionally not the balanced showcase default.
 
-To watch the selected learned pair through native ONNX inference:
+To watch this original balanced pair through native ONNX inference:
 
 The shortest playback command loads the committed **pair**:
 
 ```powershell
-.\Godot\tools\run_runner_seeker.ps1 -Mode Watch -Godot $godot -Episodes 10
+.\Godot\tools\run_runner_seeker.ps1 -Mode Watch -Godot $godot -Episodes 10 -PolicyDirectory Godot/examples/runner_seeker/policies/baseline
 ```
 
 For historical local experiments using direct Python control (requires the

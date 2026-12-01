@@ -73,6 +73,69 @@ The original pair's 240-match screening baseline produced 120 catches, with
 the seeker blocked on 12.84% of steps (1.069 blocked seconds per match) and a
 10.3-second longest stall. The runner was blocked on 0.73% of steps.
 
+## Selected refinement (November 30, 2026)
+
+The default keeps the original runner unchanged and refines the seeker for
+25,600 additional PPO steps on the original layout. The blocked-movement penalty
+increases from 0.05 to 0.25; training seed is 8675309. Speed, observations, actions,
+episode length, and catch rules are unchanged. Both roles still act from learned
+policies; no scripted recovery or route planner chooses their actions.
+
+The selected training checkpoint is `stall_refine_01/checkpoint_000339968`.
+The portable manifest records both actor hashes and the training parameters.
+Regeneration from the trusted local original checkpoint uses:
+
+```powershell
+python Godot/tools/train_runner_seeker.py train --godot <godot-executable> --stage obstacles --resume Godot/build/runner_seeker/seeker_showcase_01/checkpoint_000314368 --train-role seeker --steps 25600 --stall-penalty 0.25 --seed 8675309 --save-every 5120 --output Godot/build/runner_seeker/my_refinement
+python Godot/tools/package_runner_seeker.py Godot/build/runner_seeker/my_refinement/checkpoint_000339968 --output Godot/build/runner_seeker/my_bundle
+```
+
+Full optimizer checkpoints remain local training outputs. Teammates only need
+the committed inference bundle to reproduce playback and the benchmark.
+
+Three 240-match suites compare the same starting seeds and layouts for both
+bundles. Each uses 40 seeds per case and all three layouts:
+
+| Suite | First seeds | Original catches | Refined catches | Original seeker blocked steps | Refined seeker blocked steps |
+| --- | --- | --- | --- | --- | --- |
+| Screening | 314159, 161803 | 120/240 | 208/240 | 12.84% | 6.38% |
+| Additional regression set | 90000, 100000 | 101/240 | 188/240 | 11.77% | 8.68% |
+| Final fresh seeds | 170000, 190000 | 113/240 | 202/240 | 13.08% | 9.56% |
+
+The final set was run after selecting the seeker-only refinement. Its detailed
+navigation results are:
+
+| Metric | Original pair | Selected pair |
+| --- | --- | --- |
+| Seeker mean blocked seconds per match | 1.147 | 0.604 |
+| Seeker blocked-step fraction | 13.08% | 9.56% |
+| Seeker longest uninterrupted stall | 10.37 s | 11.40 s |
+| Runner mean blocked seconds per match | 0.081 | 0.099 |
+| Runner blocked-step fraction | 0.93% | 1.57% |
+| Runner longest uninterrupted stall | 1.77 s | 1.20 s |
+
+Average seeker blocked time falls by 47.4%, and its blocked-step fraction falls
+by 26.9%. Rare long stalls remain and the worst seeker streak is slightly worse;
+this is an average navigation improvement, not a guarantee against getting stuck.
+The unchanged runner also encounters different trajectories against the stronger
+seeker, with a modest increase in its blocked time. The refined matchup is more
+seeker-favored (84.2% catches on the final set), so retain `policies/baseline/`
+when a roughly balanced presentation matters more than hunter strength.
+
+A 15,360-step runner refinement against the improved frozen seeker was rejected:
+screening catches returned to 62.5%, but blocked-step fractions rose to 3.17%
+for the runner and 16.90% for the seeker. The shipped runner therefore retains
+its original weights.
+
+[Committed aggregate reports](runner_seeker_navigation_results.json) contain
+all seven benchmark runs (1,680 matches), their policy manifests/hashes, and
+per-layout/per-seed statistics, including the rejected runner candidate. Raw
+episode records and training logs remain under ignored `Godot/build/`.
+
+To reproduce the final comparison, run the benchmark with
+`--seeds 170000 190000` first against `--policy-directory Godot/examples/runner_seeker/policies/baseline`,
+then against the default bundle with the first report supplied as `--baseline`.
+
 ## Checks
 
 ```powershell
@@ -82,7 +145,9 @@ python -m unittest discover -s Godot/tools -p test_benchmark_runner_seeker.py -v
 
 The metric test checks unequal episode lengths, attempted-move denominators,
 and simulated-time conversion. Gameplay checks cover collision, jumping,
-capture/timeout, sensor bounds, barrier detours, and ramp ascent/descent.
+capture/timeout, sensor bounds, barrier detours, ramp ascent/descent, real wall
+stall counting, and excluding idle actions. A deliberately corrupted model was
+also rejected with a checksum diagnostic and exit code 1.
 
 Portable playback was also checked in a separate clean Git worktree at
 `6135cf29`, with built native libraries supplied as prerequisites. Twelve seeds

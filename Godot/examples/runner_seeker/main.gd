@@ -247,7 +247,10 @@ func _run_smoke() -> void:
 		if _step(2, 0).is_empty(): return
 	if not _check(runner.global_position.x >= -9.66 and runner.global_position.y > 0.7, "wall/floor collisions"): return
 	if not _check(runner.global_position.x < initial.x - 0.5, "movement action"): return
+	if not _check(environment.navigation.runner.attempted_steps == 100 and environment.runner_blocked_steps > 50 and environment.navigation.runner.longest_streak > 50, "wall stalls count attempted blocked movement"): return
 	_reset()
+	_step(0, 0)
+	if not _check(environment.runner_blocked_steps == 0 and environment.seeker_blocked_steps == 0, "idle actions do not count as wall stalls"): return
 	var before_y := runner.global_position.y
 	_step(5, 0)
 	# The initial spawn is slightly above the floor: settle before testing jump.
