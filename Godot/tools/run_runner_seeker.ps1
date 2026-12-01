@@ -14,6 +14,9 @@ param(
 	[int]$Episodes = 10,
 	[int]$Seed = 42,
 	[string]$Output = '',
+	[string]$PolicyDirectory = '',
+	[ValidateSet('original', 'shifted', 'rotated')]
+	[string]$Layout = 'original',
 	[ValidateSet('full', 'stationary', 'slow', 'open', 'fast', 'obstacles', 'duel')]
 	[string]$Curriculum = 'full',
 	[switch]$Windowed,
@@ -35,7 +38,8 @@ if ($Mode -in @('Watch', 'Evaluate')) {
 		if ($Headless -or $Mode -eq 'Evaluate') {
 			$watchArguments = @('--headless', '--fixed-fps', '60') + $watchArguments
 		}
-		$watchArguments += @('--', '--learned', "--episodes=$Episodes", "--seed=$Seed")
+		$watchArguments += @('--', '--learned', "--episodes=$Episodes", "--seed=$Seed", "--layout=$Layout")
+		if ($PolicyDirectory) { $watchArguments += "--policy-directory=$([IO.Path]::GetFullPath($PolicyDirectory))" }
 		if ($Mode -eq 'Evaluate') {
 			if (-not $Output) { $Output = 'Godot/build/runner_seeker/eval_' + (Get-Date -Format 'yyyyMMdd-HHmmss-fff') }
 			$watchArguments += @('--evaluate', "--output=$([IO.Path]::GetFullPath($Output))")

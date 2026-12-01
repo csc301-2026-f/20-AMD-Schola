@@ -112,6 +112,8 @@ def run(args):
         f"--episode-log={output / 'episodes.jsonl'}",
         f"--runner-control={args.runner_control}",
         f"--seeker-control={args.seeker_control}",
+        f"--stall-penalty={args.stall_penalty}",
+        f"--layout={args.layout}",
     ]
     for role in ["runner", "seeker"]:
         speed = getattr(args, f"{role}_speed")
@@ -461,6 +463,10 @@ def run(args):
             for line in (output / "episodes.jsonl").read_text().splitlines()
         ]
         catches = sum(episode["caught"] for episode in episodes)
+        if episodes and all("navigation" in episode for episode in episodes):
+            from benchmark_runner_seeker import summarize
+
+            summary["navigation"] = summarize(episodes)["navigation"]
         summary.update(
             {
                 "stage": args.stage,
@@ -554,6 +560,10 @@ if __name__ == "__main__":
     parser.add_argument("--runner-checkpoint", type=Path)
     parser.add_argument("--seeker-checkpoint", type=Path)
     parser.add_argument("--jumps", action="store_true")
+    parser.add_argument("--stall-penalty", type=float, default=0.05)
+    parser.add_argument(
+        "--layout", choices=["original", "shifted", "rotated"], default="original"
+    )
     parser.add_argument("--gamma", type=float, default=0.99)
     parser.add_argument("--demonstrations", type=Path)
     parser.add_argument("--clone-epochs", type=int, default=40)
@@ -586,6 +596,8 @@ if __name__ == "__main__":
         parser.error("Gamma must be in (0, 1]")
     if not 0 <= arguments.blend_alpha <= 1:
         parser.error("Blend alpha must be in [0, 1]")
+    if not 0 <= arguments.stall_penalty <= 10:
+        parser.error("Stall penalty must be between 0 and 10")
     if arguments.windowed and arguments.mode != "eval":
         parser.error(
             "--windowed is for evaluation; training uses accelerated headless Godot"

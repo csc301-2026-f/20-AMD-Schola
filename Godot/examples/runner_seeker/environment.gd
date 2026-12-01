@@ -25,6 +25,9 @@ var runner_motion_total := 0.0
 var seeker_motion_total := 0.0
 var runner_blocked_steps := 0
 var seeker_blocked_steps := 0
+var layout := "original"
+var stall_penalty := 0.05
+var navigation: Dictionary = {}
 
 var episode := 0
 var catches := 0
@@ -40,7 +43,7 @@ var evaluated_step := -1
 
 func _ready() -> void:
 	if get_parent().learned_playback or "--learned" in OS.get_cmdline_user_args():
-		var selection := preload("res://examples/runner_seeker/policy_bundle.gd").read_manifest()
+		var selection := preload("res://examples/runner_seeker/policy_bundle.gd").read_manifest(get_parent().policy_directory)
 		if selection.is_empty():
 			get_tree().quit(1)
 			return
@@ -62,6 +65,10 @@ func _ready() -> void:
 			runner_speed_override = float(argument.get_slice("=", 1))
 		elif argument.begins_with("--seeker-speed="):
 			seeker_speed_override = float(argument.get_slice("=", 1))
+		elif argument.begins_with("--layout="):
+			layout = argument.get_slice("=", 1)
+		elif argument.begins_with("--stall-penalty="):
+			stall_penalty = float(argument.get_slice("=", 1))
 		elif argument == "--enable-jumps":
 			jumps_enabled = true
 		elif argument.begins_with("--episode-log="):
@@ -72,6 +79,13 @@ func _ready() -> void:
 	if curriculum not in ["full", "stationary", "slow", "open", "fast", "obstacles", "duel"]:
 		push_error("Unknown runner/seeker curriculum: " + curriculum)
 		get_tree().quit(1)
+	if layout not in ["original", "shifted", "rotated"] or stall_penalty < 0.0 or not is_finite(stall_penalty):
+		push_error("Invalid runner/seeker layout or stall penalty.")
+		get_tree().quit(1)
+		return
+	var terrain := get_node("../Arena/Obstacles") as Node3D
+	if layout == "shifted": terrain.position.x = -2.0
+	elif layout == "rotated": terrain.rotation.y = PI / 2.0
 	if curriculum != "full":
 		max_steps = 180 if curriculum == "stationary" else 240
 		if curriculum in ["fast", "obstacles", "duel"]: max_steps = 360
@@ -103,6 +117,8 @@ func _reset_episode(seed: Variant, _options: Dictionary) -> void:
 	seeker_motion_total = 0.0
 	runner_blocked_steps = 0
 	seeker_blocked_steps = 0
+	for role in ["runner", "seeker"]:
+		navigation[role] = {"attempted_steps": 0, "blocked_steps": 0, "streak": 0, "longest_streak": 0}
 	if curriculum in ["full", "obstacles", "duel"]:
 		var offset := get_rng().randf_range(-3.0, 3.0)
 		var flip := -1.0 if get_rng().randf() < 0.5 else 1.0
@@ -128,6 +144,10 @@ func _reset_episode(seed: Variant, _options: Dictionary) -> void:
 		runner.body.place(center)
 		seeker.body.place(center + Vector3(cos(angle), 0, sin(angle)) * distance)
 		runner_direction = get_rng().randi_range(1, 4)
+	if curriculum in ["obstacles", "duel"] and layout != "original":
+		var terrain := get_node("../Arena/Obstacles") as Node3D
+		for agent in [runner, seeker]:
+			agent.body.place(terrain.to_global(agent.body.global_position))
 	previous_distance = runner.body.global_position.distance_to(seeker.body.global_position)
 	if curriculum in ["obstacles", "duel"]:
 		if routes == null:
@@ -154,8 +174,17 @@ func _get_step_result(agent: ScholaAgent) -> Dictionary:
 		seeker_peak_height = maxf(seeker_peak_height, seeker.body.global_position.y)
 		runner_motion_total += runner.body.last_horizontal_motion
 		seeker_motion_total += seeker.body.last_horizontal_motion
-		if runner.body.last_action % 5 != 0 and runner.body.last_horizontal_motion < 0.02: runner_blocked_steps += 1
-		if seeker.body.last_action % 5 != 0 and seeker.body.last_horizontal_motion < 0.02: seeker_blocked_steps += 1
+		for role in ["runner", "seeker"]:
+			var body: CharacterBody3D = get(role).body
+			var attempted: bool = body.last_action % 5 != 0
+			var blocked: bool = attempted and body.last_horizontal_motion < 0.02
+			var metrics: Dictionary = navigation[role]
+			metrics.attempted_steps += int(attempted)
+			metrics.blocked_steps += int(blocked)
+			metrics.streak = metrics.streak + 1 if blocked else 0
+			metrics.longest_streak = maxi(metrics.longest_streak, metrics.streak)
+		runner_blocked_steps = navigation.runner.blocked_steps
+		seeker_blocked_steps = navigation.seeker.blocked_steps
 		caught = step_distance <= catch_distance and _clear_path()
 		evaluated_step = get_episode_step()
 		if caught:
@@ -173,6 +202,7 @@ func _get_step_result(agent: ScholaAgent) -> Dictionary:
 				"seeker_peak_height": seeker_peak_height,
 				"runner_motion": runner_motion_total, "seeker_motion": seeker_motion_total,
 				"runner_blocked_steps": runner_blocked_steps, "seeker_blocked_steps": seeker_blocked_steps,
+				"layout": layout, "navigation": navigation.duplicate(true),
 			}))
 			episode_log.flush()
 	var timeout := not caught and get_episode_step() + 1 >= max_steps
@@ -188,7 +218,7 @@ func _get_step_result(agent: ScholaAgent) -> Dictionary:
 	if curriculum in ["obstacles", "duel"]:
 		# Discourage a requested move that repeatedly pushes into geometry.
 		if agent.body.last_action % 5 != 0 and agent.body.last_horizontal_motion < 0.02 and agent.body.grounded():
-			reward -= 0.05
+			reward -= stall_penalty
 	return {
 		"reward": reward,
 		"terminated": caught,

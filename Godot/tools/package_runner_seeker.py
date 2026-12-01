@@ -18,6 +18,10 @@ def package(checkpoint, output):
     torch.set_num_threads(1)
     output.mkdir(parents=True, exist_ok=True)
     metadata = json.loads((checkpoint / "curriculum_metadata.json").read_text())
+    if metadata.get("stage") not in ("obstacles", "duel"):
+        raise ValueError(
+            "Portable showcase policies require the obstacles/duel contract"
+        )
     manifest = {
         "format_version": 1,
         "stage": "obstacles",
@@ -28,6 +32,10 @@ def package(checkpoint, output):
         "actions": 10,
         "jumps": False,
         "source_checkpoint": f"{checkpoint.parent.name}/{checkpoint.name}",
+        "training": {
+            key: metadata.get("settings", {}).get(key)
+            for key in ("seed", "steps", "train_role", "stall_penalty", "layout")
+        },
         "models": {},
     }
     for role in ("runner", "seeker"):
@@ -61,7 +69,9 @@ def package(checkpoint, output):
             )
         actual = np.concatenate(
             [
-                session.run(None, {session.input_names[0]: observation[None]})[0].reshape(-1)
+                session.run(None, {session.input_names[0]: observation[None]})[
+                    0
+                ].reshape(-1)
                 for observation in observations
             ]
         )

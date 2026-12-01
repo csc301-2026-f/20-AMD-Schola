@@ -2,6 +2,7 @@
 extends Node3D
 
 @export var learned_playback := false
+@export_dir var policy_directory := "res://examples/runner_seeker/policies/"
 
 var host: ScholaTrainingHost
 var training := false
@@ -19,6 +20,12 @@ var policies: Dictionary = {}
 @onready var environment: ScholaEnvironment = $Environment
 @onready var runner: CharacterBody3D = $Arena/Runner
 @onready var seeker: CharacterBody3D = $Arena/Seeker
+
+
+func _enter_tree() -> void:
+	for argument in OS.get_cmdline_user_args():
+		if argument.begins_with("--policy-directory="):
+			policy_directory = argument.trim_prefix("--policy-directory=")
 
 
 func _ready() -> void:
@@ -111,10 +118,10 @@ func _physics_process(_delta: float) -> void:
 
 func _load_policies() -> bool:
 	var bundle := preload("res://examples/runner_seeker/policy_bundle.gd")
-	if bundle.read_manifest().is_empty(): return false
+	if bundle.read_manifest(policy_directory).is_empty(): return false
 	for role in ["runner", "seeker"]:
 		var policy := ScholaOnnxPolicy.new()
-		policy.model_path = bundle.DIRECTORY + role + ".onnx"
+		policy.model_path = policy_directory.path_join(role + ".onnx")
 		if policy.initialize(environment.get_node(role.capitalize())) != OK:
 			push_error(policy.get_last_error())
 			get_tree().quit(1)
@@ -155,13 +162,16 @@ func _run_evaluation() -> void:
 			"steps": environment.get_episode_step(), "scenario": environment.scenario,
 			"runner_blocked_steps": environment.runner_blocked_steps,
 			"seeker_blocked_steps": environment.seeker_blocked_steps,
+			"navigation": environment.navigation.duplicate(true),
 		})
 	var summary := {
 		"episodes": records.size(), "catches": environment.catches,
 		"escapes": environment.escapes, "seed": evaluation_seed,
 		"stage": environment.curriculum, "controls": {"runner": "policy", "seeker": "policy"},
+		"layout": environment.layout, "manifest": preload("res://examples/runner_seeker/policy_bundle.gd").read_manifest(policy_directory),
 		"records": records,
 	}
+	summary["navigation"] = _navigation_summary(records)
 	var file := FileAccess.open(output.path_join("summary.json"), FileAccess.WRITE)
 	if file == null:
 		push_error("Cannot write evaluation summary: " + output)
@@ -170,6 +180,29 @@ func _run_evaluation() -> void:
 	file.store_string(JSON.stringify(summary, "\t") + "\n")
 	print("Runner/seeker evaluation: %d catches, %d escapes. %s" % [environment.catches, environment.escapes, output])
 	get_tree().quit()
+
+
+func _navigation_summary(records: Array[Dictionary]) -> Dictionary:
+	var totals: Dictionary = {}
+	for role in ["runner", "seeker"]:
+		var blocked := 0
+		var steps := 0
+		var longest := 0
+		var attempted := 0
+		for record in records:
+			var metrics: Dictionary = record.navigation[role]
+			blocked += metrics.blocked_steps
+			steps += record.steps
+			attempted += metrics.attempted_steps
+			longest = maxi(longest, metrics.longest_streak)
+		totals[role] = {
+			"blocked_steps": blocked, "blocked_seconds": blocked / 30.0,
+			"mean_blocked_seconds": blocked / (30.0 * records.size()),
+			"blocked_fraction": float(blocked) / maxf(steps, 1),
+			"attempted_move_blocked_fraction": float(blocked) / maxf(attempted, 1),
+			"longest_stall_seconds": longest / 30.0,
+		}
+	return totals
 
 
 func _step(runner_action: int, seeker_action: int) -> Dictionary:
