@@ -16,6 +16,8 @@ env:
 
 jobs:
   policy:
+    # The milestone project exists only in historical D2 snapshots.
+    if: startsWith(github.ref, 'refs/tags/D2')
     name: Build packaged policy
     runs-on: ubuntu-22.04
     timeout-minutes: 10

@@ -86,10 +86,11 @@ running the suite.
 
 CI runs the same suite headlessly against the supported Godot version.
 
-For manual environment debugging without Python or a transport connection,
-run the [US9 example](examples/manual_environment/README.md). It uses the
-runtime extension's existing `ScholaTrainingHost` API and supports explicit
-reset, seeded starts, individual actions, and inspection of episode results.
+Use the [manual environment example](examples/manual_environment/README.md)
+to check actions, rewards, and episode endings before starting Python. You can
+step through the scene one action at a time, reset it with a seed, and inspect
+the results. These controls call the runtime's `ScholaTrainingHost` directly,
+so they exercise the same episode lifecycle used during training.
 
 Godot has an [upstream race](https://github.com/godotengine/godot/issues/98062) that can abort a completed headless import while editor add-ons are shutting down. If the import reaches completion and exits with status 134, rerun the import command. CI retries this step at most 3 times and still fails persistent import errors.
 
@@ -719,4 +720,4 @@ Run the check before opening a pull request. Format only team-owned source files
 
 ## Deliverable 1 demo
 
-The original C#/.NET prototype is preserved in [`demo/d1/`](demo/d1/) as the frozen Deliverable 1 demo and requires Godot .NET to run. It is a historical prototype, not evidence of current production functionality. See the [demo index](demo/README.md) for milestone demos. The production add-on is the native C++ GDExtension described above.
+The original C#/.NET prototype and the D2-D3 milestone demos are archived in their [tagged snapshots](demo/README.md). They are no longer included on the current branch. Use the current projects under [`examples/`](examples/) with the native C++ GDExtension described above.
