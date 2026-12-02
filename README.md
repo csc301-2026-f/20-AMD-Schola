@@ -47,9 +47,22 @@ Permission: Athena sample
 
 **Requires:** Godot 4.7.2, Python 3.12 with pip, Git LFS, and a C++17 compiler (GCC on Linux, MSVC on Windows, or Apple Clang on macOS).
 
-1. `git clone --recurse-submodules https://github.com/csc301-2026-f/20-AMD-Schola.git`
-2. Fetch the Git LFS files, then create and activate a Python virtual environment:
-   `git lfs pull --include="Godot/vendor/onnxruntime/*.tar.gz,Godot/vendor/grpc/*.zip,Godot/examples/race_track/policies/*.onnx" --exclude=""`
+1. Clone the repository and enter it:
+
+   ```sh
+   git clone --recurse-submodules https://github.com/csc301-2026-f/20-AMD-Schola.git
+   cd 20-AMD-Schola
+   ```
+
+2. Fetch the Git LFS files and create a Python 3.12 virtual environment:
+
+   ```sh
+   git lfs pull --include="Godot/vendor/onnxruntime/*.tar.gz,Godot/vendor/grpc/*.zip,Godot/examples/race_track/policies/*.onnx" --exclude=""
+   python -m venv .venv
+   ```
+
+   Activate it with `source .venv/bin/activate` on Linux/macOS or `.venv\Scripts\Activate.ps1` in Windows PowerShell. Use `python3.12` instead of `python` above if that is how Python 3.12 is installed on your system. Run the remaining commands from the repository root with this environment active.
+
 3. Install SCons: `pip install --require-hashes -r Godot/requirements.txt`
 4. Install ONNX Runtime from the committed package: `python Godot/tools/setup_onnxruntime.py`. For training, also run `python Godot/tools/setup_grpc.py`; on macOS, add `--from-source` (needs CMake and an internet connection).
 5. Build with SCons ([commands per platform](Godot/README.md#build-and-run)) and open the `Godot/` project. On macOS, use `platform=macos arch=arm64`.
