@@ -41,7 +41,7 @@ Permission: Athena sample
 2. Extract it and copy `addons/schola/` into your project's `addons/` folder.
 3. Enable **AMD Schola** under **Project Settings > Plugins**.
 
-**For training** (Python 3.12): on Windows or Linux, use a dev build, the `schola-plugin-<platform>-<arch>` artifact of a successful `main` run of [Godot CI](https://github.com/csc301-2026-f/20-AMD-Schola/actions/workflows/godot.yml). Its ZIP also contains the training add-on and the Schola Python wheel; see [Train from the Windows or Linux package](Godot/docs/distribution.md#train-from-the-windows-or-linux-package). On macOS, [build from source](#work-on-schola-itself); only RaceTrack's and the camera example's own `train.py` scripts run there, not the `schola` command.
+**For training** (supported on Windows and Linux, Python 3.12), use a dev build or [build from source](#work-on-schola-itself). A dev build is the `schola-plugin-<platform>-<arch>` artifact of a successful `main` run of [Godot CI](https://github.com/csc301-2026-f/20-AMD-Schola/actions/workflows/godot.yml); its ZIP also contains the training add-on and the Schola Python wheel. See [Train from the Windows or Linux package](Godot/docs/distribution.md#train-from-the-windows-or-linux-package).
 
 ### Work on Schola itself
 
@@ -64,10 +64,10 @@ Permission: Athena sample
    Activate it with `source .venv/bin/activate` on Linux/macOS or `.venv\Scripts\Activate.ps1` in Windows PowerShell. Use `python3.12` instead of `python` above if that is how Python 3.12 is installed on your system. Run the remaining commands from the repository root with this environment active.
 
 3. Install SCons: `pip install --require-hashes -r Godot/requirements.txt`
-4. Install ONNX Runtime from the committed package: `python Godot/tools/setup_onnxruntime.py`. For training, also run `python Godot/tools/setup_grpc.py`; on macOS, add `--from-source` (needs CMake and an internet connection).
-5. Build with SCons ([commands per platform](Godot/README.md#build-and-run)) and open the `Godot/` project. On macOS, use `platform=macos arch=arm64`.
+4. Install ONNX Runtime from the committed package: `python Godot/tools/setup_onnxruntime.py`. For training on Windows or Linux, also run `python Godot/tools/setup_grpc.py`.
+5. Build with SCons ([commands per platform](Godot/README.md#build-and-run)) and open the `Godot/` project. On macOS, build only the runtime: `scons -C Godot schola platform=macos arch=arm64 target=template_debug`.
 
-**For training:** from the repo root, run `pip install -e "Resources/python[sb3]"` (or `rllib`), then see [Train with Python](Godot/README.md#train-with-python).
+**For training** (Windows or Linux): from the repo root, run `pip install -e "Resources/python[sb3]"` (or `rllib`), then see [Train with Python](Godot/README.md#train-with-python).
 
 ## Where to start
 

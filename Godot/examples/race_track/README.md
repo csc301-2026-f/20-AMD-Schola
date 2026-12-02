@@ -62,14 +62,14 @@ Pass any ONNX paths after `--` to score other policies; passing policies rank fi
 
 ## Train your own policy
 
-Training needs both native extensions. On macOS, first build gRPC from source with `python Godot/tools/setup_grpc.py --from-source` (needs CMake and an internet connection), then build with `scons -C Godot platform=macos arch=arm64 target=template_debug`.
+Training is supported on Windows and Linux and needs both native extensions.
 
 ### Set up Python
 
 From the repository root, with Python 3.12:
 
 ```sh
-# Linux and macOS
+# Linux
 uv venv --python 3.12 Godot/.venv
 uv pip install --python Godot/.venv/bin/python -e 'Resources/python[sb3]'
 godot --headless --path Godot --import

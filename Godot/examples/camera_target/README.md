@@ -6,7 +6,7 @@ No trained policy is committed, so train one before running the inference scene.
 
 ## Requirements
 
-- Both native extensions, built as in the [Godot README](../../README.md#build-and-run). On macOS, first build gRPC with `python Godot/tools/setup_grpc.py --from-source` (needs CMake and an internet connection).
+- Both native extensions, built as in the [Godot README](../../README.md#build-and-run). Training is supported on Windows and Linux.
 - The Python environment from RaceTrack's [Set up Python](../race_track/README.md#set-up-python).
 - A visible Godot window. In headless mode the camera reports a configuration error, and a minimized window draws no frames, so the image stays black.
 
