@@ -94,7 +94,7 @@ Runtime package loading, in-editor inference, and exported-game playback have se
 
 | Requirement | Submission documentation and evidence |
 | --- | --- |
-| Separate the existing AMD product from the team's Godot contribution | [Root README: scope and architecture](../../README.md#problem-and-project-scope); [module map](maintenance.md) |
+| Separate the existing AMD product from the team's Godot contribution | [Root README: scope and architecture](../../README.md#scope); [module map](maintenance.md) |
 | Define environments and agents with engine-native tools | [Node/resource configuration](../README.md#inspect-the-schola-ui), [US1](user_stories/US1.md), [US5](user_stories/US5.md), and [code-defined spaces](../examples/code_defined_spaces/README.md) |
 | Modular observations/actions and the step/reset loop | [Component guide](../README.md#reusable-sensors-and-actuators), [US4](user_stories/US4.md), and host/component integration suites |
 | Reuse the shared Schola protocol and Python trainers | [Training setup](../README.md#train-with-python), SB3 and RLlib runs above, [US3](user_stories/US3.md) |
@@ -104,7 +104,7 @@ Runtime package loading, in-editor inference, and exported-game playback have se
 | Current workflows, installation, and user access | [Root README](../../README.md), [D4 release](https://github.com/csc301-2026-f/20-AMD-Schola/releases/tag/D4), [installation/update/rollback guide](distribution.md) |
 | Automatic dev and release/prod distribution | [Distribution channels](distribution.md#channels-and-package-contents), [required CI](../../.github/workflows/godot.yml), [platform packaging](../../.github/workflows/godot-packages.yml), [D4 publisher](../../.github/workflows/d4-release.yml) |
 | Reliable automated core and frontend-facing tests | Native suites plus Godot scene, Inspector-warning, dock/monitor, and integration tests; [passing CI](https://github.com/csc301-2026-f/20-AMD-Schola/actions/runs/45760521033) |
-| Software quality, NFR evidence, and architecture decisions | [README NFR section](../../README.md#non-functional-requirements), [development contract](development_contract.md), [architecture and decisions](../../README.md#architecture-and-decisions) |
+| Software quality, NFR evidence, and architecture decisions | [README NFR section](../../README.md#non-functional-requirements), [development contract](development_contract.md), [architecture and decisions](../../README.md#architecture) |
 | New-contributor setup and partner maintenance/handoff | [Developer setup](../README.md#build-and-run), [maintenance guide](maintenance.md), [contribution workflow](../../CONTRIBUTING.md) |
 | D3 process and resource discipline continue | Required PR/merge-queue gate, teammate reviews linked above, job timeouts, concurrency cancellation, cached native builds, and explicit dependency-rebuild workflows |
 

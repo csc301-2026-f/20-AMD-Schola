@@ -68,7 +68,7 @@ offset_left = 16.0
 offset_top = 16.0
 script = ExtResource("4_switcher")
 stepper_paths = Array[NodePath]([NodePath("../UntrainedStepper"), NodePath("../EarlyStepper"), NodePath("../PartlyTrainedStepper"), NodePath("../InferenceStepper")])
-names = PackedStringArray("UNTRAINED", "300,000 TRAINING STEPS", "650,000 TRAINING STEPS", "800,000 TRAINING STEPS")
+names = PackedStringArray("UNTRAINED", "350,000 TRAINING STEPS", "650,000 TRAINING STEPS", "800,000 TRAINING STEPS")
 agent_path = NodePath("../Car/Agent")
 selected = 3
 
