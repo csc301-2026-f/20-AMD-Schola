@@ -50,51 +50,44 @@
       <section aria-labelledby="layers">
         <h2 id="layers">The layers</h2>
         <div class="text">
-          <p>All the reinforcement learning logic lives in a core written in plain C++. It doesn't include any Godot, gRPC, Protocol Buffers or ONNX Runtime headers, which is a rule in our development contract. Each of the other layers connects that core to one technology.</p>
+          <p>All reinforcement learning logic lives in a plain C++ core. It does not touch Godot, gRPC or ONNX Runtime headers. Each other layer connects the core to one technology.</p>
         </div>
-        <figure class="diagram">
-          <pre>your game    GDScript environments and agents, spaces set in the Inspector
-─────────────────────────────────────────────────────────────────────────────
-bindings     ScholaEnvironment, ScholaAgent, the five space types, sensors,
-             actuators, ScholaTrainingHost
-inference    ScholaOnnxPolicy, ScholaInferenceStepper   (ONNX Runtime 1.30)
-training     ScholaTrainingConnector and the gRPC server  (separate library)
-interop      converts Godot values to and from core types
-─────────────────────────────────────────────────────────────────────────────
-core         spaces, environment interfaces, lifecycle, connector loop,
-             stackers, stepper. Plain C++17.</pre>
-          <figcaption>Every layer depends on the core, never the other way round.</figcaption>
-        </figure>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Layer</th>
+                <th scope="col">What it contains</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><th scope="row">Your game</th><td>GDScript environments, agents, sensors and actuators</td></tr>
+              <tr><th scope="row">Bindings</th><td><code>ScholaEnvironment</code>, <code>ScholaAgent</code>, spaces, <code>ScholaSpaces</code>, <code>ScholaSensor</code>, <code>ScholaActuator</code>, <code>ScholaStacker</code>, <code>ScholaTrainingHost</code></td></tr>
+              <tr><th scope="row">Inference</th><td><code>ScholaOnnxPolicy</code>, <code>ScholaInferenceStepper</code> (ONNX Runtime 1.30)</td></tr>
+              <tr><th scope="row">Training</th><td><code>ScholaTrainingConnector</code> and the gRPC transport (separate library)</td></tr>
+              <tr><th scope="row">Interop</th><td>Converts Godot values to and from core types</td></tr>
+              <tr><th scope="row">Core</th><td>Spaces, lifecycle, connector loop, observation adapters, policy and stepper, in plain C++17</td></tr>
+            </tbody>
+          </table>
+        </div>
         <div class="text">
-          <p>Because the core never touches the engine, about 3,000 lines of it are covered by 131 Catch2 unit tests that run in seconds without starting Godot.</p>
-          <p>The plugin ships as two libraries. <code>schola</code> has the nodes, spaces, sensors, actuators, training host and ONNX inference, and it's what an exported game includes. <code>schola_training</code> has the gRPC server and the connector node. It creates the training host by class name and talks to it through ordinary Godot method calls, so it never links against the runtime's C++. Leaving training out of an export is one filter: <code>addons/schola_training/*</code>.</p>
+          <p>Every layer depends on the core. The core does not depend on other layers.</p>
+          <p>The core has 138 Catch2 tests that run without Godot. Inference has 43, transport 23, and about 380 GdUnit4 tests run inside Godot.</p>
+          <p>Two libraries: <code>schola</code> (runtime, shipped in games) and <code>schola_training</code> (gRPC, training only). Exclude training from an export with <code>addons/schola_training/*</code>.</p>
         </div>
       </section>
 
       <section aria-labelledby="step">
         <h2 id="step">What happens in one step</h2>
         <div class="text">
-          <p>The order is fixed, so results are reproducible and a bad action can't leave the world half-updated.</p>
           <ol>
-            <li>Every action is checked against its agent's action space. Missing or extra actions are rejected before anything moves.</li>
-            <li><code>_act(action)</code> runs for every active agent.</li>
-            <li><code>_observe()</code> and then <code>_get_step_result(agent)</code> run for each agent, in scene-tree order. Agents that joined during the step get their first observation here.</li>
-            <li>Agents that left during the step are turned into terminal transitions.</li>
-            <li><code>episode_ended</code> fires once every agent has finished.</li>
+            <li>Validation of the action: missing, extra or invalid actions are rejected before proceeding.</li>
+            <li>Every agent acts: all present agents act in scene-tree order.</li>
+            <li>Every agent is observed: the states of all present agents are examined and scored.</li>
+            <li>Agents that left end their trajectories.</li>
+            <li>The <code>episode_ended</code> signal fires once every agent has finished.</li>
           </ol>
-          <p>One function reports everything about a step:</p>
-          <figure class="code">
-            <pre><code>func _get_step_result(agent: ScholaAgent) -&gt; Dictionary:
-	var reached_goal: bool = agent.position == GOAL
-	return {
-		"reward": 1.0 if reached_goal else -0.01,
-		"terminated": reached_goal,
-		"truncated": not reached_goal and get_episode_step() + 1 &gt;= STEP_LIMIT,
-		"info": {"goal": str(GOAL), "step": str(get_episode_step() + 1)},
-	}</code></pre>
-            <figcaption>From <code>Godot/examples/manual_environment/environment.gd</code>. There's no built-in step limit; truncation is the developer's own rule.</figcaption>
-          </figure>
-          <p>If something fails, the call returns an error and leaves its outputs untouched. A session with a failed environment only accepts <code>close()</code>. Python gets a matching gRPC error code, and the developer gets a Godot error that names the agent involved.</p>
+          <p>Note that failed calls leave outputs untouched and end the session with an error naming the agent.</p>
         </div>
       </section>
 
@@ -116,7 +109,10 @@ ScholaTrainingHost  ───►  every ScholaEnvironment in the scene</pre>
         </figure>
         <div class="text">
           <p>The connector waits once per physics frame for Python's next request, so an action and its reward always land on the same frame. A few Unreal conventions carry over as well: port 8000 by default, a <code>-ScholaPort</code> override, and a 45-second start timeout that matches Python's. Messages can be up to 100 MB each way, which leaves room for camera observations.</p>
-          <p>The Godot side is merged and tested over a real network connection against a C++ client that speaks the protocol. A full training run with Schola's own Python trainer is the part we're still verifying for D4.</p>
+          <p>The Godot connector is tested over real network connections.
+          RaceTrack also trains through Schola's Python tools over gRPC and runs
+          the exported ONNX policy without Python; see the <a
+          href="demos.html#d4">D4 demonstration</a>.</p>
         </div>
       </section>
 
@@ -164,7 +160,7 @@ ScholaTrainingHost  ───►  every ScholaEnvironment in the scene</pre>
       <section aria-labelledby="testing">
         <h2 id="testing">Testing</h2>
         <div class="text">
-          <p>There's roughly as much test code as plugin code. Counts are from <code>main</code> on November 23.</p>
+          <p>The tests check what a developer relies on: valid spaces, predictable episode resets, useful failures, and the same model actions in Python and Godot. Core tests run without the engine; integration tests load scenes and exercise the Godot bindings. Counts are as of November 26, 2026, from the <a href="https://github.com/csc301-2026-f/20-AMD-Schola/blob/main/Godot/docs/verification.md">Windows verification</a>, except the core count, updated to 136 from the suite runs reported in the December 1 review.</p>
         </div>
         <div class="table-wrap">
           <table>
@@ -172,10 +168,10 @@ ScholaTrainingHost  ───►  every ScholaEnvironment in the scene</pre>
               <tr><th scope="col">Suite</th><th scope="col">Tests</th><th scope="col">What it covers</th></tr>
             </thead>
             <tbody>
-              <tr><th scope="row">Core (Catch2)</th><td>131</td><td>Spaces, the lifecycle, the connector loop and stackers, without the engine.</td></tr>
-              <tr><th scope="row">Inference (Catch2)</th><td>37</td><td>Real ONNX models, including five exported by Schola's own Python exporter. Godot has to reproduce the exact actions recorded in Python.</td></tr>
-              <tr><th scope="row">Transport (Catch2)</th><td>22</td><td>A full gRPC session, oversized messages, timeouts, Python hanging up, and a port that's already taken.</td></tr>
-              <tr><th scope="row">Integration (GdUnit4)</th><td>281</td><td>Real scenes loaded in headless Godot. The training host alone has 46.</td></tr>
+              <tr><th scope="row">Core (Catch2)</th><td>136</td><td>Spaces, the lifecycle, the connector loop and stackers, without the engine.</td></tr>
+              <tr><th scope="row">Inference (Catch2)</th><td>43</td><td>Real ONNX models, including five exported by Schola's own Python exporter. Godot has to reproduce the exact actions recorded in Python.</td></tr>
+              <tr><th scope="row">Transport (Catch2)</th><td>23</td><td>A full gRPC session, oversized messages, timeouts, Python hanging up, and a port that's already taken.</td></tr>
+              <tr><th scope="row">Integration (GdUnit4)</th><td>380</td><td>Real scenes and bindings: 371 cases ran headlessly and 9 rendering-dependent cases were skipped. Camera rendering was checked separately on Windows.</td></tr>
             </tbody>
           </table>
         </div>
@@ -184,7 +180,7 @@ ScholaTrainingHost  ───►  every ScholaEnvironment in the scene</pre>
       <section aria-labelledby="ci">
         <h2 id="ci">Continuous integration</h2>
         <div class="text">
-          <p>Every pull request that touches Godot code, the shared protocol or the workflows runs the jobs below. They all report into one required check, which also passes for docs-only changes and fails if change detection itself breaks.</p>
+          <p>Pull requests that touch Godot code, the shared protocol or the workflows run formatting, build, test and packaging checks. One required check collects their results. Documentation-only changes can pass without those jobs, but a failure to detect changed files fails the required check.</p>
         </div>
         <div class="table-wrap">
           <table>
@@ -192,23 +188,23 @@ ScholaTrainingHost  ───►  every ScholaEnvironment in the scene</pre>
               <tr><th scope="col">Job</th><th scope="col">What it checks</th><th scope="col">Runs on</th></tr>
             </thead>
             <tbody>
-              <tr><th scope="row">Format</th><td>All 136 Godot C++ files match clang-format 17.</td><td>Linux</td></tr>
-              <tr><th scope="row">Build and test</th><td>Both libraries compile, the dependency pins match the lockfile, and the three Catch2 suites pass. Headless Godot 4.7.2 then runs the GdUnit4 suite, plays the D3 reference policy to the goal, trains two instances for 20 episodes, exports to ONNX and replays the result.</td><td>Linux</td></tr>
+              <tr><th scope="row">Format</th><td>Godot C++ source matches clang-format 17.</td><td>Linux</td></tr>
+              <tr><th scope="row">Build and test</th><td>Both extensions compile with the pinned dependencies. Installer checks and the core, inference and transport suites run before Godot 4.7.2 loads the example scene and runs the headless integration suite.</td><td>Linux</td></tr>
               <tr><th scope="row">Windows dependencies</th><td>The committed gRPC and ONNX Runtime packages install, and a generated gRPC client compiles, links and runs with MSVC.</td><td>Windows</td></tr>
-              <tr><th scope="row">Packages</th><td>The D3 demo is exported, and the exported app is launched and has to report its checks passed within 60 seconds.</td><td>Windows, Linux, macOS</td></tr>
+              <tr><th scope="row">Packages</th><td>Runtime plugin packages are built and loaded in clean Godot projects to check that the extracted add-on can be installed.</td><td>Windows, Linux, macOS</td></tr>
             </tbody>
           </table>
         </div>
         <div class="text">
           <p>Early on, CI rebuilt gRPC from source, which took over 30 minutes, and spent about 8 minutes on godot-cpp. Caching compiled objects and committing prebuilt gRPC packages cut build time by 93% in our before-and-after comparison.</p>
-          <p>The full test suites only run on Linux so far. Windows CI checks dependencies and linking, and AMD has asked us to run tests on Windows too.</p>
+          <p>The full CI test suites run on Linux. Windows CI checks the prebuilt dependencies and linking; the November 26 verification also records local Windows test and trainer runs. Running the full suites on Windows in CI remains follow-up work requested by AMD.</p>
         </div>
       </section>
 
       <section aria-labelledby="deps">
         <h2 id="deps">Dependencies</h2>
         <div class="text">
-          <p>One lockfile pins every dependency to an exact version, commit or hash, and CI fails if a submodule drifts from it. gRPC and Protocol Buffers are pinned to the same versions Unreal Schola uses, pending AMD's sign-off.</p>
+          <p>The Godot setup uses the versions recorded in <code>Godot/dependencies.lock.json</code>. CI checks that submodules match those pins, so contributors build against the same dependencies. The gRPC and Protocol Buffers versions match Unreal Schola and are still marked as awaiting AMD approval.</p>
           <figure class="code">
             <pre><code>"grpc": {
   "status": "awaiting-amd-approval",
@@ -219,17 +215,17 @@ ScholaTrainingHost  ───►  every ScholaEnvironment in the scene</pre>
 }</code></pre>
             <figcaption>An excerpt from <code>Godot/dependencies.lock.json</code>.</figcaption>
           </figure>
-          <p>On November 17 we lost access to ONNX Runtime's upstream downloads. Within a day the build installed offline from packages repacked out of Microsoft's signed NuGet release, with both signatures verified and all 69 payload entries byte-identical to the signed originals. The write-up in the repo also lists what those checks don't prove.</p>
-          <p>Elsewhere, GitHub Actions are pinned to full commit hashes, build tools install with hash checking, and every Godot editor, export template and test framework download is checked against a SHA-256 first.</p>
+          <p>The installers use committed gRPC and ONNX Runtime packages, which lets setup work offline. This became necessary on November 17 when we lost access to ONNX Runtime's upstream downloads. Within a day, the build used packages repacked from Microsoft's signed NuGet release. Both signatures were verified, and all 69 payload entries matched the signed originals byte for byte. The repository write-up records those checks and their limits.</p>
+          <p>The same checks extend to the build tools: GitHub Actions use full commit hashes, Python build tools install with hash checking, and Godot editor, export template and test framework downloads are checked against SHA-256 hashes before use.</p>
         </div>
       </section>
 
       <section aria-labelledby="releases">
         <h2 id="releases">Releases</h2>
         <div class="text">
-          <p>Course snapshots are automated so nobody has to be awake at the deadline. D3 was tagged on <code>main</code> at the deadline by a scheduled workflow, and the tag then triggered the build that published the three desktop packages. D4 is scheduled the same way for November 27 at 11:30 p.m. Toronto time. The workflow only runs from <code>main</code>, checks that the tag points at the commit it packaged, and on a retry only uploads what's missing.</p>
+          <p>We used GitHub Actions to automate releases for us. We originally used this for our course deliverables as each one needed its own release but this can be reused anytime, on a main commit that passes CI.</p>
           <ul class="links">
-            <li><a href="https://github.com/csc301-2026-f/20-AMD-Schola/actions/runs/42157175290">The validated D3 run</a></li>
+            <li><a href="https://github.com/csc301-2026-f/20-AMD-Schola/actions/runs/46108348950">The validated D4 run</a></li>
             <li><a href="https://github.com/csc301-2026-f/20-AMD-Schola/actions/workflows/godot.yml">CI history</a></li>
           </ul>
         </div>
@@ -239,13 +235,13 @@ ScholaTrainingHost  ───►  every ScholaEnvironment in the scene</pre>
         <h2 id="decisions">Decisions</h2>
         <div class="text">
           <h3>C++ instead of C#</h3>
-          <p>C# would have limited the plugin to Godot's .NET build. A C++ GDExtension works in every build and gave us ONNX Runtime's C API directly. We looked at Rust too, and ruled it out over licensing concerns with the option we evaluated.</p>
+          <p>With C#, you would need Godot's .NET build to use the plugin. A C++ GDExtension works in every build and gives us direct access to ONNX Runtime's C API. We looked at Rust too, and ruled it out over perceived licensing concerns.</p>
           <h3>One shared protocol</h3>
-          <p>Godot generates its gRPC code from the repository's <code>Proto/</code> directory, and our contract forbids a Godot-only copy, so the two engines can't drift apart.</p>
+          <p>Godot generates its gRPC code from the shared <code>Proto/</code> directory. We didn't want to remake gRPC code as that would've been extra work for minimal gain. Doing it this way keeps our code modular, and reduced our workload.</p>
           <h3>One type for every space</h3>
-          <p>AMD suggested we look at templated spaces. We kept a single variant type, which keeps validation, conversion and the Godot resources in one place, and walked AMD through the trade-off at the next meeting.</p>
+          <p>AMD suggested we look at templated spaces. We kept a single variant type so validation, conversion and Godot resources stay in one place. We walked AMD through the trade-off at the next meeting.</p>
           <h3>No nested environments</h3>
-          <p>An environment inside another one has no clear meaning for training, so it's rejected with an Inspector warning and a clear error. We wrote it up as a decision record.</p>
+          <p>Having environments nested in each other gave unnecessary ambiguity when it came to resets (What happens if the parent environment resets, does the child reset too? What if the parent tries to change the child's environment, what happens?). In order to get around this we made this illegal with an Inspector warning and a clear error.</p>
         </div>
       </section>
 

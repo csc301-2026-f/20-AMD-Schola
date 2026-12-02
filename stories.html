@@ -50,22 +50,14 @@
       <section aria-labelledby="planning">
         <h2 id="planning">How we planned the work</h2>
         <div class="text">
-          <p>AMD's goal for the term was simple to say: define an environment in Godot, train it with Schola's Python tools, export the result to ONNX, and run it back in Godot. We broke that down into user stories, each with the user it serves, acceptance criteria, what's out of scope, and how we'd verify it.</p>
-          <ol>
-            <li>The first set was drafted on September 29 and approved by AMD on October 2. An export-validation story was dropped that day because Schola's Python side already exports models, which left US1 to US5 and US7.</li>
-            <li>Between October 9 and 15, every owner merged a pull request containing only their story's API. With the interfaces agreed, nobody had to wait for someone else's implementation to start their own.</li>
-            <li>Owners then built on their own branches, sometimes in pairs, and landed focused pull requests that each say how they were tested.</li>
-            <li>After D2 we changed one thing: shared dependencies get merged before the code that uses them, and everything is tested against one runnable example.</li>
-            <li>On November 6 AMD approved a second set, US8 to US14, split into must-haves and stretch goals. US15 came out of the same meeting.</li>
-          </ol>
+          <p>We had a goal: define an environment in Godot, train it with Schola's Python tools, export to ONNX, and run it back in Godot.</p>
+          <p>To reach this goal we wrote 14 user stories, each assigned to one or two owners on the team.</p>
+          <p>We also planned completion order so that extending user stories would be assigned after the foundation was placed for ease of work.</p>
         </div>
       </section>
 
       <section aria-labelledby="all">
         <h2 id="all">All fourteen stories</h2>
-        <div class="text">
-          <p>Status is checked against the history of <code>main</code> on November 23, 2026.</p>
-        </div>
         <div class="table-wrap">
           <table>
             <thead>
@@ -73,36 +65,35 @@
                 <th scope="col">Story</th>
                 <th scope="col">What it covers</th>
                 <th scope="col">Owners</th>
-                <th scope="col">Status</th>
               </tr>
             </thead>
             <tbody>
-              <tr><th scope="row">US1</th><td>Define an environment with <code>ScholaEnvironment</code> and <code>ScholaAgent</code> nodes and a few GDScript functions. Agents can join, leave or pause mid-episode.</td><td>Isaac, Sanjay</td><td>Merged</td></tr>
-              <tr><th scope="row">US2</th><td>Observation and action spaces: Box, Discrete, MultiDiscrete, MultiBinary and Dict, with validation.</td><td>Jimmy</td><td>Merged</td></tr>
-              <tr><th scope="row">US3</th><td>Connect to Schola's Python trainers over gRPC with one <code>ScholaTrainingConnector</code> node. A full run with Schola's own trainer isn't on <code>main</code> yet.</td><td>Sanjay, Isaac</td><td>Merged</td></tr>
-              <tr><th scope="row">US4</th><td>The episode lifecycle: resets, steps and the three autoreset modes across every environment in a scene.</td><td>Shahyar</td><td>Merged</td></tr>
-              <tr><th scope="row">US5</th><td>Set everything up in the Inspector, with live warnings, a Schola dock and a runtime monitor.</td><td>Vansh</td><td>Merged</td></tr>
-              <tr><th scope="row">US7</th><td>Run a trained ONNX policy in Godot and export games without the training code.</td><td>Bohdan</td><td>Merged</td></tr>
-              <tr><th scope="row">US8</th><td>Reusable sensors and actuators: ray-cast and camera sensors, movement, rotation and teleport actuators.</td><td>Guneev</td><td>Merged</td></tr>
-              <tr><th scope="row">US9</th><td>Step an environment by hand to debug it before training, without Python.</td><td>Shahyar</td><td>Merged</td></tr>
-              <tr><th scope="row">US10</th><td>Stack recent observations, built as a general observation adapter.</td><td>Jimmy, Shahyar</td><td>Merged</td></tr>
-              <tr><th scope="row">US11</th><td>Camera sensor. The sensors landed with US8; a camera example is on a branch and no camera policy has been trained yet.</td><td>Bohdan, Vansh</td><td>Partly merged</td></tr>
-              <tr><th scope="row">US12</th><td>Train several agents at once. A two-agent example with different spaces, per-agent routing tests, and a connector that waits for Python's next session. A full RLlib training run is still to do.</td><td>Sanjay</td><td>Merged</td></tr>
-              <tr><th scope="row">US13</th><td>A production example: AMD's RaceTrack, trained with Schola's SB3 PPO trainer. Its policy drives 1,108 m in 50 seconds, against 58.6 m for random actions. Needed for D4.</td><td>Bohdan</td><td>Branch</td></tr>
-              <tr><th scope="row">US14</th><td>Read a recurrent model's sequence length from its metadata instead of a hand-set value.</td><td>Jimmy</td><td>Merged</td></tr>
-              <tr><th scope="row">US15</th><td>Define spaces in code with <code>_define_spaces()</code> when they're too big or repetitive for the Inspector.</td><td>Vansh, Isaac</td><td>Merged</td></tr>
+              <tr><th scope="row">US1</th><td>Environment and agent nodes; agents can join, leave or pause</td><td>Isaac, Sanjay</td></tr>
+              <tr><th scope="row">US2</th><td>Box, Discrete, MultiDiscrete, MultiBinary and Dict spaces</td><td>Jimmy</td></tr>
+              <tr><th scope="row">US3</th><td>Training over gRPC with Schola's SB3 and RLlib</td><td>Sanjay, Isaac</td></tr>
+              <tr><th scope="row">US4</th><td>Episode lifecycle and autoreset modes</td><td>Shahyar</td></tr>
+              <tr><th scope="row">US5</th><td>Inspector setup, warnings, dock and monitor</td><td>Vansh</td></tr>
+              <tr><th scope="row">US7</th><td>ONNX inference and exports without training code</td><td>Bohdan</td></tr>
+              <tr><th scope="row">US8</th><td>Reusable sensors and actuators</td><td>Guneev</td></tr>
+              <tr><th scope="row">US9</th><td>Step an environment by hand, without Python</td><td>Shahyar</td></tr>
+              <tr><th scope="row">US10</th><td>Observation stacking</td><td>Jimmy, Shahyar</td></tr>
+              <tr><th scope="row">US11</th><td>Camera observations</td><td>Bohdan, Vansh</td></tr>
+              <tr><th scope="row">US12</th><td>Multi-agent training</td><td>Sanjay</td></tr>
+              <tr><th scope="row">US13</th><td>RaceTrack production example</td><td>Bohdan</td></tr>
+              <tr><th scope="row">US14</th><td>Recurrent sequence length from model metadata</td><td>Jimmy</td></tr>
+              <tr><th scope="row">US15</th><td>Spaces defined in code</td><td>Vansh, Isaac</td></tr>
             </tbody>
           </table>
         </div>
         <div class="text">
-          <p>There's no US6. It was the export-validation story we dropped on October 2, and we kept the numbering so references in our minutes and pull requests stay correct.</p>
+          <p>Note that user story 6, validating ONNX export, was dropped early because Schola's Python side already exports models.</p>
         </div>
       </section>
 
       <section aria-labelledby="feedback">
         <h2 id="feedback">What AMD changed</h2>
         <div class="text">
-          <p>We met AMD every Friday. These are the conversations that ended up changing code.</p>
+          <p>We met AMD every Friday. Their feedback changed how developers write agents and how the plugin trains them.</p>
           <dl class="pairs">
             <dt>Four separate step callbacks are ambiguous. <span>AMD, October 23. Decided October 30.</span></dt>
             <dd>Reward, termination, truncation and info now come back together from one <code>_get_step_result(agent)</code>.</dd>
@@ -125,15 +116,13 @@
       <section aria-labelledby="scope">
         <h2 id="scope">What we left out</h2>
         <div class="text">
-          <p>An idea only became a story if it passed all five of these:</p>
+          <p>We chose stories that solve a concrete problem for Godot developers while keeping Schola consistent across engines. An idea also had to stand on its own, rather than fit inside an existing story.</p>
+          <p>AMD needed to be comfortable maintaining it, and it could not hold up the end-to-end train, export and run workflow.</p>
+          <p>We started with three MVP user stories (US8, US12 and US13) and four stretch goals (US9, US10, US11 and US14), approved with AMD on November 6. All seven are now merged. We did not port Unreal-only features such as StateTree, imitation learning or the Neural Network Engine integration. They depend on Unreal-specific systems, so each would need its own Godot design. Running several environments inside one Godot process is a possible follow-up, not a story.</p>
+          <p>The primary feature we have left out is:</p>
           <ul>
-            <li>It solves a concrete problem a Godot developer has.</li>
-            <li>Schola behaves the same across engines.</li>
-            <li>It can't be done as a task inside an existing story.</li>
-            <li>AMD is happy to maintain it.</li>
-            <li>It doesn't hold up the end-to-end train, export and run workflow.</li>
+            <li>Learning from player gameplay. The Unreal plugin is capable of recording gameplay into Minari dataset for imitation. This is not possible in this Godot port.</li>
           </ul>
-          <p>That's why Unreal-only features such as StateTree and imitation learning aren't being ported, and why running several environments inside one Godot process is a possible follow-up rather than a story.</p>
         </div>
       </section>
 

@@ -51,9 +51,9 @@
         <h2 id="d1">Deliverable 1: a plan and a prototype</h2>
         <p class="meta">October 2, 2026</p>
         <div class="text">
-          <p>D1 was about agreeing on what to build. We turned AMD's MVP into six user stories, which AMD approved, and drew a first architecture with Godot, gRPC and Python each in their own lane.</p>
-          <p>The demo was a quick C# prototype: an environment node with reward fields in the Inspector, a status panel, and a goal you could walk into with <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd>. There was no training behind it. The point was to get an API in front of AMD early.</p>
-          <p>That worked. AMD pointed out that goal and penalty fields slowly turn into a rules language nobody wants to maintain, and that C# would limit the plugin to Godot's .NET build. A week later we had switched to a C++ GDExtension, which is what the plugin still is.</p>
+          <p>For D1, we agreed with AMD on six user stories and sketched how Godot, gRPC and Python would fit together. We also built a small C# prototype to give AMD something concrete to review before committing to the interface.</p>
+          <p>You could set reward fields in the Inspector, move toward a goal with <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd>, and watch a status panel. The prototype had no training loop. It helped us discuss how a developer would configure an environment.</p>
+          <p>AMD's feedback changed the design. Goal and penalty fields risked growing into a separate rules language, and C# required Godot's .NET build. A week later, we switched to the C++ GDExtension used by the current plugin.</p>
         </div>
         <figure class="shot">
           <img src="assets/img/d1_architecture.png" width="1633" height="802" loading="lazy"
@@ -69,9 +69,7 @@
         <h2 id="d2">Deliverable 2: the first full loop</h2>
         <p class="meta">October 23, 2026</p>
         <div class="text">
-          <p>D2 was the first time the whole workflow ran from start to finish. A 3D grid world sent observations and rewards to a small Python learner, applied its actions, and exported what it learned to ONNX. Godot then loaded that model and drove the agent with Python closed. The exported policy reached the goal in 30 of 30 test episodes.</p>
-          <p>Only some of it was production code yet. The space types and ONNX inference were native C++. The environment, the episode lifecycle and the connection to Python were stand-ins written against the real interfaces, so we could swap them out later.</p>
-          <p>At Demo Day our TA liked the live learning graph. The feedback we took forward was one diagram per story, and to keep to time.</p>
+          <p>The demo consists of a 3D grid world where a capsule agent is trained to reach a goal. Its model is then exported to ONNX and run back in Godot without Python. It reached the goal in 30 of 30 episodes. The environment, episode lifecycle and Python connection were still stand-ins at this stage.</p>
         </div>
         <figure class="shot text">
           <img src="assets/img/d2_demo.png" width="804" height="472" loading="lazy"
@@ -200,7 +198,7 @@
       <section aria-labelledby="changes">
         <h2 id="changes">What was real at each stage</h2>
         <div class="text">
-          <p>After D2 we made a rule to label every stand-in. This is how each part of the training loop changed.</p>
+          <p>A milestone demo could complete a workflow while some parts still used temporary code. After D2, we made a rule to label those stand-ins so a working demo would not be confused with a finished plugin feature. The table tracks which parts used the native implementation at each stage.</p>
         </div>
         <div class="table-wrap">
           <table>
@@ -209,17 +207,17 @@
                 <th scope="col">Part</th>
                 <th scope="col">D2</th>
                 <th scope="col">D3</th>
-                <th scope="col">On main now</th>
+                <th scope="col">Current plugin</th>
               </tr>
             </thead>
             <tbody>
               <tr><th scope="row">Spaces (US2)</th><td>Native</td><td>Native</td><td>Native: Box, Discrete, MultiDiscrete, MultiBinary, Dict</td></tr>
-              <tr><th scope="row">Environment and agent (US1)</th><td>Stand-in GDScript classes</td><td>Native</td><td>Native, with agents joining and leaving mid-episode</td></tr>
-              <tr><th scope="row">Episode lifecycle (US4)</th><td>Stand-in demo runner</td><td>Native <code>ScholaTrainingHost</code></td><td>Native</td></tr>
+              <tr><th scope="row">Environment and agent (US1)</th><td>Temporary GDScript environment and agent classes</td><td>Native</td><td>Native, with agents joining and leaving mid-episode</td></tr>
+              <tr><th scope="row">Episode lifecycle (US4)</th><td>Demo-specific reset and step logic</td><td>Native <code>ScholaTrainingHost</code></td><td>Native</td></tr>
               <tr><th scope="row">Configuration (US5)</th><td>Native nodes in the final release</td><td>Native, one step callback, live warnings</td><td>Native</td></tr>
-              <tr><th scope="row">Connection to Python (US3)</th><td>Stand-in JSON over local TCP</td><td>Stand-in JSON over local TCP</td><td>Native gRPC connector, used by Schola's Python trainers</td></tr>
+              <tr><th scope="row">Connection to Python (US3)</th><td>Temporary JSON connection over local TCP</td><td>Temporary JSON connection over local TCP</td><td>Native gRPC connector, used by Schola's Python trainers</td></tr>
               <tr><th scope="row">ONNX inference (US7)</th><td>Native</td><td>Native, per-agent policy state</td><td>Native, sequence length read from the model</td></tr>
-              <tr><th scope="row">Trainer</th><td>Stand-in table-based learner</td><td>Stand-in table-based learner</td><td>Schola's SB3 and RLlib trainers; RaceTrack trained end to end</td></tr>
+              <tr><th scope="row">Trainer</th><td>Demo-specific table-based learner</td><td>Demo-specific table-based learner</td><td>Schola's SB3 and RLlib trainers; RaceTrack trained end to end</td></tr>
             </tbody>
           </table>
         </div>

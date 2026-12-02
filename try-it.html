@@ -44,7 +44,8 @@
 
       <div class="page-top">
         <h1>Try it</h1>
-        <p>Two ways in: run our D3 demo in a couple of minutes, or set Schola up in your own Godot project.</p>
+        <p>Watch RaceTrack, run the earlier packaged demo, or set Schola up in
+        your own Godot project.</p>
       </div>
 
       <section aria-labelledby="demo">
@@ -83,7 +84,19 @@ scons -C Godot schola platform=linux target=template_debug</code></pre>
       <section aria-labelledby="own">
         <h2 id="own">Use Schola in your own project</h2>
         <div class="text">
-          <p>Schola for Godot isn't released as a packaged plugin yet, so for now you build it from source. These steps follow the <a href="https://github.com/csc301-2026-f/20-AMD-Schola/blob/main/Godot/README.md">Godot README</a>, which has the full detail.</p>
+          <p>The <a
+          href="https://github.com/csc301-2026-f/20-AMD-Schola/releases/tag/D4">D4
+          release</a> provides runtime and editor packages for Windows, Linux
+          and Apple silicon Macs. Copy <code>addons/schola/</code> into your
+          project. For training on Windows or Linux, use a dev artifact from a
+          successful <a
+          href="https://github.com/csc301-2026-f/20-AMD-Schola/actions/workflows/godot.yml">main
+          CI run</a>, which also includes the training add-on and Python wheel.
+          See the <a
+          href="https://github.com/csc301-2026-f/20-AMD-Schola/blob/main/Godot/docs/distribution.md">distribution
+          guide</a>. To build from source instead, follow the <a
+          href="https://github.com/csc301-2026-f/20-AMD-Schola/blob/main/Godot/README.md">Godot
+          README</a>, which has the full detail.</p>
 
           <h3>Build the plugin</h3>
           <p>You'll need Git with Git LFS, Python 3.12, Godot 4.7.2 and a C++17 compiler.</p>
@@ -100,7 +113,14 @@ python Godot/tools/setup_onnxruntime.py
 python Godot/tools/setup_grpc.py
 
 scons -C Godot platform=linux target=template_debug</code></pre>
-            <figcaption>On Windows use <code>platform=windows</code> from a Visual Studio developer shell. On a Mac use <code>platform=macos arch=arm64</code>.</figcaption>
+            <figcaption>On Windows use <code>platform=windows</code> from a
+            Visual Studio developer shell. On Apple silicon Macs, run
+            <code>python Godot/tools/setup_grpc.py --from-source</code> instead
+            of the gRPC setup command above, then build with
+            <code>platform=macos arch=arm64</code>. The source rebuild needs
+            CMake, a C++ compiler and an internet connection. For runtime-only
+            use, skip gRPC setup and build the <code>schola</code> target, as in
+            the RaceTrack instructions above.</figcaption>
           </figure>
           <p>The build puts its libraries into <code>Godot/addons/schola</code> and <code>Godot/addons/schola_training</code>. Copy both folders into your project's <code>addons</code> folder, then turn on the <strong>AMD Schola</strong> plugin in Project Settings for the Schola dock and Inspector help.</p>
 
@@ -155,7 +175,10 @@ func _get_step_result(agent: ScholaAgent) -&gt; Dictionary:
           <figure class="code">
             <pre><code>python -m pip install -e "./Resources/python[sb3]"
 schola sb3 train ppo editor --port 8000 --timesteps 100000</code></pre>
-            <figcaption>This is the command Unreal Schola documents. The Godot side is merged and tested, but we haven't finished a full run with it yet. That's part of D4.</figcaption>
+            <figcaption>RaceTrack has completed training through this shared
+            Python/gRPC workflow. Run the shared Schola CLI on Windows or Linux;
+            its platform check rejects macOS. On macOS, use the direct Python
+            training script in the RaceTrack guide instead.</figcaption>
           </figure>
           <p>For several agents with different spaces, use <code>schola rllib train</code> instead, which gives each agent its own policy.</p>
 
