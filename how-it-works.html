@@ -50,51 +50,44 @@
       <section aria-labelledby="layers">
         <h2 id="layers">The layers</h2>
         <div class="text">
-          <p>All the reinforcement learning logic lives in a core written in plain C++. It doesn't include any Godot, gRPC, Protocol Buffers or ONNX Runtime headers, which is a rule in our development contract. Each of the other layers connects that core to one technology.</p>
+          <p>All reinforcement learning logic lives in a plain C++ core. It does not touch Godot, gRPC or ONNX Runtime headers. Each other layer connects the core to one technology.</p>
         </div>
-        <figure class="diagram">
-          <pre>your game    GDScript environments and agents, spaces set in the Inspector
-─────────────────────────────────────────────────────────────────────────────
-bindings     ScholaEnvironment, ScholaAgent, the five space types, sensors,
-             actuators, ScholaTrainingHost
-inference    ScholaOnnxPolicy, ScholaInferenceStepper   (ONNX Runtime 1.30)
-training     ScholaTrainingConnector and the gRPC server  (separate library)
-interop      converts Godot values to and from core types
-─────────────────────────────────────────────────────────────────────────────
-core         spaces, environment interfaces, lifecycle, connector loop,
-             stackers, stepper. Plain C++17.</pre>
-          <figcaption>Every layer depends on the core, never the other way round.</figcaption>
-        </figure>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Layer</th>
+                <th scope="col">What it contains</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><th scope="row">Your game</th><td>GDScript environments, agents, sensors and actuators</td></tr>
+              <tr><th scope="row">Bindings</th><td><code>ScholaEnvironment</code>, <code>ScholaAgent</code>, spaces, <code>ScholaSpaces</code>, <code>ScholaSensor</code>, <code>ScholaActuator</code>, <code>ScholaStacker</code>, <code>ScholaTrainingHost</code></td></tr>
+              <tr><th scope="row">Inference</th><td><code>ScholaOnnxPolicy</code>, <code>ScholaInferenceStepper</code> (ONNX Runtime 1.30)</td></tr>
+              <tr><th scope="row">Training</th><td><code>ScholaTrainingConnector</code> and the gRPC transport (separate library)</td></tr>
+              <tr><th scope="row">Interop</th><td>Converts Godot values to and from core types</td></tr>
+              <tr><th scope="row">Core</th><td>Spaces, lifecycle, connector loop, observation adapters, policy and stepper, in plain C++17</td></tr>
+            </tbody>
+          </table>
+        </div>
         <div class="text">
-          <p>Because the core never touches the engine, about 3,000 lines of it are covered by 131 Catch2 unit tests that run in seconds without starting Godot.</p>
-          <p>The plugin ships as two libraries. <code>schola</code> has the nodes, spaces, sensors, actuators, training host and ONNX inference, and it's what an exported game includes. <code>schola_training</code> has the gRPC server and the connector node. It creates the training host by class name and talks to it through ordinary Godot method calls, so it never links against the runtime's C++. Leaving training out of an export is one filter: <code>addons/schola_training/*</code>.</p>
+          <p>Every layer depends on the core. The core does not depend on other layers.</p>
+          <p>The core has 138 Catch2 tests that run without Godot. Inference has 43, transport 23, and about 380 GdUnit4 tests run inside Godot.</p>
+          <p>Two libraries: <code>schola</code> (runtime, shipped in games) and <code>schola_training</code> (gRPC, training only). Exclude training from an export with <code>addons/schola_training/*</code>.</p>
         </div>
       </section>
 
       <section aria-labelledby="step">
         <h2 id="step">What happens in one step</h2>
         <div class="text">
-          <p>The order is fixed, so results are reproducible and a bad action can't leave the world half-updated.</p>
           <ol>
-            <li>Every action is checked against its agent's action space. Missing or extra actions are rejected before anything moves.</li>
-            <li><code>_act(action)</code> runs for every active agent.</li>
-            <li><code>_observe()</code> and then <code>_get_step_result(agent)</code> run for each agent, in scene-tree order. Agents that joined during the step get their first observation here.</li>
-            <li>Agents that left during the step are turned into terminal transitions.</li>
-            <li><code>episode_ended</code> fires once every agent has finished.</li>
+            <li>Validation of the action: missing, extra or invalid actions are rejected before proceeding.</li>
+            <li>Every agent acts: all present agents act in scene-tree order.</li>
+            <li>Every agent is observed: the states of all present agents are examined and scored.</li>
+            <li>Agents that left end their trajectories.</li>
+            <li>The <code>episode_ended</code> signal fires once every agent has finished.</li>
           </ol>
-          <p>One function reports everything about a step:</p>
-          <figure class="code">
-            <pre><code>func _get_step_result(agent: ScholaAgent) -&gt; Dictionary:
-	var reached_goal: bool = agent.position == GOAL
-	return {
-		"reward": 1.0 if reached_goal else -0.01,
-		"terminated": reached_goal,
-		"truncated": not reached_goal and get_episode_step() + 1 &gt;= STEP_LIMIT,
-		"info": {"goal": str(GOAL), "step": str(get_episode_step() + 1)},
-	}</code></pre>
-            <figcaption>From <code>Godot/examples/manual_environment/environment.gd</code>. There's no built-in step limit; truncation is the developer's own rule.</figcaption>
-          </figure>
-          <p>If something fails, the call returns an error and leaves its outputs untouched. A session with a failed environment only accepts <code>close()</code>. Python gets a matching gRPC error code, and the developer gets a Godot error that names the agent involved.</p>
+          <p>Note that failed calls leave outputs untouched and end the session with an error naming the agent.</p>
         </div>
       </section>
 

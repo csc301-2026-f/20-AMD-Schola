@@ -69,9 +69,7 @@
         <h2 id="d2">Deliverable 2: the first full loop</h2>
         <p class="meta">October 23, 2026</p>
         <div class="text">
-          <p>D2 was the first time the whole workflow ran from start to finish. A 3D grid world sent observations and rewards to a small Python learner, applied its actions, and exported what it learned to ONNX. Godot then loaded that model and drove the agent with Python closed. The exported policy reached the goal in 30 of 30 test episodes.</p>
-          <p>Only some of it was production code yet. The space types and ONNX inference were native C++. The environment, the episode lifecycle and the connection to Python were stand-ins written against the real interfaces, so we could swap them out later.</p>
-          <p>At Demo Day our TA liked the live learning graph. The feedback we took forward was one diagram per story, and to keep to time.</p>
+          <p>The demo consists of a 3D grid world where a capsule agent is trained to reach a goal. Its model is then exported to ONNX and run back in Godot without Python. It reached the goal in 30 of 30 episodes. The environment, episode lifecycle and Python connection were still stand-ins at this stage.</p>
         </div>
         <figure class="shot text">
           <img src="assets/img/d2_demo.png" width="804" height="472" loading="lazy"
