@@ -26,23 +26,6 @@ struct Expected {
 	std::vector<float> action;
 };
 
-Expected read_expected(const std::string &p_name) {
-	std::ifstream file(std::string(SCHOLA_TEST_FIXTURES_DIR) + "/" + p_name + ".expected.txt");
-	REQUIRE(file.is_open());
-	Expected expected;
-	std::string line;
-	while (std::getline(file, line)) {
-		std::istringstream words(line);
-		std::string label;
-		words >> label;
-		std::vector<float> &values = label == "observation" ? expected.observation : expected.action;
-		for (float value; words >> value;) {
-			values.push_back(value);
-		}
-	}
-	return expected;
-}
-
 std::vector<Expected> read_expected_steps(const std::string &p_name) {
 	std::ifstream file(std::string(SCHOLA_TEST_FIXTURES_DIR) + "/" + p_name + ".expected.txt");
 	REQUIRE(file.is_open());
@@ -61,6 +44,12 @@ std::vector<Expected> read_expected_steps(const std::string &p_name) {
 		}
 	}
 	return steps;
+}
+
+Expected read_expected(const std::string &p_name) {
+	const std::vector<Expected> steps = read_expected_steps(p_name);
+	REQUIRE(steps.size() == 1);
+	return steps.front();
 }
 
 void load_and_init(OnnxPolicy &r_policy, const std::string &p_name, Space p_observation, Space p_action) {
@@ -181,4 +170,47 @@ TEST_CASE("an exported PPO policy with a Dict observation matches Python", "[inf
 	} };
 	Point action = think(policy, Point(observation), action_space);
 	REQUIRE(action.get_if<MultiDiscretePoint>()->values == std::vector<int32_t>{ static_cast<int32_t>(expected.action[0]), static_cast<int32_t>(expected.action[1]) });
+}
+
+TEST_CASE("an exported PPO policy for the RaceTrack car's component spaces matches Python", "[inference]") {
+	const Expected expected = read_expected("schola_ppo_race_car");
+	OnnxPolicy policy;
+	const Space action_space(DictSpace{ { { "00000000:Controls", box(2) } } });
+	load_and_init(policy, "schola_ppo_race_car", Space(DictSpace{ { { "00000000:Track", box(6) }, { "00000001:Velocity", box(3) }, { "00000002:Rays", box(75) }, { "00000003:RoadAhead", box(3) } } }), action_space);
+
+	const auto track_end = expected.observation.begin() + 6;
+	const auto velocity_end = track_end + 3;
+	const auto rays_end = velocity_end + 75;
+	DictPoint observation{ {
+			{ "00000000:Track", Point(BoxPoint{ { expected.observation.begin(), track_end } }) },
+			{ "00000001:Velocity", Point(BoxPoint{ { track_end, velocity_end } }) },
+			{ "00000002:Rays", Point(BoxPoint{ { velocity_end, rays_end } }) },
+			{ "00000003:RoadAhead", Point(BoxPoint{ { rays_end, expected.observation.end() } }) },
+	} };
+	Point action = think(policy, Point(observation), action_space);
+	const Point *controls = action.get_if<DictPoint>()->find("00000000:Controls");
+	REQUIRE(controls != nullptr);
+	const std::vector<float> &values = controls->get_if<BoxPoint>()->values;
+	REQUIRE(values.size() == expected.action.size());
+	for (size_t i = 0; i < values.size(); ++i) {
+		REQUIRE(values[i] == Catch::Approx(expected.action[i]).margin(1e-6));
+	}
+}
+
+TEST_CASE("an exported PPO policy for the camera example's component spaces matches Python", "[inference]") {
+	const Expected expected = read_expected("schola_ppo_camera");
+	OnnxPolicy policy;
+	const size_t pixels = 3 * 64 * 64;
+	const Space camera(BoxSpace{ std::vector<float>(pixels, 0.0f), std::vector<float>(pixels, 1.0f), { 3, 64, 64 } });
+	const Space action_space(DictSpace{ { { "00000000:Rotation", Space(BoxSpace{ { -10.0f }, { 10.0f }, { 1 } }) } } });
+	load_and_init(policy, "schola_ppo_camera", Space(DictSpace{ { { "00000000:Camera", camera } } }), action_space);
+
+	Point action = think(policy, Point(DictPoint{ { { "00000000:Camera", Point(BoxPoint{ expected.observation }) } } }), action_space);
+	const Point *rotation = action.get_if<DictPoint>()->find("00000000:Rotation");
+	REQUIRE(rotation != nullptr);
+	const std::vector<float> &values = rotation->get_if<BoxPoint>()->values;
+	REQUIRE(values.size() == expected.action.size());
+	for (size_t i = 0; i < values.size(); ++i) {
+		REQUIRE(values[i] == Catch::Approx(expected.action[i]).margin(1e-6));
+	}
 }

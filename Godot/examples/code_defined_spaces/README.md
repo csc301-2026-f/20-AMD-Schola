@@ -18,10 +18,8 @@ CodeDefinedSpaces (Node)              main.gd: runs the local session
 └── Status (Label)
 ```
 
-Both Inspector space fields stay empty because the agent defines its spaces in
-code. `_define_spaces()` builds the observation and action spaces shown below.
-It returns them through `ScholaSpaceDefinition.create(observation, action)`,
-which has typed properties for both spaces:
+The agent leaves both Inspector space fields empty. Its `_define_observation_space()` and
+`_define_action_space()` each return a typed `ScholaSpace` resource and build:
 
 ```text
 observation: Dict
@@ -42,13 +40,15 @@ action: Dict
 ```
 
 Helpers and loops build the repeated resources from the agent's exported camera,
-limb, and joint settings. One RGB Box describes all 921,600 bounded channel values;
+limb, and joint settings. One RGB Box describes all 921,600 bounded channel
+values;
 you do not need a resource for each pixel. A single lower or upper bound applies
-across the whole declared shape. Dict keys use the existing standard sorted order.
+across the whole declared shape. Dict keys use the existing standard sorted
+order.
 
 ## Declaration versus sensor data
 
-`_define_spaces()` declares expected structure, dimensions, dtype, and bounds.
+`_define_observation_space()` and `_define_action_space()` declare expected structure, dimensions, dtype, and bounds.
 `_observe()` separately supplies a synthetic orange RGB buffer and changing joint
 values. The flat camera buffer uses HWC order (R, G, B for each pixel) and
 `PackedFloat32Array`, matching the current native Box value representation even
@@ -68,8 +68,8 @@ never run the callback; malformed definitions fail during initialization.
 Stop the scene, edit camera dimensions or limb/joint counts in the Inspector,
 then press F6 to create a fresh session. Do not change the structure while the
 session is running. Successful definitions remain cached across resets and
-repeated consumers; the example verifies one callback invocation across both
-episodes. See the [API guide](../../docs/us15_space_definition_api.md) for the full
+repeated consumers; the example verifies one invocation of each hook across both
+episodes. See [Define spaces in code](../../README.md#define-spaces-in-code) for the full
 contract, constructors, inherited callbacks, retry rules, and Inspector fallback.
 
 To try a validation failure, change the movement returned by `sample_action()`

@@ -1,165 +1,100 @@
 # Schola for Godot
 
-Schola for Godot ports AMD's reinforcement-learning toolkit to Godot 4.7. Developers define environments and agents with native nodes, train a policy through Python, and run exported ONNX policies inside Godot without shipping Python. CSC301 Team 20 develops the port in partnership with AMD.
+Schola for Godot brings AMD's reinforcement-learning toolkit to Godot 4.7. Developers define agents and environments with native Godot nodes, train through Schola's Python tools, and run exported ONNX policies inside a game without shipping Python. CSC301 Team 20 develops this C++ GDExtension port in partnership with AMD.
 
-## Partner introduction
+## Problem and project scope
 
-- **Primary contact:** Alexander Cann, Member of Technical Staff, [alexander.cann@amd.com](mailto:alexander.cann@amd.com)
-- **Secondary contact:** TianYue "Michael" Liu, Senior Software Engineer, [tianyliu@amd.com](mailto:tianyliu@amd.com)
+AMD Schola originally only supported the Unreal engine. This project gives Godot game developers, RL researchers, and simulation developers the same training-to-gameplay toolkit that the Unreal side with a native Godot user experience. This project is less of a port and more of a recreation of the benefits that Schola gave to Unreal, but instead for Godot. Our contribution lives under `Godot/` and the existing Unreal implementation exists under `Source/` however we reused its Python libraries under `Resources/python/`.
 
-## D3 improvement highlight
+The [user stories](Godot/docs/user_stories/README.md) track approved MVP and stretch scope. Each record links the delivered behavior to its implementation and verification evidence. Historical demos are preserved separately and are not the current plugin's training interface.
 
-D3 replaces the D2 demo's scripted environment and lifecycle stand-ins with native `ScholaEnvironment`, `ScholaAgent`, and `ScholaTrainingHost` implementations. The current 2D grid-world adds editable maps and a viewer for parallel training, and runs exported ONNX policies through the current per-agent state API. Training still uses a temporary localhost JSON/TCP connector and tabular Q-learning; production gRPC integration is unfinished.
+## Access and installation
 
-Watch the [D3 demo video](https://youtu.be/JGB_9ZzR93k), read the [D3 demo guide](Godot/demo/d3/README.md) for controls, and see the [product-evolution report](deliverables/D3/product-evolution.md) for the D2 comparison, implementation decisions, evidence, and remaining work.
+- **Godot Developer:** Download your platform’s `Schola-Godot-<platform>-<arch>.zip` from the [D4 release](https://github.com/csc301-2026-f/20-AMD-Schola/releases/tag/D4). Windows and Linux x86_64 support training and inference. The macOS arm64 ZIP supports inference and editor tools.
+  - **Dependencies:**
+    + Godot 4.7.2
+    + Python 3.12 with pip, if you want to train models
+  - **Setup:** Extract the ZIP and copy `addons/schola/` into your project’s `addons/` directory. Open the project and enable **AMD Schola** under **Project Settings > Plugins**.
+  - **Training:** Also copy `addons/schola_training/` into your project. From the extracted ZIP folder, run `pip install "./python/schola-2.1.0-py3-none-any.whl[sb3]"` in your Python virtual environment. Replace `sb3` with `rllib` to use RLlib instead. Pip installs the selected trainer and its dependencies. See the [installation guide](Godot/docs/distribution.md) for how to start training.
+
+- **Schola Developer:** Clone the repo with `git clone --recurse-submodules https://github.com/csc301-2026-f/20-AMD-Schola.git`.
+  - **Dependencies:**
+    + Godot 4.7.2
+    + Python 3.12 with pip
+    + Git LFS
+    + A C++17 toolchain (GCC on Linux, MSVC on Windows, or Apple Clang on macOS)
+  - **Setup:** Fetch the Git LFS assets, create and activate a Python virtual environment, and run `pip install --require-hashes -r Godot/requirements.txt` to install SCons. Run `python Godot/tools/setup_onnxruntime.py` and, if building the training addon on Windows or Linux, `python Godot/tools/setup_grpc.py`. Build with SCons and open the `Godot/` project. The [build guide](Godot/README.md#build-and-run) has the exact commands for each platform.
+  - **Training:** From the repo root, run `pip install -e "Resources/python[sb3]"` for Stable-Baselines3, or replace `sb3` with `rllib` for RLlib. See [Train with Python](Godot/README.md#train-with-python) to connect the trainer to a scene.
+
+For a recent development build, open a successful `main` run of [Godot CI](https://github.com/csc301-2026-f/20-AMD-Schola/actions/workflows/godot.yml) and download the `schola-plugin-<platform>-<arch>` artifact. Extract the artifact to find the plugin ZIP.
+## Core workflows
+
+1. **Define a task.** Add a `ScholaEnvironment` and child `ScholaAgent` nodes. Define observation/action spaces through Inspector resources or code; implement reset and `_get_step_result(agent)` for rewards and episode endings. See [code-defined spaces](Godot/examples/code_defined_spaces/README.md).
+2. **Compose an agent.** Use reusable ray/camera sensors and movement, rotation, or teleport actuators, or implement custom observation/action hooks. See the [component guide](Godot/README.md#reusable-sensors-and-actuators) and [interactive component example](Godot/examples/us8_components/README.md).
+3. **Inspect before training.** Use the Inspector's configuration warnings, Schola editor dock, and episode monitor. The [manual environment example](Godot/examples/manual_environment/README.md) exercises reset, actions, and results without Python.
+4. **Connect Python training.** Install both extensions and the Python client from the [Windows or Linux package](Godot/docs/distribution.md#train-from-the-windows-or-linux-package), or build them from source. Add `ScholaTrainingConnector` to your training scene, start Godot, and connect the Python trainer over localhost gRPC. The [training guide](Godot/README.md#train-with-python) explains timeouts, reconnects, and the training-only scene boundary.
+5. **Configure multiple agents.** One environment can expose agents with different spaces and independent episode results. Use RLlib for heterogeneous agents; follow the [two-agent example](Godot/examples/multi_agent/README.md). The Windows RLlib run completed 4,096 steps and 300 episodes; see [US12](Godot/docs/user_stories/US12.md) for the review record.
+6. **Run a policy locally.** Export the trained policy to ONNX, assign it to `ScholaOnnxPolicy`, and configure `ScholaInferenceStepper` with the agents to drive. Python is not required during playback. See [policy setup and observation stacking](Godot/README.md#running-a-trained-policy).
+
+Start with the [RaceTrack production example](Godot/examples/race_track/README.md) to train a car with Stable-Baselines3 PPO, export it to ONNX, and watch the committed policy with Python closed. Its evaluation compares trained and untrained policies on laps, contacts, obstacle avoidance, and random layouts. The [camera example](Godot/examples/camera_target/README.md) demonstrates image observations with a rendered viewport. Camera capture uses the latest completed frame and requires a display; headless training uses nonvisual sensors or the deterministic fake camera. Observation stacking and recurrent-model metadata are documented in the [inference guide](Godot/README.md#running-a-trained-policy).
+
+![The committed RaceTrack policy steering around an obstacle](Godot/examples/race_track/media/avoiding_obstacles.png)
+
+Watch the [RaceTrack production example video](https://youtu.be/s9P6hWiZxb4) and read the [RaceTrack guide](Godot/examples/race_track/README.md) for controls, training, and evaluation results.
+
+## Architecture and decisions
 
 ```mermaid
 flowchart LR
-    Python[Python trainer] <-->|Local JSON/TCP| Runner[D3 demo runner]
-    Runner --> Host[Native training host]
-    Host --> Environment[Native environment and agent adapters]
-    Policy[ONNX policy, Python closed] --> Runner
-    Manual[Keyboard controls] --> Runner
+    Python[Shared Schola Python trainers] <-->|Shared Proto contract / gRPC| Training[Training extension]
+    Training --> Host[Runtime environment and lifecycle]
+    Host --> Agents[Godot agents / sensors / actuators]
+    Model[Exported ONNX policy] --> Inference[Runtime inference stepper]
+    Inference --> Agents
+    Editor[Inspector / dock / monitor] --> Host
 ```
 
-**Training:** the local Python trainer controls the agent, and the reward graph updates as episodes finish.
+Engine-independent logic lives in `Godot/src/core`. Godot bindings, gRPC transport, and ONNX inference adapt their own APIs at module boundaries. Runtime and training are separate extensions, allowing exported games to omit the transport and Python tooling. The port uses C++ GDExtensions to integrate native dependencies and keep core logic testable independently of the editor. Godot scenes and components use GDScript where appropriate. See [module boundaries](Godot/README.md#module-boundaries) and the [development contract](Godot/docs/development_contract.md).
 
-![D3 demo training with the Python trainer](Godot/demo/d3/screenshots/d3_training.png)
+Partner feedback shaped the current interfaces: one step-result callback replaces separate reward/end-state callbacks; environments own truncation policy; training uses a blocking request/response loop; and policy initialization checks the agent's spaces. The production connector uses the shared gRPC protocol and existing Schola Python wrappers. RaceTrack exercises the complete training, export, and local inference workflow; the earlier demos remain historical snapshots.
 
-**Inference:** after the trainer closes, the exported ONNX policy controls the agent inside Godot.
+## Non-Functional Requirements
 
-![D3 demo running the exported ONNX policy](Godot/demo/d3/screenshots/d3_inference_policy.png)
+| Requirement | Implementation and evidence |
+| --- | --- |
+| Validated inputs | Spaces reject invalid definitions and values; configuration warnings surface missing or incompatible agent/component setup. [Space unit tests](Godot/tests/unit/spaces_test.cpp), [space integration tests](Godot/tests/integration/spaces_test.gd), and [component tests](Godot/tests/integration/components_parity_test.gd). |
+| Reliable episode lifecycle | Reset, step, per-agent results, completion, invalid-action rejection, and session failure are explicit. [Training-host integration tests](Godot/tests/integration/training_host_test.gd) and [multi-agent tests](Godot/tests/integration/multi_agent_training_test.gd). |
+| Bounded communication and recovery | Connector start/step timeouts and normal-session reconnection distinguish waiting, closure, and failure. [Connector integration tests](Godot/tests/integration/training_connector_test.gd), native transport tests under `Godot/tests/transport/`, and [reconnection guidance](Godot/README.md#train-with-python). |
+| Local inference and portable distribution | ONNX runs without Python. Game exports can omit the training addon. Native inference suites under `Godot/tests/inference/` and clean-project package loading in [packaging CI](.github/workflows/godot-packages.yml). |
+| Maintainability | Core excludes engine and technology headers; module-specific adapters own conversions. Pinned dependencies, clang-format, review, and automated suites support changes. [Contract](Godot/docs/development_contract.md), [dependency lock](Godot/dependencies.lock.json), and [CI](.github/workflows/godot.yml). |
+| Useful Godot diagnostics | Inspector warnings, named errors, dock configuration, and a textual episode monitor support setup and debugging. [UI guide](Godot/README.md#inspect-the-schola-ui). Screen-reader support and a full accessibility audit are not claimed. |
+| Communication boundary | Training defaults to loopback. There is no documented authentication/TLS deployment for untrusted networks; use trusted local training. [Connector configuration](Godot/README.md#train-with-python). |
 
-**Map editing:** click to toggle hazards and right-click to move the goal, then retrain for the new map.
+The [verification record](Godot/docs/verification.md) links passing CI jobs, local checks, trainer evidence, and the scope of each result. RaceTrack provides learning evidence separately from the protocol and inference compatibility tests.
 
-![D3 demo map editor](Godot/demo/d3/screenshots/d3_map_edit.png)
+## Automated testing and distribution
 
-**Parallel training:** several instances train one shared policy, each shown on its own live board.
+[Godot CI](.github/workflows/godot.yml) runs for PRs, merge queues, and pushes to `main`. Relevant changes run C++ formatting, dependency integrity/installer checks, native unit/inference/transport suites, and headless Godot integration tests. Its required check includes platform plugin packaging. The tests exercise core logic and Godot-facing integration; package loading checks installation independently of the repository's example project.
 
-![D3 parallel training viewer with four instances](Godot/demo/d3/screenshots/d3_parallel_training.png)
+For this desktop plugin, the two distribution environments are the **dev channel** (commit-specific Actions artifacts from successful `main` builds) and the **release/prod channel** (versioned GitHub release assets). Both use the same automated package workflow. The [D4 release](https://github.com/csc301-2026-f/20-AMD-Schola/releases/tag/D4) is the submission's versioned distribution; its [publisher](.github/workflows/d4-release.yml) validates the platform packages before attaching the ZIPs to the tagged revision. See the [distribution guide](Godot/docs/distribution.md) for installation, updates, rollback, and export instructions.
 
-## D2 feedback addressed
+Continue the D3 process: focused PRs, teammate review, passing checks, job timeouts, and adherence to the course GitHub Actions Resource Policy. Avoid unnecessary reruns and dependency source rebuilds. See [CONTRIBUTING.md](CONTRIBUTING.md) for the review workflow and local test commands.
 
-- **Replace integration stand-ins (D2 review):** D3 replaces the scripted environment and lifecycle. The temporary JSON/TCP training connector remains and is labelled as temporary until the gRPC connector is finished.
-- **Keep the learning visible (TA demo feedback):** the D3 demo keeps episode statistics and a reward graph, so progress can be seen during training.
-- **One step callback (AMD):** separate reward, termination, truncation, and info callbacks were ambiguous, so `ScholaEnvironment` now uses one `_get_step_result(agent)` callback.
-- **No built-in step limit (AMD):** a built-in maximum could conflict with custom truncation logic, so it was removed and developers control truncation in `_get_step_result(agent)`.
-- **Blocking connector loop (AMD):** delaying actions and rewards harms reinforcement learning, so `poll_tick` was removed and the loop keeps its blocking `tick`.
-- **Clearer ONNX policy setup and errors (AMD):** `ScholaOnnxPolicy` now initializes from an agent through `initialize(agent)`, and US7 Godot classes report failures through one shared error path.
-- **Sequence length from the model (AMD):** we checked `max_state_sequence_length`. Unreal also sets it by hand, and ONNX Runtime's C API cannot read the metadata on individual inputs, so it stays manual for now and reading it from the model is proposed as [US14](Godot/docs/user_stories/US14.md).
+## Maintaining and integrating the codebase
 
-## Deployed URL and access instructions
+Start with the [AMD codebase map](Godot/docs/maintenance.md). It identifies the implementation, shared protocol/Python interfaces, build inputs, tests, documentation, and how to extend the plugin. Use the [developer README](Godot/README.md) for supported toolchains, a clean source setup, native builds, and test commands.
 
-This is a native Godot plugin and desktop demo, so deployment means downloadable applications rather than a hosted web page.
+The handoff consists of the source repository, the D4 tagged snapshot and platform packages, current examples and trained RaceTrack policy, automated tests, and these user/developer guides. AMD can build and maintain the port from this snapshot and use the module map and contribution workflow when integrating it into Schola. Preserve the shared protocol and Python interfaces when extending either engine integration.
 
-- [GitHub releases](https://github.com/csc301-2026-f/20-AMD-Schola/releases) hosts the course releases. Regular CI builds provide downloadable packages under [Godot Actions](https://github.com/csc301-2026-f/20-AMD-Schola/actions/workflows/godot.yml).
+## Partner and project resources
 
-Download the D3 application for [Windows x86_64](https://github.com/csc301-2026-f/20-AMD-Schola/releases/download/D3/Schola-D3-Windows-x86_64.zip), [Linux x86_64](https://github.com/csc301-2026-f/20-AMD-Schola/releases/download/D3/Schola-D3-Linux-x86_64.tar.gz), or [macOS arm64](https://github.com/csc301-2026-f/20-AMD-Schola/releases/download/D3/Schola-D3-macOS-arm64.zip). The [validated candidate run](https://github.com/csc301-2026-f/20-AMD-Schola/actions/runs/42157175290) passed all checks at commit `4c02a76`, including exported reference-policy playback on all three platforms.
-
-Extract the archive for your platform and launch the included application. The package includes a deterministic reference ONNX policy for the default map; it is a shortest-path reference, not evidence of a learned policy. **Arrow keys** move the agent, **Policy** runs the bundled model with Python closed, and **Stop** returns to manual control. **Edit map** changes the layout. The policy fits the default map, so restore **Default** before using it after map edits.
-
-Training and the parallel-training viewer require the source checkout, Python packages, and a Godot executable. The packaged inference demonstration does not require Python. Unsigned applications may require your operating system's usual permission to open downloaded software.
-
-## Instructions
-
-For source setup, use Git, Python 3.12, Godot 4.7.2, and a C++17 compiler. On Windows use Visual Studio 2022 with Desktop development with C++; on Linux use a supported GCC or Clang toolchain; on macOS use Xcode command-line tools and `arch=arm64`. The [development guide](Godot/README.md#supported-toolchain) owns the full dependency and build instructions.
-
-From the repository root:
-
-```sh
-git submodule update --init --recursive
-python -m venv .venv
-```
-
-Activate the environment with `.venv\Scripts\Activate.ps1` in PowerShell or `source .venv/bin/activate` in a POSIX shell, then install:
-
-```sh
-python -m pip install --require-hashes -r Godot/requirements.txt
-python -m pip install -r Godot/demo/d3/python/requirements.txt
-python Godot/tools/setup_onnxruntime.py
-```
-
-Build the runtime needed by the D3 demo, without the unfinished production transport:
-
-```sh
-# Windows developer shell
-scons -C Godot schola platform=windows target=template_debug
-```
-
-On Linux use `platform=linux`; on macOS use `platform=macos arch=arm64`. Copy the runtime libraries into the demo's corresponding `addons/schola/bin/<platform>/` directory using the [D3 guide](Godot/demo/d3/README.md#run). Generate the default reference model, import, and launch:
-
-```sh
-python Godot/demo/d3/python/create_reference_policy.py
-python Godot/demo/d3/python/export_onnx.py
-godot --headless --path Godot/demo/d3 --editor --quit
-godot --path Godot/demo/d3
-```
-
-Here `godot` means your Godot 4.7.2 executable. For training from the editor, set the `Runner` node's `python_executable` to the absolute path of your virtual environment's Python before pressing F5.
-
-## Key use cases
-
-1. **Inspect an episode:** move with the arrow keys; reach the goal, hit a hazard, or reach the 40-step limit. Compare the displayed reward and outcome.
-2. **Train and deploy a policy:** select **Train**, let episodes accumulate, then **Stop** to save and export. Select **Policy** to reload the ONNX model and run it locally. Missing or incompatible models produce a message in the log panel.
-3. **Change the task:** select **Edit map**, move the goal or toggle hazards, then save. Retrain for the new layout; the observation does not encode hazards, so policies do not generalize to arbitrary maps.
-4. **Train in parallel:** select **Parallel training**, choose the instance and episode counts, and start. Separate headless Godot processes contribute experience to one shared Q-table. Use this workflow from the source project.
-
-## Non-functional requirements
-
-- **Input validation:** native spaces validate observations and actions. The runner rejects invalid Python actions before calling the host, and map validation rejects invalid dimensions, out-of-bounds goals, and hazards on the goal. Use **Check US2** for visible validation examples. See [space tests](Godot/tests/unit/spaces_test.cpp) and [D3 smoke checks](Godot/demo/d3/tests/d3_smoke.gd).
-- **Error handling and reliability:** the UI reports waiting, connected, training, closed, and error states. Training has connection and step timeouts. A closed host session requires a scene reload; **Reload** provides recovery. Native lifecycle tests cover reset, step, completion, routing, and failure behavior.
-- **Local communication:** the demo listens on loopback by default and requires no service credentials. It has no authentication layer and is intended for trusted local use. Production gRPC security and remote deployment remain outside the demonstrated D3 workflow.
-- **Access and interaction:** manual play uses arrow keys, the panel names actions and connection states, and outcomes have textual labels as well as color. Full keyboard access to map editing and screen-reader support have not been verified; we do not claim a completed accessibility audit.
-- **Packaging:** exported demos exclude `schola_training` and include ONNX Runtime. CI smoke-tests the source project and exported packages with a required model. Native dependency downloads use pinned versions and checksums; no deployment secret is needed beyond GitHub's scoped workflow token.
-
-The D2 review identified the need to replace integration stand-ins and keep the training-to-inference example small. D3 addresses the environment, lifecycle, and inference boundaries while explicitly retaining the temporary training connector. See the [D2 review](deliverables/D2/iteration-02-review.md) and [D3 report](deliverables/D3/product-evolution.md).
-
-## Testing and CI/CD
-
-[Godot CI](.github/workflows/godot.yml) checks C++ formatting, dependency setup, native builds, Catch2 unit/inference/transport suites, and GdUnit4 integration tests. Its D3 checks generate a reference model, verify host behavior and policy success, then train two instances for 20 total episodes, export the learned table, and load that model in Godot after the trainer exits. This short training check verifies integration, not learning quality.
-
-[Godot desktop packaging](.github/workflows/godot-packages.yml) builds and smoke-tests the desktop demo for Windows, Linux, and macOS and uploads workflow artifacts. Relevant PRs must pass packaging as part of `Godot / required`. The [D4 release workflow](.github/workflows/d4-release.yml) publishes those archives to the `D4` release on November 27, 2026 at 11:30 p.m. Toronto time. You can also run it manually from `main`.
-
-To run the D3 check locally after setup:
-
-```sh
-godot --headless --path Godot/demo/d3 -s res://tests/d3_smoke.gd -- --require-policy --expect-success
-```
-
-Use `--expect-success` with the default reference model; omit it for a newly trained model whose success rate is not yet established. See the [development guide](Godot/README.md) for the native and GdUnit4 test commands. Workflow definitions describe intended automation; the [Actions results](https://github.com/csc301-2026-f/20-AMD-Schola/actions) establish which revision and platforms have actually passed.
-
-## Project structure
-
-- [`Godot/src`](Godot/src): production C++ core, Godot bindings, inference, and transport work.
-- [`Godot/demo/d3`](Godot/demo/d3): current D3 example, trainer, and smoke checks.
-- [`Godot/tests`](Godot/tests): native and Godot integration suites.
-- [`Godot/docs/user_stories`](Godot/docs/user_stories): current scope, ownership, and remaining work.
-- [`deliverables/D3`](deliverables/D3): product-evolution report and contribution record.
-
-## D2 product
-
-The [D2 release](https://github.com/csc301-2026-f/20-AMD-Schola/releases/tag/D2), [demo guide](Godot/demo/d2/README.md), and [video](https://youtu.be/AGgiJN7cSnE) preserve the submitted D2 implementation. Its 3D grid-world used scripted environment/lifecycle stand-ins and the earlier inference interface. D2 files and packages remain historical snapshots.
-
-## D1 prototype
-
-The [D1 prototype](Godot/demo/d1) and [video](https://youtu.be/zg4K3fiQjJw) preserve the initial C# interface experiment. The current port uses C++ GDExtensions.
-
-## Development requirements
-
-Use the [Godot development guide](Godot/README.md) for toolchain pins, builds, test commands, architecture, and packaging. The full training extension additionally requires the committed gRPC package installed by `Godot/tools/setup_grpc.py`; the D3 demo uses only the runtime extension.
-
-## Deployment and GitHub workflow
-
-Use feature branches and pull requests with meaningful descriptions and teammate review before merging. CI validates changes; the packaging workflow distributes successful `main` revisions. Follow [CONTRIBUTING.md](CONTRIBUTING.md) and the [Godot development contract](Godot/docs/development_contract.md). Shared protocol changes must preserve Schola's cross-engine semantics.
-
-## Project resources
-
-- [D3 report](deliverables/D3/product-evolution.md) and [individual contributions](deliverables/D3/Individual_Contributions_Deliverable3.md)
-- [Current stories](Godot/docs/user_stories/README.md) and [remaining integration work](Godot/docs/user_stories/remaining.md)
-- [Team meeting records](deliverables/team/minutes/)
-- [Trello board](https://trello.com/b/Ry0Qkx2R)
-- [Upstream Schola README](README-upstream.md)
+- **AMD contact:** Alexander Cann, Member of Technical Staff, [alexander.cann@amd.com](mailto:alexander.cann@amd.com).
+- **Secondary AMD contact:** TianYue "Michael" Liu, Senior Software Engineer, [tianyliu@amd.com](mailto:tianyliu@amd.com).
+- [Current user stories](Godot/docs/user_stories/README.md) and [maintenance and future opportunities](Godot/docs/user_stories/remaining.md).
+- [Team meeting records](deliverables/team/minutes/) and [Trello board](https://trello.com/b/Ry0Qkx2R).
+- Historical [D3 report](deliverables/D3/product-evolution.md), [D3 demo/video](https://youtu.be/JGB_9ZzR93k), [D2 release](https://github.com/csc301-2026-f/20-AMD-Schola/releases/tag/D2), and [D1 prototype](https://github.com/csc301-2026-f/20-AMD-Schola/tree/deliverable-1/Godot/demo).
+- [Upstream Schola README](README-upstream.md).
 
 ## License
 
-[MIT License](LICENSE.txt), matching AMD Schola.
+[MIT License](LICENSE.txt), matching AMD Schola. Distributed third-party components retain their own notices.

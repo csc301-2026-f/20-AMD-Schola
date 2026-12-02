@@ -2,7 +2,7 @@
 
 - **Owner:** Shahyar
 - **Status:** Complete on main
-- **Last updated:** Nov. 24, 2026
+- **Last updated:** November 26, 2026
 
 ## Story
 
@@ -19,16 +19,18 @@ As an ML practitioner, I want Schola to coordinate observations, actions, reward
 
 ## Progress
 
-- The Godot training lifecycle host merged in [PR #32](https://github.com/csc301-2026-f/20-AMD-Schola/pull/32) ([`80dbfa0`](https://github.com/csc301-2026-f/20-AMD-Schola/commit/80dbfa0)). Lifecycle changes for dynamic agent populations merged in [PR #52](https://github.com/csc301-2026-f/20-AMD-Schola/pull/52).
-- `ScholaTrainingHost` is fully implemented. It discovers environment nodes and constructs one lifecycle per environment.
-- Session initialization is atomic: a failure does not expose a partially initialized session.
-- Godot-facing host operations enforce main-thread execution.
-- If an environment node disappears, or if any coordinator or environment operation fails, the entire session closes while preserving the original error.
-- Definitions, states, and step results are transactional; failed operations do not publish partial output.
-- `_exit_tree` performs clean shutdown.
-- The Godot host integration suite runs against the native US1 adapter and covers multiple environments, repeated episodes, all three autoreset modes, and session failure handling.
-- Reset requests validate environment IDs, settings, signed 32-bit seeds, and string options before any environment resets. Invalid requests leave the session usable.
+`ScholaTrainingHost` finds the environment nodes in a scene and coordinates a separate episode lifecycle for each one. It can run several environments together, with disabled, same-step, or next-step autoreset. The host merged in [PR #32](https://github.com/csc301-2026-f/20-AMD-Schola/pull/32) ([`80dbfa0`](https://github.com/csc301-2026-f/20-AMD-Schola/commit/80dbfa0)); [PR #52](https://github.com/csc301-2026-f/20-AMD-Schola/pull/52) added lifecycle support for agents joining or leaving during an episode.
+
+A session becomes available only after every environment initializes successfully. Host calls run on Godot's main thread. If an environment disappears or a coordinator or environment operation fails, the host closes the whole session and preserves the original error. Failed calls do not publish partial definitions, states, or step results, and `_exit_tree` shuts the session down.
+
+Invalid reset requests are handled before any environment resets. The host checks environment IDs, settings, signed 32-bit seeds, and string options; a rejected request leaves the session usable. Integration tests exercise the native US1 adapter across multiple environments, repeated episodes, all three autoreset modes, and session failures.
 
 ## Ownership boundary
 
 US4 owns episode coordination and the Godot training host. Python client connectivity, gRPC transport, and Python-to-Godot integration testing belong to US3 and do not block US4 completion.
+
+## Current integration evidence
+
+PRs #64, #72, #81, and #86 cover reset callback timing, cross-environment deletion, re-entry, and complete action-roster validation before any environment advances. PRs #90 and #99 align host diagnostics with the shared error contract.
+
+See the [verification record](../verification.md) for the checked main revision, passing CI jobs, and local verification.

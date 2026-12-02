@@ -348,6 +348,25 @@ func test_duplicate_initialization_and_operations_before_initialization_fail() -
 	assert_int(_status_code(host.initialize_session())).is_equal(STATUS_FAILED_PRECONDITION)
 
 
+func test_failures_name_the_host_method_that_failed() -> void:
+	var root := _test_root()
+	_add_environment(root, "Environment", "agent")
+	var host := _add_host(root)
+
+	assert_str(_status_message(host.define())).starts_with("ScholaTrainingHost.define: ")
+	assert_str(_status_message(host.reset({}))).starts_with("ScholaTrainingHost.reset: ")
+	assert_str(_status_message(host.step({"actions": []}))).starts_with("ScholaTrainingHost.step: ")
+	assert_int(_status_code(host.initialize_session())).is_equal(STATUS_OK)
+	assert_str(_status_message(host.initialize_session())).is_equal("ScholaTrainingHost.initialize_session: training session is already initialized")
+	var mode := host.set_autoreset_mode(1 << 40)
+	assert_int(_status_code(mode)).is_equal(STATUS_INVALID_ARGUMENT)
+	assert_str(_status_message(mode)).is_equal("ScholaTrainingHost.set_autoreset_mode: unknown autoreset mode")
+	assert_str(_status_message(host.set_autoreset_mode(AUTORESET_DISABLED))).is_empty()
+	assert_str(_status_message(host.define())).is_empty()
+	assert_int(_status_code(host.close())).is_equal(STATUS_OK)
+	assert_str(_status_message(host.close())).is_empty()
+
+
 func test_freed_environment_fails_and_closes_session() -> void:
 	var root := _test_root()
 	var environment := _add_environment(root, "FreedEnvironment", "agent")
@@ -546,6 +565,7 @@ func test_invalid_reset_requests_do_not_reset_any_environment() -> void:
 		{0: {"seed": 2147483648}}, {0: {"seed": -2147483649}},
 		{0: {"options": "invalid options"}},
 		{0: {"options": {1: "value"}}}, {0: {"options": {"key": 1}}},
+		{0: {"Seed": 42}}, {0: {"seed": 42, "option": {"track": "hard"}}},
 	]
 	for request in invalid_requests:
 		var result := host.reset(request)
@@ -571,6 +591,43 @@ func test_reset_forwards_seed_boundaries_and_options() -> void:
 	assert_int(_status_code(host.reset({}))).is_equal(STATUS_OK)
 	assert_object(environment.last_seed).is_null()
 	assert_dict(environment.last_options).is_empty()
+
+
+func test_reset_accepts_string_name_setting_keys() -> void:
+	var root := _test_root()
+	var environment := _add_environment(root, "Environment", "agent") as TestEnvironment
+	var host := _add_host(root)
+	assert_int(_status_code(_start(host))).is_equal(STATUS_OK)
+	var result := host.reset({0: {&"seed": 42, &"options": {"track": "hard"}}})
+	assert_int(_status_code(result)).is_equal(STATUS_OK)
+	assert_int(environment.last_seed).is_equal(42)
+	assert_dict(environment.last_options).is_equal({"track": "hard"})
+	# Option keys and values may be StringNames too.
+	result = host.reset({0: {"options": {&"track": &"easy"}}})
+	assert_int(_status_code(result)).is_equal(STATUS_OK)
+	assert_dict(environment.last_options).is_equal({"track": "easy"})
+	result = host.reset({0: {&"Seed": 42}})
+	assert_int(_status_code(result)).is_equal(STATUS_INVALID_ARGUMENT)
+	assert_str(_status_message(result)).contains("unknown key")
+	assert_int(environment.reset_count).is_equal(2)
+	# Anything that is not text is still rejected.
+	result = host.reset({0: {"options": {"track": 3}}})
+	assert_int(_status_code(result)).is_equal(STATUS_INVALID_ARGUMENT)
+	assert_str(_status_message(result)).contains("must be strings")
+
+
+func test_step_accepts_string_name_agent_ids() -> void:
+	var root := _test_root()
+	var environment := _add_environment(root, "Environment", "agent")
+	var host := _add_host(root)
+	assert_int(_status_code(_start(host))).is_equal(STATUS_OK)
+	assert_int(_status_code(host.reset({}))).is_equal(STATUS_OK)
+
+	assert_int(_status_code(host.step({"actions": [{&"agent": 1}]}))).is_equal(STATUS_OK)
+	assert_int(environment.get_node("agent").last_action).is_equal(1)
+	var numeric := host.step({"actions": [{7: 1}]})
+	assert_int(_status_code(numeric)).is_equal(STATUS_INVALID_ARGUMENT)
+	assert_str(_status_message(numeric)).contains("agent IDs must be strings")
 
 
 func test_multiple_environments_run_repeated_episodes_without_state_leakage() -> void:
@@ -799,6 +856,34 @@ func test_reset_reconciles_departures_after_later_observations() -> void:
 		assert_int(_status_code(initial)).is_equal(STATUS_OK)
 		assert_array(initial["value"][0].keys()).contains_exactly(["b"])
 		assert_int(_status_code(host.step({"actions": [{"b": 1}]}))).is_equal(STATUS_OK)
+		if removal == "detach":
+			first.free()
+
+
+func test_reset_departures_free_their_ids_for_later_births() -> void:
+	for removal in ["queue", "detach"]:
+		var root := _test_root()
+		var environment := _dynamic_environment(root)
+		var first = environment.get_agents()[0]
+		var second = _add_agent(environment, "b", "b")
+		var host := _add_host(root)
+		assert_int(_status_code(_start(host))).is_equal(STATUS_OK)
+		second.on_observe = func():
+			second.on_observe = Callable()
+			if removal == "queue":
+				first.queue_free()
+			else:
+				environment.remove_child(first)
+		var initial := host.reset({})
+		assert_int(_status_code(initial)).is_equal(STATUS_OK)
+		assert_array(initial["value"][0].keys()).contains_exactly(["b"])
+		var replacement = _add_agent(environment, "a_respawn", "a")
+		var born := host.step({"actions": [{"b": 1}]})
+		assert_int(_status_code(born)).is_equal(STATUS_OK)
+		assert_bool(born["value"]["state"][0]["a"]["terminated"]).is_false()
+		assert_float(born["value"]["state"][0]["a"]["reward"]).is_equal(0.0)
+		assert_int(_status_code(host.step({"actions": [{"a": 2, "b": 1}]}))).is_equal(STATUS_OK)
+		assert_int(replacement.last_action).is_equal(2)
 		if removal == "detach":
 			first.free()
 
@@ -1263,6 +1348,37 @@ func test_birth_pausing_during_observation_is_announced_on_resume() -> void:
 	assert_int(_status_code(host.step({"actions": [{"a": 1, "b": 2}]}))).is_equal(STATUS_OK)
 
 
+func test_birth_leaving_while_paused_before_joining_frees_its_id() -> void:
+	for respawn in ["after_departure", "same_window"]:
+		var root := _test_root()
+		var environment := _dynamic_environment(root)
+		var host := _add_host(root)
+		assert_int(_status_code(_start(host))).is_equal(STATUS_OK)
+		assert_int(_status_code(host.reset({}))).is_equal(STATUS_OK)
+		var second = _add_agent(environment, "b", "b")
+		second.on_observe = func(): second.training_paused = true
+		var birth := host.step({"actions": [{"a": 1}]})
+		assert_int(_status_code(birth)).is_equal(STATUS_OK)
+		assert_bool(birth["value"]["state"][0].has("b")).is_false()
+		second.free()
+		if respawn == "after_departure":
+			var departed := host.step({"actions": [{"a": 1}]})
+			assert_int(_status_code(departed)).is_equal(STATUS_OK)
+			assert_bool(departed["value"]["state"][0].has("b")).is_false()
+		var replacement = _add_agent(environment, "b_respawn", "b")
+		var result := host.step({"actions": [{"a": 1}]})
+		if respawn == "same_window":
+			# No step saw the old node leave, so this is still a replacement.
+			assert_int(_status_code(result)).is_equal(STATUS_INVALID_DATA)
+			assert_str(_status_message(result)).contains("replaced before reset")
+			continue
+		assert_int(_status_code(result)).is_equal(STATUS_OK)
+		assert_bool(result["value"]["state"][0]["b"]["terminated"]).is_false()
+		assert_float(result["value"]["state"][0]["b"]["reward"]).is_equal(0.0)
+		assert_int(_status_code(host.step({"actions": [{"a": 1, "b": 2}]}))).is_equal(STATUS_OK)
+		assert_int(replacement.last_action).is_equal(2)
+
+
 func test_agents_joining_after_reset_start_with_fresh_observation_history() -> void:
 	for join in ["resume", "readd"]:
 		var root := _test_root()
@@ -1317,3 +1433,48 @@ func test_session_activity_tracks_initialization_recoverable_errors_and_close() 
 	assert_bool(host.is_session_active()).is_false()
 	assert_int(_status_code(host.close())).is_equal(STATUS_OK)
 	assert_bool(host.is_session_active()).is_false()
+
+
+func test_autoreset_mode_rejects_values_that_would_wrap() -> void:
+	var root := _test_root()
+	_add_environment(root, "Environment", "agent")
+	var host := _add_host(root)
+	assert_int(_status_code(host.initialize_session())).is_equal(STATUS_OK)
+
+	# 2^32 and 2^32 + 2 used to wrap into SAME_STEP and DISABLED
+	assert_int(_status_code(host.set_autoreset_mode(4294967296))).is_equal(STATUS_INVALID_ARGUMENT)
+	assert_int(_status_code(host.set_autoreset_mode(4294967298))).is_equal(STATUS_INVALID_ARGUMENT)
+	# Nothing was configured, so the real mode is still accepted
+	assert_int(_status_code(host.set_autoreset_mode(AUTORESET_DISABLED))).is_equal(STATUS_OK)
+
+
+func test_birth_leaving_in_its_first_step_frees_its_id() -> void:
+	for removal in ["queue", "detach"]:
+		var root := _test_root()
+		var environment := _dynamic_environment(root)
+		var first = environment.get_agents()[0]
+		var host := _add_host(root)
+		assert_int(_status_code(_start(host))).is_equal(STATUS_OK)
+		assert_int(_status_code(host.reset({}))).is_equal(STATUS_OK)
+		var second = _add_agent(auto_free(Node.new()), "b", "b")
+		second.on_observe = func():
+			if removal == "queue":
+				second.queue_free()
+			else:
+				environment.remove_child(second)
+		# b is born during the action of a, then leaves during its first observation.
+		first.on_action = func():
+			first.on_action = Callable()
+			second.reparent(environment)
+		var birth := host.step({"actions": [{"a": 1}]})
+		assert_int(_status_code(birth)).is_equal(STATUS_OK)
+		assert_array(birth["value"]["state"][0].keys()).contains_exactly(["a"])
+		if removal == "detach":
+			second.free()
+		var replacement = _add_agent(environment, "b_respawn", "b")
+		var result := host.step({"actions": [{"a": 1}]})
+		assert_int(_status_code(result)).is_equal(STATUS_OK)
+		assert_bool(result["value"]["state"][0]["b"]["terminated"]).is_false()
+		assert_float(result["value"]["state"][0]["b"]["reward"]).is_equal(0.0)
+		assert_int(_status_code(host.step({"actions": [{"a": 1, "b": 2}]}))).is_equal(STATUS_OK)
+		assert_int(replacement.last_action).is_equal(2)

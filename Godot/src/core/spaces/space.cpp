@@ -4,6 +4,8 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdlib>
+#include <iomanip>
 #include <limits>
 #include <set>
 #include <sstream>
@@ -118,9 +120,17 @@ std::string format_list(const std::vector<T> &p_values) {
 	return stream.str();
 }
 
+// Prints the fewest digits that read back as the same float. Six digits are
+// usually enough, but 1.0000001 would print as "1" and look like a valid bound.
 std::string format_float(float p_value) {
 	std::ostringstream stream;
-	stream << p_value;
+	for (int digits = 6; digits <= std::numeric_limits<float>::max_digits10; ++digits) {
+		stream.str("");
+		stream << std::setprecision(digits) << p_value;
+		if (std::strtof(stream.str().c_str(), nullptr) == p_value) {
+			break;
+		}
+	}
 	return stream.str();
 }
 
@@ -263,6 +273,19 @@ Status validate_box(const BoxSpace &p_box, const BoxPoint &p_point, const std::s
 }
 
 Status validate_dict(const DictSpace &p_dict, const DictPoint &p_point, const std::string &p_path) {
+	// Matching ordered keys need no set allocation or repeated membership searches.
+	const bool matching_keys = p_dict.entries.size() == p_point.entries.size() &&
+			std::equal(p_dict.entries.begin(), p_dict.entries.end(), p_point.entries.begin(),
+					[](const auto &p_space, const auto &p_value) { return p_space.first == p_value.first; });
+	if (matching_keys && std::adjacent_find(p_point.entries.begin(), p_point.entries.end(), [](const auto &p_a, const auto &p_b) { return p_a.first >= p_b.first; }) == p_point.entries.end()) {
+		for (size_t i = 0; i < p_dict.entries.size(); ++i) {
+			Status status = validate_at(p_dict.entries[i].second, p_point.entries[i].second, join_path(p_path, p_dict.entries[i].first));
+			if (!status.is_ok()) {
+				return status;
+			}
+		}
+		return Status::ok();
+	}
 	std::set<std::string> seen;
 	for (const auto &entry : p_point.entries) {
 		if (!seen.insert(entry.first).second) {

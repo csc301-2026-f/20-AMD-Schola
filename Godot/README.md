@@ -4,13 +4,13 @@ This directory contains the Godot port of AMD Schola. The design keeps reusable 
 
 Repository workflow and contribution requirements are defined in [`CONTRIBUTING.md`](../CONTRIBUTING.md). Binding engineering rules are defined in the [`Godot development contract`](docs/development_contract.md). This guide contains the supported toolchain and executable development commands.
 
-## Current D3 example and automation
+## Current plugin and automation
 
-The [D3 demo](demo/d3/README.md) exercises the native environment/agent adapters, `ScholaTrainingHost`, and ONNX inference. It uses only the runtime extension: build with the `schola` target to avoid installing or linking the unfinished production gRPC transport. The demo's localhost JSON/TCP connector and tabular trainer remain temporary integration code.
+The [root README](../README.md) introduces current user workflows. Use [the distribution guide](docs/distribution.md) to install runtime/editor packages and [the AMD codebase map](docs/maintenance.md) to locate implementation, tests, and shared interfaces.
 
-The [Godot workflow](../.github/workflows/godot.yml) runs formatting, native and Godot tests, D3 reference-policy playback, and a two-instance, 20-episode training/export/playback check. [D3 packaging](../.github/workflows/d3-release.yml) builds debug/release runtime libraries and desktop packages, checks both source and exported applications, and participates in the aggregate required PR check. Successful `main` runs publish commit-specific development prereleases; the `D3` tag publishes the final course snapshot. Manual dispatch and `D3-test-*` tags produce artifacts without publishing. Confirm platform results in Actions before describing a package as verified.
+[Godot CI](../.github/workflows/godot.yml) runs formatting, dependency checks, native unit/inference/transport suites, and headless Godot integration tests. [Plugin packaging](../.github/workflows/godot-packages.yml) builds debug/release runtime libraries for Windows x86_64, Linux x86_64, and macOS arm64. Windows and Linux packages also include debug/release training libraries and the matching Schola Python wheel. CI checks the extracted native addons in a clean project. Successful main runs distribute dev artifacts, and the [D4 publisher](../.github/workflows/d4-release.yml) publishes versioned release assets using the same packaging workflow. CI no longer trains or exports historical course demos.
 
-Every runner job has a timeout. Native compilation, especially cold debug/release builds of `godot-cpp`, needs a longer allowance than formatting and publication; SCons output caches reduce repeated work. The optional source rebuild of gRPC has its own 90-minute limit and does not run in normal PR checks or D3 packaging. Standard GitHub-hosted runners for this public repository do not consume the course organization's shared private-repository minutes allocation.
+Runner jobs have explicit timeouts. SCons caches reduce repeated native compilation; the optional 90-minute gRPC source rebuild is separate from normal checks. Continue following the course GitHub Actions Resource Policy, review workflow, and required checks. Check Actions results before describing a platform or revision as verified.
 
 ## Supported toolchain
 
@@ -86,19 +86,29 @@ running the suite.
 
 CI runs the same suite headlessly against the supported Godot version.
 
-For manual environment debugging without Python or a transport connection,
-run the [US9 example](examples/manual_environment/README.md). It uses the
-runtime extension's existing `ScholaTrainingHost` API and supports explicit
-reset, seeded starts, individual actions, and inspection of episode results.
+Use the [manual environment example](examples/manual_environment/README.md)
+to check actions, rewards, and episode endings before starting Python. You can
+step through the scene one action at a time, reset it with a seed, and inspect
+the results. These controls call the runtime's `ScholaTrainingHost` directly,
+so they exercise the same episode lifecycle used during training.
 
 Godot has an [upstream race](https://github.com/godotengine/godot/issues/98062) that can abort a completed headless import while editor add-ons are shutting down. If the import reaches completion and exits with status 134, rerun the import command. CI retries this step at most 3 times and still fails persistent import errors.
 
 ## Build and run
 
-From a fresh checkout:
+Install Git, Git LFS, and the supported toolchain above. Clone the source, then run the following from the repository root. The LFS files include native dependency packages and the RaceTrack policies used for playback.
+
+```sh
+git clone --recurse-submodules https://github.com/csc301-2026-f/20-AMD-Schola.git
+cd 20-AMD-Schola
+git lfs install
+```
+
+On Linux:
 
 ```sh
 git submodule update --init --recursive
+git lfs pull --include="Godot/vendor/onnxruntime/*.tar.gz,Godot/vendor/grpc/*.zip,Godot/examples/race_track/policies/*.onnx" --exclude=""
 python3 -m venv .venv
 . .venv/bin/activate
 python -m pip install --require-hashes -r Godot/requirements.txt
@@ -108,7 +118,23 @@ scons -C Godot platform=linux target=template_debug -j"$(nproc)"
 godot --editor --path Godot
 ```
 
-On macOS, use `platform=macos arch=arm64` and replace `$(nproc)` with `$(sysctl -n hw.logicalcpu)`. On Windows, run `scons -C Godot platform=windows target=template_debug` from a developer shell; SCons selects a safe default job count when `-j` is omitted. Windows unit tests run from `Godot\build\tests\schola_core_tests.exe`. Build products are copied into the matching `Godot/addons/*/bin/<platform>/` directory and are not committed.
+On Windows, use an x64 Visual Studio developer shell:
+
+```powershell
+git submodule update --init --recursive
+git lfs pull --include="Godot/vendor/onnxruntime/*.tar.gz,Godot/vendor/grpc/*.zip,Godot/examples/race_track/policies/*.onnx" --exclude=""
+python -m venv .venv
+.venv\Scripts\Activate.ps1
+python -m pip install --require-hashes -r Godot/requirements.txt
+python Godot/tools/setup_onnxruntime.py
+python Godot/tools/setup_grpc.py
+scons -C Godot platform=windows target=template_debug
+godot --editor --path Godot
+```
+
+Use Python 3.12 for the virtual environment. `godot` denotes the Godot 4.7.2 executable on PATH; on Windows the console executable is useful for logs. For a runtime-only macOS build, use the Linux setup sequence but skip gRPC setup, add the `schola` target, use `platform=macos arch=arm64`, and replace `$(nproc)` with `$(sysctl -n hw.logicalcpu)`. The committed gRPC training packages support Windows/Linux x86_64. Windows unit tests run from `Godot\build\tests\schola_core_tests.exe`. Build products are copied into the matching `Godot/addons/*/bin/<platform>/` directory and are not committed.
+
+After building, open `examples/race_track/scenes/race_track_inference.tscn` and press F6 to watch the committed policy. Follow the [RaceTrack guide](examples/race_track/README.md) to install the Python training extras, train, export, and evaluate your own policy. The project's default scene is a small extension-loading probe.
 
 The `schola` target contains the runtime extension. The `schola_training` target is a separate training extension and may depend on runtime and core code while implementing the merged transport contracts. The example project loads `examples/basic_environment/main.tscn`, which instantiates `ScholaRuntimeProbe`. The runtime and training probe nodes exist only to verify extension registration and loading; they are not production APIs for any user story.
 
@@ -118,10 +144,12 @@ The extension entry points are stable composition roots. Runtime bindings and in
 
 ## Code-defined spaces example
 
-The current [US15 example](examples/code_defined_spaces/README.md) defines spaces
+The current [US15 example](examples/code_defined_spaces/README.md) defines
+spaces
 in code: a 640×480 RGB observation, plus nested observations and actions for
 repeated limbs and joints. It runs two short episodes locally through
-`ScholaTrainingHost`, using made-up pixels and joint values. It needs the runtime
+`ScholaTrainingHost`, using made-up pixels and joint values. It needs the
+runtime
 extension, but no gRPC, Python training, ONNX model, or test-only bindings.
 
 To run the example, first build the runtime extension. This command is for
@@ -131,14 +159,10 @@ Windows; use the platform that matches your machine:
 scons -C Godot schola platform=windows target=template_debug
 ```
 
-To run the scene in the editor, open
-`Godot/examples/code_defined_spaces/main.tscn`. Before starting, adjust Robot's
-exported dimensions and joint counts. Press F6 to run it. This does not change the
-project's configured main scene.
-
-Both Inspector space fields on Robot stay empty because `_define_spaces()`
-defines the spaces in code. It returns a typed `ScholaSpaceDefinition` built with
-`ScholaSpaceDefinition.create(observation, action)`.
+Open `Godot/examples/code_defined_spaces/main.tscn` in the editor and press F6.
+Both Inspector space fields on Robot stay empty because `_define_observation_space()`
+and `_define_action_space()` each return a `ScholaSpace` resource. Adjust its exported dimensions and joint counts before starting the scene.
+The example does not change the project's configured main scene.
 
 To check the example without opening a window, run this command. It exits with
 code 0 on success and 1 on failure:
@@ -147,11 +171,10 @@ code 0 on success and 1 on failure:
 godot --headless --path Godot res://examples/code_defined_spaces/main.tscn -- --us15-smoke-test
 ```
 
-With the default settings, the output ends with
-`Passed: two episodes, 6 actions, one space-definition callback.`
-When run in a window, the scene also shows a status summary. See the
-[space-definition API](docs/us15_space_definition_api.md) for constructors,
-validation, and snapshot lifetime.
+Expected output ends with `Passed: two episodes, 6 actions, each space-definition
+hook called once.` for the default settings. The scene also shows a status summary when
+run in a window. See [Define spaces in code](#define-spaces-in-code)
+for constructors, validation, and snapshot lifetime.
 
 ## Inspect the Schola UI
 
@@ -164,11 +187,13 @@ Leave it empty to use the node's name; renaming the node then changes the ID.
 
 `get_agent_id()` returns the saved Inspector value, which may be empty.
 `get_resolved_agent_id()` returns the ID to use: the saved value if set, or the
-node's name otherwise. It does not change the saved value. Native adapters should
+node's name otherwise. It does not change the saved value. Native adapters
+should
 use `get_resolved_agent_id()` when registering an agent.
 
 When copying an environment, keep the same agent IDs. The fallback uses only the
-local node name, rather than a full scene path, UUID, or instance ID. Copying the
+local node name, rather than a full scene path, UUID, or instance ID. Copying
+the
 whole environment keeps its child agents' IDs if their names stay the same.
 
 Each agent in an environment must have a different resolved ID. Separate
@@ -177,42 +202,58 @@ under the same parent, but allows them in different branches. The ID resolver
 alone does not check for duplicates across an environment.
 
 `ScholaAgent.agent_type` is an optional label for policy sharing.
-`get_agent_type()` returns the saved label. `get_resolved_agent_type()` uses that
+`get_agent_type()` returns the saved label. `get_resolved_agent_type()` uses
+that
 label if set. Otherwise, it uses the resolved agent ID, which falls back to the
 node's name. Neither resolver changes the saved properties.
 
 The integrated US1 adapter uses the resolved type for
-`InteractionDefinition::agent_type`. Resolving the type does not itself implement
+`InteractionDefinition::agent_type`. Resolving the type does not itself
+implement
 policy sharing.
 
 ### Space resources and configuration warnings
 
-To set spaces for the agent's own observation and action hooks, assign `ScholaSpace` resources to
-`observation_space` and `action_space` in the Inspector. Both start empty.
-If the agent implements `_define_spaces()`, that callback supplies both spaces
-and overrides the Inspector assignments. Otherwise, sensors or actuators below
-the agent in the scene tree can supply either side. That Inspector property can
-then stay empty.
+For direct agent hooks, assign `ScholaSpace` resources to `observation_space`
+and `action_space`. Both start unassigned. Each optional `_define_observation_space()` or `_define_action_space()` hook
+overrides the corresponding Inspector assignment. Otherwise, when descendant sensors or actuators
+supply a side instead, its explicit property may remain unassigned. The saved
+properties return only explicit configuration; `get_effective_observation_space()`
+and `get_effective_action_space()` report explicit or component-composed resources
+without executing the space hooks or exposing their saved results. The Inspector
+offers Box, Discrete, MultiDiscrete, MultiBinary, and Dict resource types supplied
+by US2, with inline help for their settings. Discrete and MultiBinary sizes start
+at zero and require a positive value; their Inspector fields show that unset zero
+until you enter a size. Box dtype defaults to float32, and omitted bounds are unbounded.
 
-The saved properties return only the resources assigned directly.
-`get_effective_observation_space()` and `get_effective_action_space()` return
-those resources or resources combined from components. They do not run
-`_define_spaces()` or return its saved result.
+Inherited space hooks also take precedence for their respective sides. Invalid callback
+results fail at startup without falling back to Inspector assignments. Inspector
+warnings inspect metadata without executing the callback, including for `@tool`
+scripts. Unused Inspector fields may remain empty or invalid; callback results do
+not overwrite saved resources. Behavior hooks are still required unless components
+provide that side. See [Define spaces in code](#define-spaces-in-code).
 
-The Inspector offers US2's Box, Discrete, MultiDiscrete, MultiBinary, and Dict
-resources, with help for each setting. Discrete and MultiBinary sizes start at
-zero. Set them to a positive value; their Inspector fields show range hints for
-positive sizes. Box dtype (data type) defaults to float32. If you leave out a
-bound, that side has no limit.
+### Define spaces in code
 
-`_define_spaces()` also overrides Inspector assignments when inherited from a
-base script.
-Invalid callback results cause startup to fail; there is no fallback to Inspector
-assignments. Inspector warnings check script metadata without running the callback,
-even for `@tool` scripts. Unused Inspector fields may stay empty or invalid,
-and callback results do not overwrite saved resources. Behavior hooks are still
-required unless components provide that side. See the
-[space-definition API](docs/us15_space_definition_api.md).
+Instead of Inspector resources, a script can implement `_define_observation_space()`, `_define_action_space()`, or both. Each returns a `ScholaSpace` and overrides only its own side. Build spaces with the static `ScholaSpaces` constructors: `box()`, `box_bounds()`, `discrete()`, `multi_discrete()`, `multi_binary()` and `dict()`. Loops and helper functions are fine.
+
+```gdscript
+extends ScholaAgent
+
+func _define_observation_space() -> ScholaSpace:
+    return ScholaSpaces.dict({
+        "image": ScholaSpaces.box([3, 30, 32], 0, 255, ScholaSpaces.UINT8),
+        "velocity": ScholaSpaces.box_bounds([3]), # Unbounded float32.
+    })
+
+func _define_action_space() -> ScholaSpace:
+    return ScholaSpaces.discrete(5)
+```
+
+- Spaces are resolved once, at the first successful `define()`, and that copy is used for the rest of the session. To change them, recreate the scene and initialize again.
+- A null or invalid result fails with an error naming the agent and hook, for example `Agent 'robot': _define_action_space() returned null; return a ScholaSpace`. Nothing is saved, so a corrected retry works.
+- Build spaces from configuration available before the session starts, not from episode or gameplay state.
+- These hooks replace `_define_spaces()` and `ScholaSpaceDefinition`: move each former expression into its own hook and return the resource directly.
 
 Resources can be embedded in a scene or saved as separate `.tres` files. Shared
 resources share configuration. To give an assignment its own copy, use Godot's
@@ -221,7 +262,8 @@ and restores resource settings.
 
 Agent warning icons flag missing or invalid spaces and missing `_observe` or
 `_act` hooks. The environment shows at most one summary for each agent with
-warnings. To see the details, select that agent node. The environment also reports
+warnings. To see the details, select that agent node. The environment also
+reports
 missing agents, a missing `_get_step_result` hook, and duplicate resolved agent
 IDs with the conflicting node paths. `_reset_episode` is optional.
 
@@ -231,11 +273,12 @@ non-nested environments may reuse agent IDs.
 See [the nesting decision](docs/decisions/environment-nesting.md).
 
 Warnings refresh when resources (including nested Dict entries) or scripts change,
-or when agents are added, removed, renamed, or reparented. Hook checks read
-inherited script metadata, so gameplay scripts do not need `@tool`.
-`get_configuration_errors()` checks scene configuration and, for agents without
-`_define_spaces()`, Inspector resources. The editor adds warnings for missing
-hooks. Runtime adapters still check required hooks before calling them.
+and when agents are added, removed, renamed, or reparented. Script-hook diagnostics
+inspect inherited script metadata; gameplay scripts do not need `@tool`.
+`get_configuration_errors()` checks Inspector resources on sides without
+a space hook and checks scene configuration; the editor
+adds missing-hook warnings. Runtime adapter calls still validate required hooks
+before invoking them.
 
 At startup, the runtime checks scene structure separately and gets spaces from
 the agent's validated snapshot (a saved copy of its space definitions). Editing
@@ -323,7 +366,7 @@ The **AMD Schola** editor plugin uses GDScript and works in standard Godot witho
 
 - Open the **Schola** dock beside the Inspector to see which native Schola classes are actually available. Refresh after changing the scene tree. Select a listed node to configure its existing properties in the Inspector.
 - Use **Add monitor to current scene** to insert a `CanvasLayer` and `ScholaMonitor`, with editor undo/redo support. You can also search for **ScholaMonitor** in Add Node. Its title and history limit are editable in the Inspector.
-- Use **Open interactive UI preview**, then **F6**, to inspect the runtime panel. Alternatively open `res://examples/ui_preview/main.tscn` directly. Next step, auto play/pause, new episode, terminate, and truncate operate on explicitly synthetic telemetry. This preview does not run a trainer or implement an RL environment.
+- Use **Open interactive UI preview**, then **F6**, to inspect the runtime panel. The button appears in this repository's project, where the preview scene lives. Alternatively open `res://examples/ui_preview/main.tscn` directly. Next step, auto play/pause, new episode, terminate, and truncate operate on explicitly synthetic telemetry. This preview does not run a trainer or implement an RL environment.
 
 The runtime monitor displays episode and step counts, cumulative reward history, per-agent rewards and returns, and termination/truncation state. Feed it real data from the component that owns the lifecycle, on the Godot main thread:
 
@@ -352,15 +395,39 @@ godot --headless --path Godot \
 
 ## Reusable sensors and actuators
 
-See [US8 components](docs/us8_components.md) for GDScript sensor and actuator
-nodes, ordered agent composition, ray sensing, movement, rotation, teleportation,
-and real/fake camera components, including rendered color/depth capture tests.
+`ScholaSensor` and `ScholaActuator` are nodes you place under a `ScholaAgent`. Extend either in GDScript, assign its `space` and an optional `component_id` (blank uses the node name), and implement `_observe() -> Variant` or `_act(action: Variant) -> void`. An optional `_get_component_errors() -> PackedStringArray` reports setup problems in the Inspector and at runtime.
+
+- **Composition.** The agent collects its sensors and actuators in depth-first scene-tree order, stopping at nested agents, and combines them into Dict spaces with keys `00000000:<id>`, `00000001:<id>`, and so on. Read the keys from `agent.get_effective_observation_space().spaces` and `get_effective_action_space().spaces`. IDs must be unique per kind on an agent.
+- **Direct hooks win.** If the agent implements `_observe()` or `_act()` itself, that side uses its own assigned space instead of the components.
+- **Fixed layout.** Changing components, IDs, order or spaces after initialization requires recreating the environment or session. The whole action is validated before any actuator runs; actions are not rolled back if a later actuator fails.
+- **Unreal mapping.** `ScholaSensor` and `ScholaActuator` play the role of Unreal Schola's sensor and actuator components. Movement sets `CharacterBody3D` velocity instead of accumulating pawn input, teleport adds world-axis offsets as Unreal does, ray queries run on the main thread instead of optional worker tracing, a single generated ray points straight ahead, and cameras read Godot `SubViewport`s instead of SceneCapture.
+
+| Component | What it does |
+|---|---|
+| `ScholaRayCastSensor3D` | Each ray reports `[tag flags..., hit, normalized distance]` in `[0, 1]`. Use a list of `RayCast3D` paths, or `use_generated_rays` with `origin_path`, `num_rays`, `ray_degrees` and `ray_length` for a fan around local -Z. `tracked_tags` names Godot groups; `draw_debug` draws the rays. |
+| `ScholaMovementActuator3D` | Box input sets the enabled local velocity axes of a `CharacterBody3D`. Your body loop still calls `move_and_slide()`. |
+| `ScholaRotationActuator3D` | Box input rotates a `Node3D` by a local Euler increment in degrees. |
+| `ScholaTeleportActuator3D` | MultiDiscrete input moves a node by a world-space offset per axis; `sweep=true` stops at obstacles. |
+| `ScholaCameraSensor` | Reads rendered `SubViewport` frames as float32 `[channels, height, width]` in `[0, 1]`, in Color, Depth or ColorDepth mode. |
+| `ScholaFakeCameraSensor` | Produces the same image layout without rendering, for headless tests. |
+
+Camera notes:
+
+- The source viewport must match the configured size (at least 2×2), must not use HDR 2D, and must read back as uncompressed RGB8 or RGBA8. Other formats fail with an error naming the format.
+- Use `SubViewport.UPDATE_ALWAYS`. Disabled is rejected; When Visible works only while something displays the viewport, and shows an Inspector warning.
+- Observations use the latest completed frame, which can be older than the current action, and several steps can read the same frame. Await `RenderingServer.frame_post_draw` before the first reset.
+- A headless display has no rendering, so use the fake camera there. For depth, apply the supplied `linear_depth.gdshader` in a separate depth viewport.
+
+Run `components_test.gd`, `components_parity_test.gd` and `camera_sensor_test.gd` with the other integration tests, using a runtime built with `integration_tests=yes`. The rendered camera suites, `camera_render_test.gd` and `camera_capture_test.gd`, need a display: run them with `--rendering-method gl_compatibility` or `mobile` instead of `--headless`.
+
 Open [the interactive US8 example](examples/us8_components/README.md) to try
 keyboard movement, automatic control, and live ray observations with F6.
+The [camera target example](examples/camera_target/README.md) runs an exported
+policy that turns an agent toward a ball it sees through `ScholaCameraSensor`.
 
 ## Train with Python
 
-Add one `ScholaTrainingConnector` node to the scene you want to train, as with Unreal Schola's `AGymConnectorManager`. It trains every `ScholaEnvironment` in the current scene and creates its own `ScholaTrainingHost` as an internal child, so nothing else is needed. The connector comes from the training extension, which needs the committed gRPC package:
+Add one `ScholaTrainingConnector` node to the scene you want to train, as with Unreal Schola's `AGymConnectorManager`. It trains every `ScholaEnvironment` in the current scene and creates its own `ScholaTrainingHost` as an internal child. On Windows and Linux x86_64, you can [install the training extension and Python client from the ZIP](docs/distribution.md#train-from-the-windows-or-linux-package) and continue with running the scene below. To build from source, install the committed gRPC package and build both extensions:
 
 ```sh
 python Godot/tools/setup_grpc.py
@@ -369,11 +436,23 @@ scons -C Godot platform=linux target=template_debug -j"$(nproc)"
 
 Use the platform options from [Build and run](#build-and-run) on other systems. The default build includes the training extension; `schola_training` builds only that one. The runtime-only `schola` target does not include the connector.
 
-Start the scene first. On its first physics frame, after every node's `_ready()`, the connector listens on `127.0.0.1:<port>` and waits for Python. Then start Python within `start_timeout_sec`. The command below is the one documented for Unreal Schola and has not yet been verified against Godot. `editor` is the alias of the `external` simulator, which connects to an already running game instead of launching one:
+Install Schola's shared Python package into your active Python 3.12 environment from the repository root. Choose the framework you will use:
 
 ```sh
-schola sb3 train ppo editor --port 8000 --timesteps 100000
+python -m pip install -e "Resources/python[sb3]"
+# For heterogeneous multi-agent training instead:
+python -m pip install -e "Resources/python[rllib]"
 ```
+
+The Python CLI workflow is documented for Windows/Linux; macOS runtime inference support does not establish Python CLI support. Follow the [multi-agent example](examples/multi_agent/README.md) for its full two-shell setup and command.
+
+Start the scene first. On its first physics frame, after every node's `_ready()`, the connector listens on `127.0.0.1:<port>` and waits for Python. Then start Python within `start_timeout_sec`. For the [two-agent number-line scene](examples/multi_agent/README.md), the following RLlib PPO command trains both policies. Windows verification completed 4,096 environment steps; the [verification record](docs/verification.md) includes the current run and the earlier 300-episode review. `editor` is the alias of the `external` simulator, which connects to an already running game instead of launching one:
+
+```sh
+schola rllib train ppo --timesteps 4000 editor --port 8000
+```
+
+For Stable-Baselines3 training and ONNX export, follow the [RaceTrack example](examples/race_track/README.md). It uses the existing Schola SB3 wrapper and handles its dictionary actions. Choose the trainer and policy for the scene's spaces; heterogeneous agents require RLlib.
 
 Once connected, each physics frame waits for Python's next reset or step and runs it, so an action and its reward land on the same frame. The game does not respond while it waits; that is expected during training.
 
@@ -403,7 +482,7 @@ A policy exported to ONNX runs inside Godot without Python. Add a `ScholaOnnxPol
 
 Add a `ScholaStacker` Resource to the agent's `observation_adapters` array to give the policy recent observations. Keep the agent's `observation_space` and `_observe()` output in the original format. The agent applies Resources in array order and reports the final space to the trainer or policy. Set the output kind to Box for axis-based stacking or Dict for slot-suffixed keys. Slot zero is newest. An unset `default_point` uses the input space's default. Agents can share a stacker Resource and each agent keeps its own history. Training resets history automatically at episode start. With local inference, call the stepper's `reset_state(agent)` or `reset_states()` when starting an episode.
 
-Exported games need two export preset filters: add `*.onnx` to the non-resource files to export, and exclude `addons/schola_training/*`. The ONNX Runtime library is exported automatically with the runtime add-on. Release exports also need the extension built with `target=template_release`. See [`docs/us7_inference_api.rst`](docs/us7_inference_api.rst) for the full guide, recurrent models, the model contract, and error handling.
+Exported games need two export preset filters: add `*.onnx` to the non-resource files to export, and exclude `addons/schola_training/*`. The ONNX Runtime library is exported automatically with the runtime add-on. Release exports also need the extension built with `target=template_release`. See [inference guide](docs/inference.md) for the full guide, recurrent models, the model contract, and error handling.
 
 ## Dynamic training populations
 
@@ -510,6 +589,7 @@ Godot/
 ├── src/
 │   ├── core/
 │   │   ├── common/               Shared IDs and status values
+│   │   ├── adapters/             Observation transforms and stacking
 │   │   ├── connector/            Engine-independent connector loop
 │   │   ├── environment/          Environment and agent contracts
 │   │   ├── spaces/               Observation/action spaces and point values
@@ -530,10 +610,17 @@ Godot/
 │   ├── schola/                   Runtime add-on packaging
 │   └── schola_training/          Training-only add-on packaging
 ├── examples/
-│   └── basic_environment/       End-to-end demonstration environment
+│   ├── basic_environment/       Extension registration probe
+│   ├── race_track/              Production training, evaluation, and ONNX playback
+│   ├── camera_target/           Rendered image training/export and inference
+│   ├── multi_agent/             Heterogeneous two-agent training
+│   ├── manual_environment/      Debugging through the production host
+│   └── code_defined_spaces/     Programmatic observation/action spaces
 └── tests/
-    ├── unit/                    Fast tests for individual modules
-    └── integration/             Cross-module and Python compatibility tests
+    ├── unit/                    Engine-independent Catch2 tests
+    ├── inference/               ONNX compatibility and policy fixtures
+    ├── transport/               gRPC sessions and protocol conversion
+    └── integration/             Godot scene, binding, lifecycle, and UI tests
 ```
 
 ## Module boundaries
@@ -602,9 +689,14 @@ Use this table to find the main code for each user story.
 | US10: Stack recent observations | `src/core/adapters/` |
 | US12: Train multiple agents | `examples/multi_agent/` and `tests/integration/multi_agent_training_test.gd`, using the US1, US3, and US4 code above |
 
-For detailed acceptance criteria and the D1 planning scope, see [`deliverables/D1/planning.md`](../deliverables/D1/planning.md). For engineering tasks, dependencies, assignees, and progress, see the team's [Trello board](https://trello.com/b/Ry0Qkx2R).
+For detailed acceptance criteria and the D1 planning scope, see
+[`deliverables/D1/planning.md`](../deliverables/D1/planning.md). For engineering
+tasks, dependencies, assignees, and progress, see the team's [Trello
+board](https://trello.com/b/Ry0Qkx2R).
 
-The merged header files in each listed location define that story's current interfaces. If an interface is shared across stories, changes need review from both the contributors who provide it and those who use it.
+The merged header files in each listed location define that story's current
+interfaces. If an interface is shared across stories, changes need review from
+both the contributors who provide it and those who use it.
 
 ## Format C++ code
 
@@ -632,4 +724,4 @@ Run the check before opening a pull request. Format only team-owned source files
 
 ## Deliverable 1 demo
 
-The original C#/.NET prototype is preserved in [`demo/d1/`](demo/d1/) as the frozen Deliverable 1 demo and requires Godot .NET to run. It is a historical prototype, not evidence of current production functionality. See the [demo index](demo/README.md) for milestone demos. The production add-on is the native C++ GDExtension described above.
+The original C#/.NET prototype and the D2-D3 milestone demos are archived in their [tagged snapshots](demo/README.md). They are no longer included on the current branch. Use the current projects under [`examples/`](examples/) with the native C++ GDExtension described above.

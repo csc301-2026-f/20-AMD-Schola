@@ -1,16 +1,16 @@
 # Manual environment debugging (US9)
 
-Run a production Schola environment one action at a time, without a Python
-trainer or network connection. This example uses the existing
-`ScholaTrainingHost`, environment adapter, and episode lifecycle. It performs
-no learning and does not use the test-only environment driver.
+Use this scene to check an environment before connecting a trainer. Move the
+agent one action at a time and inspect the observations, rewards, and episode
+results. The controls call the production `ScholaTrainingHost`, environment
+adapter, and episode lifecycle directly. No learning takes place, and the scene
+does not use the test-only environment driver.
 
-The five-position board and left/right actions illustrate one small discrete
-environment; they are not a general environment viewer. For your own 2D or 3D
-simulation, keep its normal Godot scene and supply actions matching its declared
-spaces through the host API below. Adapt the example's controls to those actions.
-`ScholaMonitor` can display episode telemetry independently of the simulation's
-visuals; it does not render observations or generate actions.
+The five-position board is a small example with left and right actions. To use
+the same workflow in your own 2D or 3D simulation, keep your scene and send
+actions matching its declared spaces through the host API below. Adapt the
+controls to those actions. `ScholaMonitor` displays episode telemetry alongside
+your simulation; it does not render observations or generate actions.
 
 ## Run
 
@@ -46,15 +46,16 @@ the same seed repeats the starting position. Random starts use the environment's
 `get_rng()`; seed once and omit the seed on later resets to replay a sequence
 of starts across runs. Fixed resets start at 0. The
 display shows the complete structured result, including observations, reward,
-termination, truncation, and info. The existing `ScholaMonitor` beside the
-controls receives real host results: reset starts a display episode, each
-successful action records its reward, and completion ends the display episode.
-Its step count, return graph, and per-agent rewards reflect the actual lifecycle.
+termination, truncation, and info. The `ScholaMonitor` beside the controls
+follows the host results. Reset begins a display episode, each successful
+action records a reward, and completion ends the display episode. The step
+count, return graph, and per-agent rewards all come from the running environment.
+
 Failed actions and retained terminal results do not advance monitor telemetry.
 Recoverable input errors leave the controls available. If an environment fault
-closes the session, the monitor shows "Stopped · session error", movement and Reset are disabled,
-and the board instructs you to fix the error and restart the scene. The original
-error remains visible, including after keyboard input.
+closes the session, the monitor shows "Stopped · session error", movement and
+Reset are disabled, and the board instructs you to fix the error and restart
+the scene. The original error remains visible, including after keyboard input.
 
 ## Use the host in your own scene
 
@@ -108,7 +109,8 @@ godot --headless --path Godot -s res://addons/gdUnit4/bin/GdUnitCmdTool.gd \
   --ignoreHeadlessMode -a res://tests/integration/manual_environment_test.gd
 ```
 
-See `training_host_test.gd` for broader multi-environment, seed validation,
-autoreset, and session-failure coverage. US9 reuses the existing lifecycle operations and adds two small APIs:
-`ScholaTrainingHost.is_session_active()` for session availability and
-`ScholaMonitor.stop_episode()` for fault display.
+For checks across several environments, seed validation, autoreset, and session
+failures, see `training_host_test.gd`. The manual example uses the existing
+lifecycle operations. US9 added `ScholaTrainingHost.is_session_active()` to
+check whether a session is still usable, and `ScholaMonitor.stop_episode()` to
+show that an environment fault stopped the episode.

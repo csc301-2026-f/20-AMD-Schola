@@ -186,7 +186,7 @@ schola::Status GodotEnvironmentAdapter::initialize(std::map<schola::AgentId, sch
 			return agent_error(id, schola::StatusCode::FAILED_PRECONDITION, "agent_id is used by more than one agent");
 		}
 
-		// Each agent works out its own spaces, from _define_spaces() or the
+		// Each agent works out its own spaces, from the space-definition hooks or the
 		// Inspector. If the training host already did this, define() just
 		// returns the saved copy. Its error names the agent, so pass it on.
 		schola::InteractionDefinition definition;
@@ -356,15 +356,20 @@ schola::Status GodotEnvironmentAdapter::reset(const schola::ResetSettings &p_set
 			break;
 		}
 	}
-	std::set<schola::AgentId> live_ids;
+	std::map<schola::AgentId, bool> live_agents;
 	for (const auto &entry : current) {
 		ScholaAgent *agent = nullptr;
-		if (find_agent_node(entry.id, entry.node_id, agent).is_ok() && !agent->is_training_paused()) {
-			live_ids.insert(entry.id);
+		if (find_agent_node(entry.id, entry.node_id, agent).is_ok()) {
+			live_agents.emplace(entry.id, agent->is_training_paused());
 		}
 	}
 	for (auto it = states.begin(); it != states.end();) {
-		if (live_ids.count(it->first) == 0) {
+		const auto live = live_agents.find(it->first);
+		if (live == live_agents.end()) {
+			// Python never saw this ID, so a later node may use it.
+			episode_nodes.erase(it->first);
+			it = states.erase(it);
+		} else if (live->second) {
 			it = states.erase(it);
 		} else {
 			++it;
@@ -555,8 +560,11 @@ schola::Status GodotEnvironmentAdapter::step(const std::map<schola::AgentId, sch
 			}
 			it->second.paused = true;
 			++it;
+		} else if (previous == last_states.end()) {
+			// A birth that left before publication has no trajectory to finish.
+			it = states.erase(it);
 		} else {
-			if (result_ids.count(id) == 0 && previous != last_states.end()) {
+			if (result_ids.count(id) == 0) {
 				it->second = previous->second;
 				if (!previous->second.paused) {
 					it->second.reward = 0.0f;
@@ -580,6 +588,14 @@ schola::Status GodotEnvironmentAdapter::step(const std::map<schola::AgentId, sch
 	}
 	for (const auto &[id, state] : states) {
 		last_states[id] = state;
+	}
+	// Python never saw these IDs, so a later node may use one once its node has left.
+	for (auto it = episode_nodes.begin(); it != episode_nodes.end();) {
+		if (last_states.count(it->first) == 0 && live_agents.count(it->first) == 0) {
+			it = episode_nodes.erase(it);
+		} else {
+			++it;
+		}
 	}
 	++episode_step;
 	r_states = std::move(states);
