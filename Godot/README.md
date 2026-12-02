@@ -144,98 +144,90 @@ The extension entry points are stable composition roots. Runtime bindings and in
 
 ## Code-defined spaces example
 
-The current [US15 example](examples/code_defined_spaces/README.md) defines
-spaces
-in code: a 640×480 RGB observation, plus nested observations and actions for
-repeated limbs and joints. It runs two short episodes locally through
-`ScholaTrainingHost`, using made-up pixels and joint values. It needs the
-runtime
-extension, but no gRPC, Python training, ONNX model, or test-only bindings.
+The [code-defined spaces example](examples/code_defined_spaces/README.md) builds
+an RGB observation space and nested limb/joint spaces in GDScript. It runs two
+short episodes with synthetic data through `ScholaTrainingHost`. Only the runtime
+extension is needed.
 
-To run the example, first build the runtime extension. This command is for
-Windows; use the platform that matches your machine:
+Build the runtime extension (Windows shown; choose your platform):
 
 ```powershell
 scons -C Godot schola platform=windows target=template_debug
 ```
 
-Open `Godot/examples/code_defined_spaces/main.tscn` in the editor and press F6.
-Both Inspector space fields on Robot stay empty because `_define_observation_space()`
-and `_define_action_space()` each return a `ScholaSpace` resource. Adjust its exported dimensions and joint counts before starting the scene.
-The example does not change the project's configured main scene.
+Open `examples/code_defined_spaces/main.tscn` and press **F6**. Select Robot to
+change its camera dimensions or joint counts before running. Its Inspector space
+fields stay empty because its script defines both spaces.
 
-To check the example without opening a window, run this command. It exits with
-code 0 on success and 1 on failure:
+For a headless check that exits with code 0 on success and 1 on failure:
 
 ```sh
 godot --headless --path Godot res://examples/code_defined_spaces/main.tscn -- --us15-smoke-test
 ```
 
-Expected output ends with `Passed: two episodes, 6 actions, each space-definition
-hook called once.` for the default settings. The scene also shows a status summary when
-run in a window. See [Define spaces in code](#define-spaces-in-code)
-for constructors, validation, and snapshot lifetime.
+See [Define spaces in code](#define-spaces-in-code) for a small script example.
 
 ## Inspect the Schola UI
 
-Check agent IDs, space settings, and configuration warnings in the Inspector.
+Check agent IDs, spaces, and configuration warnings in the Inspector.
 
 ### Agent identity
 
-Set `ScholaAgent.agent_id` in the Inspector to give an agent a fixed ID.
-Leave it empty to use the node's name; renaming the node then changes the ID.
+Set `ScholaAgent.agent_id` for a fixed ID, or leave it empty to use the node's
+name. Renaming the node changes the fallback ID. IDs must be unique within an
+environment; copies of an environment can reuse the same IDs.
 
-`get_agent_id()` returns the saved Inspector value, which may be empty.
-`get_resolved_agent_id()` returns the ID to use: the saved value if set, or the
-node's name otherwise. It does not change the saved value. Native adapters
-should
-use `get_resolved_agent_id()` when registering an agent.
+`get_agent_id()` returns the saved value, which may be empty.
+`get_resolved_agent_id()` returns the effective ID and is what native adapters
+use when registering an agent. Neither changes the saved property.
 
-When copying an environment, keep the same agent IDs. The fallback uses only the
-local node name, rather than a full scene path, UUID, or instance ID. Copying
-the
-whole environment keeps its child agents' IDs if their names stay the same.
-
-Each agent in an environment must have a different resolved ID. Separate
-environments can intentionally use matching IDs. Godot prevents duplicate names
-under the same parent, but allows them in different branches. The ID resolver
-alone does not check for duplicates across an environment.
-
-`ScholaAgent.agent_type` is an optional label for policy sharing.
-`get_agent_type()` returns the saved label. `get_resolved_agent_type()` uses
-that
-label if set. Otherwise, it uses the resolved agent ID, which falls back to the
-node's name. Neither resolver changes the saved properties.
-
-The integrated US1 adapter uses the resolved type for
-`InteractionDefinition::agent_type`. Resolving the type does not itself
-implement
-policy sharing.
+`agent_type` is an optional label for policy sharing. `get_agent_type()` returns
+the saved label; `get_resolved_agent_type()` uses that label if set, otherwise
+the resolved agent ID. Agents with the same type share a policy in RLlib.
 
 ### Space resources and configuration warnings
 
-For direct agent hooks, assign `ScholaSpace` resources to `observation_space`
-and `action_space`. Both start unassigned. Each optional `_define_observation_space()` or `_define_action_space()` hook
-overrides the corresponding Inspector assignment. Otherwise, when descendant sensors or actuators
-supply a side instead, its explicit property may remain unassigned. The saved
-properties return only explicit configuration; `get_effective_observation_space()`
-and `get_effective_action_space()` report explicit or component-composed resources
-without executing the space hooks or exposing their saved results. The Inspector
-offers Box, Discrete, MultiDiscrete, MultiBinary, and Dict resource types supplied
-by US2, with inline help for their settings. Discrete and MultiBinary sizes start
-at zero and require a positive value; their Inspector fields show that unset zero
-until you enter a size. Box dtype defaults to float32, and omitted bounds are unbounded.
+An observation space describes what an agent sees. An action space describes
+what it can do. Schola chooses each space separately, in this order:
 
-Inherited space hooks also take precedence for their respective sides. Invalid callback
-results fail at startup without falling back to Inspector assignments. Inspector
-warnings inspect metadata without executing the callback, including for `@tool`
-scripts. Unused Inspector fields may remain empty or invalid; callback results do
-not overwrite saved resources. Behavior hooks are still required unless components
-provide that side. See [Define spaces in code](#define-spaces-in-code).
+1. **Script hook:** use `_define_observation_space()` or `_define_action_space()`
+   if present, including inherited hooks.
+2. **Components:** when `_observe()` is absent and descendant sensors are present,
+   build a Dict space from them. The same applies to `_act()` and actuators.
+3. **Inspector:** otherwise, use the assigned `observation_space` or `action_space`
+   resource. Both fields start empty.
+
+If no source supplies a required space, startup fails with an error.
+
+The Inspector offers Box, Discrete, MultiDiscrete, MultiBinary, and Dict resources.
+Set Discrete and MultiBinary sizes to a positive number. Box defaults to
+`float32`; omitted bounds are unbounded. Resources can be embedded in a scene or
+saved as `.tres` files. Use **Make Unique** to edit a shared resource independently.
+
+A space hook overrides only its own side. Its Inspector field can stay empty,
+and the returned resource is never saved into that field. An invalid hook result
+stops startup instead of falling back to the Inspector. If components supply the
+observations or actions, the hook's space must match their combined Dict space.
+
+`get_effective_observation_space()` and `get_effective_action_space()` return
+Inspector or component spaces. They do not call the space hooks or return their
+cached results.
+
+Inspector warnings flag missing spaces, missing behavior hooks, duplicate agent
+IDs, and other setup problems. Select the agent for details. Warnings check which
+hooks exist without running them, even in `@tool` scripts; returned spaces are
+validated at startup. Space hooks only describe data: you still need `_observe()`
+and `_act()` or components to provide the behavior.
+
+Do not nest `ScholaEnvironment` nodes, even through grouping nodes. The Inspector
+warns and training rejects them. See [the nesting decision](docs/decisions/environment-nesting.md).
+Environments need `_get_step_result()`; `_reset_episode()` is optional.
 
 ### Define spaces in code
 
-Instead of Inspector resources, a script can implement `_define_observation_space()`, `_define_action_space()`, or both. Each returns a `ScholaSpace` and overrides only its own side. Build spaces with the static `ScholaSpaces` constructors: `box()`, `box_bounds()`, `discrete()`, `multi_discrete()`, `multi_binary()` and `dict()`. Loops and helper functions are fine.
+Attach a script to `ScholaAgent` and implement either hook or both. Each returns
+a `ScholaSpace`. Here the observation is a dictionary and the action is one of
+five choices:
 
 ```gdscript
 extends ScholaAgent
@@ -250,41 +242,20 @@ func _define_action_space() -> ScholaSpace:
     return ScholaSpaces.discrete(5)
 ```
 
-- Spaces are resolved once, at the first successful `define()`, and that copy is used for the rest of the session. To change them, recreate the scene and initialize again.
-- A null or invalid result fails with an error naming the agent and hook, for example `Agent 'robot': _define_action_space() returned null; return a ScholaSpace`. Nothing is saved, so a corrected retry works.
-- Build spaces from configuration available before the session starts, not from episode or gameplay state.
-- These hooks replace `_define_spaces()` and `ScholaSpaceDefinition`: move each former expression into its own hook and return the resource directly.
+`ScholaSpaces` provides `box()`, `box_bounds()`, `discrete()`, `multi_discrete()`,
+`multi_binary()`, and `dict()`. Use helpers and loops for repeated structures.
+If you implement only one hook, the other space still comes from components or
+the Inspector.
 
-Resources can be embedded in a scene or saved as separate `.tres` files. Shared
-resources share configuration. To give an assignment its own copy, use Godot's
-Make Unique operation. The US5 owner has manually checked that the editor saves
-and restores resource settings.
+Build spaces from settings available before startup. Schola validates and copies
+both spaces at the first successful definition, then reuses those copies across
+episode resets. Editing a resource afterward does not change the running spaces;
+restart with a fresh scene to apply changes. A failed definition saves neither
+space, so you can fix the error and retry. Errors name the agent and failing hook.
 
-Agent warning icons flag missing or invalid spaces and missing `_observe` or
-`_act` hooks. The environment shows at most one summary for each agent with
-warnings. To see the details, select that agent node. The environment also
-reports
-missing agents, a missing `_get_step_result` hook, and duplicate resolved agent
-IDs with the conflicting node paths. `_reset_episode` is optional.
-
-Do not put one `ScholaEnvironment` inside another, even with grouping nodes
-between them. The Inspector warns about this, and training rejects it. Separate,
-non-nested environments may reuse agent IDs.
-See [the nesting decision](docs/decisions/environment-nesting.md).
-
-Warnings refresh when resources (including nested Dict entries) or scripts change,
-and when agents are added, removed, renamed, or reparented. Script-hook diagnostics
-inspect inherited script metadata; gameplay scripts do not need `@tool`.
-`get_configuration_errors()` checks Inspector resources on sides without
-a space hook and checks scene configuration; the editor
-adds missing-hook warnings. Runtime adapter calls still validate required hooks
-before invoking them.
-
-At startup, the runtime checks scene structure separately and gets spaces from
-the agent's validated snapshot (a saved copy of its space definitions). Editing
-or clearing Inspector resources afterward does not invalidate the running
-definition. The editor still reports problems in those fields. To apply new
-spaces, recreate the scene.
+For scripts using the removed `_define_spaces()` / `ScholaSpaceDefinition` API,
+move the observation and action definitions into their respective hooks and
+return each space resource directly.
 
 ### Episode endings
 
@@ -584,95 +555,80 @@ SCHOLA_TEST_GODOT=/path/to/godot python -m pytest Test/rllib/test_godot_dynamic_
 
 ## Directory structure
 
-```text
-Godot/
-├── src/
-│   ├── core/
-│   │   ├── common/               Shared IDs and status values
-│   │   ├── adapters/             Observation transforms and stacking
-│   │   ├── connector/            Engine-independent connector loop
-│   │   ├── environment/          Environment and agent contracts
-│   │   ├── spaces/               Observation/action spaces and point values
-│   │   ├── lifecycle/            Step, reset, and auto-reset coordination
-│   │   ├── policy/               Engine-independent policy and policy state contracts
-│   │   └── stepper/              Engine-independent observe, think, and act loop
-│   ├── bindings/
-│   │   ├── environment/          Godot environment and agent nodes
-│   │   ├── inference/            Godot-facing policy and inference APIs
-│   │   └── spaces/               Inspector space resources
-│   ├── inference/                ONNX Runtime policy module
-│   ├── interop/                  Godot Variant and core value conversion
-│   ├── runtime/                  Runtime extension composition root
-│   ├── training/
-│   │   └── bindings/             Training-only Godot integration
-│   └── transport/grpc/           gRPC and Protocol Buffer integration
-├── addons/
-│   ├── schola/                   Runtime add-on packaging
-│   └── schola_training/          Training-only add-on packaging
-├── examples/
-│   ├── basic_environment/       Extension registration probe
-│   ├── race_track/              Production training, evaluation, and ONNX playback
-│   ├── camera_target/           Rendered image training/export and inference
-│   ├── multi_agent/             Heterogeneous two-agent training
-│   ├── manual_environment/      Debugging through the production host
-│   └── code_defined_spaces/     Programmatic observation/action spaces
-└── tests/
-    ├── unit/                    Engine-independent Catch2 tests
-    ├── inference/               ONNX compatibility and policy fixtures
-    ├── transport/               gRPC sessions and protocol conversion
-    └── integration/             Godot scene, binding, lifecycle, and UI tests
-```
+Two libraries: `schola` (runtime, shipped in games) and `schola_training` (gRPC, training only). The runtime library holds everything a game needs to run agents and trained policies. The training library only adds the connection to Python, so shipped games can exclude it and still run inference.
+
+Everything lives under `Godot/`:
+
+- `src/` holds the C++ source, split into layers. Each layer has one job, explained in [Module boundaries](#module-boundaries).
+  - `core/` is plain C++. It does not touch Godot or any third-party library, so the same logic is shared by both libraries and tested on its own. Its folders are:
+    - `common/`: IDs and the status values every layer uses to report errors.
+    - `spaces/`: observation and action spaces, and the points (values) inside them.
+    - `environment/`: the environment and agent interfaces.
+    - `lifecycle/`: step, reset and autoreset coordination.
+    - `adapters/`: observation transforms, such as stacking recent observations.
+    - `connector/`: the connector loop, which works the same for every transport.
+    - `policy/`: the policy and policy state interfaces.
+    - `stepper/`: the observe, think and act loop used for inference.
+  - `bindings/` connects the core to Godot. It holds every node and resource users work with. Its folders are:
+    - `environment/`: `ScholaEnvironment` and `ScholaAgent` nodes.
+    - `spaces/`: the space resources shown in the Inspector, and `ScholaSpaces` for building them in code.
+    - `components/`: the `ScholaSensor` and `ScholaActuator` base nodes.
+    - `adapters/`: observation adapter resources.
+    - `lifecycle/`: `ScholaTrainingHost`, which the training library calls to step and reset environments.
+    - `inference/`: the ONNX policy and inference stepper nodes.
+  - `inference/` runs ONNX policies with ONNX Runtime. `runtime/` registers the runtime library's classes with Godot.
+  - `transport/grpc/` is the gRPC server and the conversion to and from Protocol Buffer messages. `training/bindings/` holds the training connector node and the backend that talks to the runtime library.
+  - `interop/` converts between Godot values and core types. Both libraries use it.
+- `addons/` holds the packaged `schola` and `schola_training` add-ons that are copied into Godot projects.
+- `examples/` holds runnable scenes:
+  - `race_track/` is the full example. It covers training, evaluation and playing back a trained ONNX policy.
+  - `camera_target/`, `multi_agent/`, `code_defined_spaces/` and `us8_components/` each show one feature: camera image observations, two agent types in one environment, spaces defined in GDScript, and sensors and actuators.
+  - `manual_environment/` steps an environment by hand for debugging, `ui_preview/` shows the monitor UI with fake data and `basic_environment/` checks that the library loads.
+- `tests/` holds four test suites:
+  - `unit/`: Catch2 tests for the core, which run without Godot.
+  - `inference/`: ONNX model compatibility and policy tests.
+  - `transport/`: gRPC session and message conversion tests.
+  - `integration/`: GdUnit4 tests that run inside Godot and cover scenes, bindings, lifecycle and UI.
+- `docs/` holds the development contract, user guides and user stories. `tools/` holds the build, dependency setup, packaging and test scripts.
 
 ## Module boundaries
 
-### `src/core`
+Each layer in `src/` has one job, and new code goes in the layer whose job it matches. User-facing Godot APIs belong in `bindings/`. `runtime/` and `training/` only register and set up their library. They do not define user story APIs.
 
-Contains shared status and identifier values, engine-independent environment interfaces, space and point types, agent state, lifecycle coordination, the connector loop, and the policy and stepper contracts. It must not reference Godot, gRPC, Protocol Buffer, or ONNX Runtime libraries.
+| Layer | What it covers | Library | Depends on |
+| --- | --- | --- | --- |
+| `core/` | Spaces, environments, lifecycle, connector loop and policies | both | Standard C++ only |
+| `bindings/` | Godot nodes, resources and the Inspector | runtime | `core`, `interop`, `inference`, Godot |
+| `inference/` | ONNX policies without Python. The only layer with ONNX Runtime headers | runtime | `core`, ONNX Runtime. `register_types` also uses `bindings/inference/` |
+| `interop/` | Godot values ↔ core types | both | `core`, `godot-cpp` |
+| `transport/grpc/` | `GrpcConnector`, the server Python connects to | training | `core`, gRPC, Protocol Buffers |
+| `training/` | `ScholaTrainingConnector` and `HostTrainingBackend` (US3) | training | `core`, `interop`, `transport`, Godot |
+| `runtime/` | Registers the runtime classes | runtime | `bindings`, `inference` |
 
-`src/core/spaces/` defines `schola::Space` (Box, Discrete, MultiDiscrete, MultiBinary, and Dict definitions) and `schola::Point` (values in those spaces). Spaces report malformed definitions (`INVALID_DATA`) and invalid points (`INVALID_ARGUMENT`) through the shared `schola::Status` in `src/core/common/`. Dict entries are ordered, and that order fixes the flattened layout exchanged with Python.
+To elaborate on each layer:
 
-`src/core/adapters/` defines `schola::ObservationAdapter`, which transforms an agent's observations and reports the resulting space before training or inference. The Godot agent binding owns and applies the adapters in configuration order. `schola::BoxStacker` and `schola::DictStacker` keep a fixed-size observation history with the ordering and stacked-space rules of Unreal Schola's stackers. Index 0 is the newest observation. Adapter instances hold per-agent episode state and reset at the beginning of each episode.
+- Spaces: `schola::Space` describes a Box, Discrete, MultiDiscrete, MultiBinary or Dict space, and `schola::Point` holds a value in one of those spaces. Errors are reported as a `schola::Status` from `core/common/`: `INVALID_DATA` for an invalid space definition and `INVALID_ARGUMENT` for a point that does not fit its space. Dict entries keep their order, and that order sets the flattened layout sent to Python.
+- Adapters: a `schola::ObservationAdapter` changes an agent's observations and reports its output space before training or inference starts, so Python and the policy see the final shape. The agent node applies its adapters in the order they are configured. `BoxStacker` and `DictStacker` keep a fixed-length history of recent observations and follow Unreal Schola's stacking rules. Index 0 is the newest observation. Each adapter holds one agent's history and clears it at the start of every episode.
+- gRPC: `GrpcConnector` receives calls on gRPC threads. Each call is handed to the Godot main thread, which does the work and replies. Keeping gRPC in its own layer keeps networking out of the core and out of games that only run inference.
+- Training and runtime: `HostTrainingBackend` calls the runtime's `ScholaTrainingHost` by method name, such as `step` and `reset`. Spaces are passed as Dictionaries and points as Variants, converted by `interop/`. This way, the training library never links the runtime library's C++ classes.
+- Inference: `inference/` runs ONNX policies inside the game, with no Python process or training connection. It implements the interfaces from `core/policy/` and `core/stepper/`. Its Godot classes live in `bindings/inference/` and are registered by `inference/register_types`.
+- Policy state: the design follows Unreal Schola's policy state model. A policy holds no per-agent data, so one loaded model can serve many agents. Each agent's memory, such as the hidden tensors of a recurrent model, is a `schola::PolicyState` created by `Policy::create_initial_state()` and owned by the caller. Policies without memory use `EmptyPolicyState` (Unreal: `UStatelessPolicyState`), so a state is never null. `SimpleStepper` keeps one state per agent, in the order agents were added.
 
-### `src/bindings`
+Note that Schola for Godot differs from Unreal Schola in three ways, following the development contract and Godot conventions:
 
-Adapts the core abstractions to user-facing Godot nodes, resources, the Inspector, and the engine lifecycle. User-facing Godot APIs belong here. The `src/runtime` and `src/training` composition roots may use the minimal Godot registration APIs needed to assemble and initialize their extensions; they must not define user-story APIs.
-
-### `src/transport/grpc`
-
-Contains the gRPC adapter boundary for Schola's existing Protocol Buffer contract. `GrpcConnector` is the server Python's trainer connects to. It receives calls on gRPC threads and hands each one to the Godot main thread. Keeping the adapter separate prevents networking dependencies from leaking into the core or inference-only builds.
-
-### `src/inference`
-
-Contains ONNX Runtime policy integration for local inference without a running Python process or training connection. It is the only module that includes ONNX Runtime headers; the policy and stepper contracts it implements live in `src/core/policy/` and `src/core/stepper/`. The Godot-facing classes live in `src/bindings/inference/` and register through `src/inference/register_types`. Inference remains independent from the training extension so exported games can exclude training dependencies.
-
-The inference API follows the policy state design of Unreal Schola. A policy holds no per-agent data. Each agent's memory, such as the hidden tensors of a recurrent model, is a `schola::PolicyState` created by `Policy::create_initial_state()` and owned by the caller, so one loaded model can serve many agents. Policies without memory use `EmptyPolicyState` (Unreal: `UStatelessPolicyState`), so a state is never null. `SimpleStepper` owns one state per entry, and keeps entries in add order like an array. Differences from Unreal follow the project contract and Godot conventions: core functions return `schola::Status` instead of logging, `add_agent()` reports its index through an output parameter and rejects an agent that is already in the stepper, where Unreal would add a second entry that acts on the agent again each step, and the Godot-facing `ScholaInferenceStepper` takes agent nodes instead of indices and returns `Error`.
-
-### `src/interop`
-
-Converts between Godot `Variant` values and engine-independent core values. This directory is compiled into both extensions so the training extension can communicate through bound Godot methods without linking directly to runtime-extension C++ classes.
-
-### `src/runtime` and `src/training`
-
-These directories are the composition roots for the runtime and training extensions. User-story APIs live in their owned modules; the composition roots register and assemble those modules.
-
-`src/training/bindings/` holds US3's `ScholaTrainingConnector` node and `HostTrainingBackend`. The backend calls the runtime's `ScholaTrainingHost` by method name, so the training extension never links runtime-extension C++ classes. Spaces cross as Dictionaries and points as Variants, converted with `src/interop`.
-
-### Godot add-ons
-
-- `addons/schola/` contains runtime functionality required by both development projects and exported games.
-- `addons/schola_training/` contains training and communication integration. Exported games must be able to exclude this add-on while retaining runtime inference.
+1. The core returns a `schola::Status` instead of logging errors.
+2. `add_agent()` returns the agent's index through an output parameter and rejects an agent that was already added. Unreal adds a second entry, which acts on the same agent again every step.
+3. `ScholaInferenceStepper`, the Godot class, takes agent nodes instead of indices and returns a Godot `Error`.
 
 ## Dependency direction
 
-```text
-bindings ──→ core ←── inference
-               ↑
-        training transport
+Every layer depends on the core. The core does not depend on other layers. In other words, dependencies always point toward the core, never away from it.
 
-training ──→ interop ──→ core
-```
-
-Dependencies must point toward `core`. Both extensions compile `src/interop`, which depends only on core and `godot-cpp`. The core must never depend on Godot bindings, gRPC, Protocol Buffers, or ONNX Runtime. The training add-on may depend on the runtime add-on, but the runtime add-on must not depend on training code.
+- Runtime library: `runtime` depends on `bindings` and `inference`, since it registers their classes. `bindings` depends on `inference` for the policy nodes and on `interop` for value conversion. All of them depend on the core.
+- Training library: `training` depends on `transport/grpc` for the server and on `interop` for value conversion. All three depend on the core.
+- The core does not touch Godot, gRPC, Protocol Buffers or ONNX Runtime headers. This means it can be built and tested without any of them, which is how the Catch2 unit tests run.
+- `interop/` depends only on the core and `godot-cpp`, so both libraries can include it without pulling in each other's code.
+- The two libraries do not include each other. Training reaches runtime only by calling bound Godot methods, and runtime never depends on training. This is what allows a shipped game to exclude the training library.
 
 ## User-story mapping
 
