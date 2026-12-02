@@ -124,7 +124,7 @@ Open `race_track_train.tscn` and press F6. Its `EditorTrainer` node starts `trai
 
 ### Train three cars together
 
-Multi-agent training uses Schola's RLlib trainer. On macOS, build gRPC from source first, as above. Install RLlib in the same Python environment:
+Multi-agent training uses Schola's RLlib trainer, which runs only on Windows or Linux. Install RLlib in the same Python environment:
 
 ```sh
 uv pip install --python Godot/.venv/bin/python -e 'Resources/python[sb3,rllib]'
