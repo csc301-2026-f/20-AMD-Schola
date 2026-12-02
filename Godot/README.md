@@ -380,7 +380,7 @@ godot --headless --path Godot \
 
 ## Reusable sensors and actuators
 
-Place `ScholaSensor` and `ScholaActuator` nodes under a `ScholaAgent` to make your own custom observation and action logic. These nodes are extendable with GDScript by assigning its `space`. You can also set `component_id` yourself, a blank ID will just use the node name.
+Place `ScholaSensor` and `ScholaActuator` nodes under a `ScholaAgent` to make your own custom observation and action logic. Extend either node in GDScript, then assign its `space`. You can also set `component_id` yourself; a blank ID uses the node name.
 
 You must implement `_observe() -> Variant` for a sensor or `_act(action: Variant) -> void` for an actuator for them to work properly. To report setup problems in the Inspector and at runtime to the user, optionally implement `_get_component_errors() -> PackedStringArray`.
 
