@@ -49,7 +49,7 @@ func _get_step_result(stepped: ScholaAgent) -> Variant:
 
 
 func _retire(racer: RaceTrackAgent, episode_step: int) -> void:
-	if get_episode_step() < episode_step:
+	if get_episode_step() <= episode_step:
 		return
 	_set_racing(racer, false)
 	for child in racer.rays.get_children(true):
