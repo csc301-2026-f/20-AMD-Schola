@@ -94,28 +94,19 @@ func _act(action: Variant) -&gt; void:
       <section aria-labelledby="task">
         <h2 id="task">The task we test with</h2>
         <div class="side-by-side">
-          <figure class="gridworld">
-            <!-- 36 cells, row by row from the top. data-move is the reference policy's move in that cell. -->
-            <div class="gridworld__board" role="img"
-                 aria-label="A 6 by 6 grid with four hazards. An arrow in each free cell shows the reference policy's move, and a red agent follows the arrows from the bottom-left corner to the goal in the top-right corner in ten steps.">
-              <span class="cell" data-move="right"></span><span class="cell" data-move="right"></span><span class="cell" data-move="right"></span><span class="cell" data-move="right"></span><span class="cell" data-move="right"></span><span class="cell cell--goal"></span>
-              <span class="cell" data-move="up"></span><span class="cell" data-move="up"></span><span class="cell cell--hazard"></span><span class="cell" data-move="up"></span><span class="cell" data-move="up"></span><span class="cell" data-move="up"></span>
-              <span class="cell" data-move="up"></span><span class="cell" data-move="up"></span><span class="cell cell--hazard"></span><span class="cell" data-move="up"></span><span class="cell" data-move="up"></span><span class="cell" data-move="up"></span>
-              <span class="cell" data-move="up"></span><span class="cell" data-move="up"></span><span class="cell" data-move="right"></span><span class="cell" data-move="up"></span><span class="cell cell--hazard"></span><span class="cell" data-move="up"></span>
-              <span class="cell" data-move="up"></span><span class="cell cell--hazard"></span><span class="cell" data-move="up"></span><span class="cell" data-move="up"></span><span class="cell" data-move="right"></span><span class="cell" data-move="up"></span>
-              <span class="cell" data-move="right"></span><span class="cell" data-move="right"></span><span class="cell" data-move="right"></span><span class="cell" data-move="up"></span><span class="cell" data-move="up"></span><span class="cell" data-move="up"></span>
-              <span class="gridworld__agent"></span>
-            </div>
-            <figcaption>The default map from the D3 demo.</figcaption>
+          <figure class="shot">
+            <img src="assets/img/race_track_task.gif" width="560" height="315" loading="lazy"
+                 alt="The trained car brakes for an orange obstacle, steers past it, then speeds up and passes another one. Its rays show green where they hit something, and a panel shows its steering, brake, gas and speed.">
+            <figcaption>The trained policy steering around obstacles.</figcaption>
           </figure>
           <div class="text">
-            <p>From D2 onwards every demo used the same small problem: get across a 6×6 grid to the goal without stepping on a hazard.</p>
+            <p>Our production example, RaceTrack, teaches a car to drive a 905 m track with hills, two jumps and obstacles.</p>
             <ul>
-              <li>The agent sees four numbers: its own position, and how far away the goal is.</li>
-              <li>It can move up, down, left or right.</li>
-              <li>Reaching the goal is worth +10 and a hazard −10. Every step costs 0.1, and an episode stops after 40 steps.</li>
+              <li>The car sees 25 rays ahead, the track direction 10 m ahead, its own speed, and how far the next obstacle is in each lane.</li>
+              <li>It steers and controls the gas and brake.</li>
+              <li>It earns reward for every metre it drives along the track, up to 50% more while drifting, and loses 10 for hitting an obstacle, leaving the road or getting stuck. An episode lasts at most 50 seconds.</li>
             </ul>
-            <p>The arrows are the shortest-path policy we bundle with packaged builds, to check that inference works on every platform. It's a reference answer, not something the agent learned.</p>
+            <p>Earlier demos used a 6×6 grid world; see <a href="demos.html">Demos</a>.</p>
           </div>
         </div>
       </section>
