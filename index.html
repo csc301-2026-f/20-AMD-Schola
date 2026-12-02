@@ -123,22 +123,9 @@ func _act(action: Variant) -&gt; void:
       <section aria-labelledby="status">
         <h2 id="status">Where things stand</h2>
         <div class="text">
-          <p>As of November 23, twelve of our fourteen user stories are merged on <code>main</code>:</p>
-          <ul>
-            <li>Environments and agents built from Godot nodes, including agents that join or leave mid-episode</li>
-            <li>Box, Discrete, MultiDiscrete, MultiBinary and Dict spaces</li>
-            <li>The gRPC training connector, as a single node you add to a scene</li>
-            <li>The episode lifecycle that resets and steps every environment</li>
-            <li>Inspector configuration with live warnings, a Schola dock and a runtime monitor</li>
-            <li>ONNX inference, with exported games that leave training out</li>
-            <li>Reusable sensors and actuators</li>
-            <li>Stepping an environment by hand, without Python</li>
-            <li>Observation stacking</li>
-            <li>Several agents with different spaces training in one environment</li>
-            <li>Reading a recurrent model's sequence length from its metadata</li>
-            <li>Defining spaces in code instead of the Inspector</li>
-          </ul>
-          <p>Still to come for Deliverable 4 on November 27: a full training run with Schola's own Python trainers, the RaceTrack production example, camera-based training, and a round of bug fixes and speed-ups across the merged stories.</p>
+          <p>You can build an environment from Godot nodes, train its agents with Schola's Python tools, and run the exported ONNX policy in a game without Python. RaceTrack demonstrates that whole workflow with a car that learns to drive and avoid obstacles.</p>
+          <p>For smaller checks, you can step an environment by hand, inspect its rewards and episode results, or add observation history through a stacker. The plugin also supports reusable sensors and actuators, agents with different spaces, agents joining or leaving during an episode, camera observations, and spaces defined in code.</p>
+          <p>The November 26 verification covered real SB3 and RLlib training on Windows, ONNX export and playback, and native test suites. Camera capture uses the latest completed frame, and recurrent-model support still has a documented trainer fixture limitation. The <a href="https://github.com/csc301-2026-f/20-AMD-Schola/blob/main/Godot/docs/user_stories/README.md">story records</a> describe what each feature delivers and where its limits are.</p>
         </div>
       </section>
 

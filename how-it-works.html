@@ -163,7 +163,7 @@ ScholaTrainingHost  ───►  every ScholaEnvironment in the scene</pre>
       <section aria-labelledby="testing">
         <h2 id="testing">Testing</h2>
         <div class="text">
-          <p>There's roughly as much test code as plugin code. Counts are from <code>main</code> on November 23.</p>
+          <p>The tests check what a developer relies on: valid spaces, predictable episode resets, useful failures, and the same model actions in Python and Godot. Core tests run without the engine; integration tests load scenes and exercise the Godot bindings. These counts come from the <a href="https://github.com/csc301-2026-f/20-AMD-Schola/blob/main/Godot/docs/verification.md">November 26 Windows verification</a>.</p>
         </div>
         <div class="table-wrap">
           <table>
@@ -171,10 +171,10 @@ ScholaTrainingHost  ───►  every ScholaEnvironment in the scene</pre>
               <tr><th scope="col">Suite</th><th scope="col">Tests</th><th scope="col">What it covers</th></tr>
             </thead>
             <tbody>
-              <tr><th scope="row">Core (Catch2)</th><td>131</td><td>Spaces, the lifecycle, the connector loop and stackers, without the engine.</td></tr>
-              <tr><th scope="row">Inference (Catch2)</th><td>37</td><td>Real ONNX models, including five exported by Schola's own Python exporter. Godot has to reproduce the exact actions recorded in Python.</td></tr>
-              <tr><th scope="row">Transport (Catch2)</th><td>22</td><td>A full gRPC session, oversized messages, timeouts, Python hanging up, and a port that's already taken.</td></tr>
-              <tr><th scope="row">Integration (GdUnit4)</th><td>281</td><td>Real scenes loaded in headless Godot. The training host alone has 46.</td></tr>
+              <tr><th scope="row">Core (Catch2)</th><td>135</td><td>Spaces, the lifecycle, the connector loop and stackers, without the engine.</td></tr>
+              <tr><th scope="row">Inference (Catch2)</th><td>43</td><td>Real ONNX models, including five exported by Schola's own Python exporter. Godot has to reproduce the exact actions recorded in Python.</td></tr>
+              <tr><th scope="row">Transport (Catch2)</th><td>23</td><td>A full gRPC session, oversized messages, timeouts, Python hanging up, and a port that's already taken.</td></tr>
+              <tr><th scope="row">Integration (GdUnit4)</th><td>380</td><td>Real scenes and bindings: 371 cases ran headlessly and 9 rendering-dependent cases were skipped. Camera rendering was checked separately on Windows.</td></tr>
             </tbody>
           </table>
         </div>
@@ -183,7 +183,7 @@ ScholaTrainingHost  ───►  every ScholaEnvironment in the scene</pre>
       <section aria-labelledby="ci">
         <h2 id="ci">Continuous integration</h2>
         <div class="text">
-          <p>Every pull request that touches Godot code, the shared protocol or the workflows runs the jobs below. They all report into one required check, which also passes for docs-only changes and fails if change detection itself breaks.</p>
+          <p>Pull requests that touch Godot code, the shared protocol or the workflows run formatting, build, test and packaging checks. One required check collects their results. Documentation-only changes can pass without those jobs, but a failure to detect changed files fails the required check.</p>
         </div>
         <div class="table-wrap">
           <table>
@@ -191,23 +191,23 @@ ScholaTrainingHost  ───►  every ScholaEnvironment in the scene</pre>
               <tr><th scope="col">Job</th><th scope="col">What it checks</th><th scope="col">Runs on</th></tr>
             </thead>
             <tbody>
-              <tr><th scope="row">Format</th><td>All 136 Godot C++ files match clang-format 17.</td><td>Linux</td></tr>
-              <tr><th scope="row">Build and test</th><td>Both libraries compile, the dependency pins match the lockfile, and the three Catch2 suites pass. Headless Godot 4.7.2 then runs the GdUnit4 suite, plays the D3 reference policy to the goal, trains two instances for 20 episodes, exports to ONNX and replays the result.</td><td>Linux</td></tr>
+              <tr><th scope="row">Format</th><td>Godot C++ source matches clang-format 17.</td><td>Linux</td></tr>
+              <tr><th scope="row">Build and test</th><td>Both extensions compile with the pinned dependencies. Installer checks and the core, inference and transport suites run before Godot 4.7.2 loads the example scene and runs the headless integration suite.</td><td>Linux</td></tr>
               <tr><th scope="row">Windows dependencies</th><td>The committed gRPC and ONNX Runtime packages install, and a generated gRPC client compiles, links and runs with MSVC.</td><td>Windows</td></tr>
-              <tr><th scope="row">Packages</th><td>The D3 demo is exported, and the exported app is launched and has to report its checks passed within 60 seconds.</td><td>Windows, Linux, macOS</td></tr>
+              <tr><th scope="row">Packages</th><td>Runtime plugin packages are built and loaded in clean Godot projects to check that the extracted add-on can be installed.</td><td>Windows, Linux, macOS</td></tr>
             </tbody>
           </table>
         </div>
         <div class="text">
           <p>Early on, CI rebuilt gRPC from source, which took over 30 minutes, and spent about 8 minutes on godot-cpp. Caching compiled objects and committing prebuilt gRPC packages cut build time by 93% in our before-and-after comparison.</p>
-          <p>The full test suites only run on Linux so far. Windows CI checks dependencies and linking, and AMD has asked us to run tests on Windows too.</p>
+          <p>The full CI test suites run on Linux. Windows CI checks the prebuilt dependencies and linking; the November 26 verification also records local Windows test and trainer runs. Running the full suites on Windows in CI remains follow-up work requested by AMD.</p>
         </div>
       </section>
 
       <section aria-labelledby="deps">
         <h2 id="deps">Dependencies</h2>
         <div class="text">
-          <p>One lockfile pins every dependency to an exact version, commit or hash, and CI fails if a submodule drifts from it. gRPC and Protocol Buffers are pinned to the same versions Unreal Schola uses, pending AMD's sign-off.</p>
+          <p>The Godot setup uses the versions recorded in <code>Godot/dependencies.lock.json</code>. CI checks that submodules match those pins, so contributors build against the same dependencies. The gRPC and Protocol Buffers versions match Unreal Schola and are still marked as awaiting AMD approval.</p>
           <figure class="code">
             <pre><code>"grpc": {
   "status": "awaiting-amd-approval",
@@ -218,8 +218,8 @@ ScholaTrainingHost  ───►  every ScholaEnvironment in the scene</pre>
 }</code></pre>
             <figcaption>An excerpt from <code>Godot/dependencies.lock.json</code>.</figcaption>
           </figure>
-          <p>On November 17 we lost access to ONNX Runtime's upstream downloads. Within a day the build installed offline from packages repacked out of Microsoft's signed NuGet release, with both signatures verified and all 69 payload entries byte-identical to the signed originals. The write-up in the repo also lists what those checks don't prove.</p>
-          <p>Elsewhere, GitHub Actions are pinned to full commit hashes, build tools install with hash checking, and every Godot editor, export template and test framework download is checked against a SHA-256 first.</p>
+          <p>The installers use committed gRPC and ONNX Runtime packages, which lets setup work offline. This became necessary on November 17 when we lost access to ONNX Runtime's upstream downloads. Within a day, the build used packages repacked from Microsoft's signed NuGet release. Both signatures were verified, and all 69 payload entries matched the signed originals byte for byte. The repository write-up records those checks and their limits.</p>
+          <p>The same checks extend to the build tools: GitHub Actions use full commit hashes, Python build tools install with hash checking, and Godot editor, export template and test framework downloads are checked against SHA-256 hashes before use.</p>
         </div>
       </section>
 
