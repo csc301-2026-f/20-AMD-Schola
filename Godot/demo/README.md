@@ -1,7 +1,9 @@
-# Godot demos
+# Archived milestone demos
 
-These standalone projects demonstrate milestone-specific workflows without mixing prototype code into the production GDExtension under `Godot/src`.
+The incomplete D1-D3 milestone projects were removed from the current branch to avoid confusing them with the supported plugin. Their source remains in Git history:
 
-- [`d1`](d1) is the original C# interface prototype.
-- [`d2`](d2) is the GDScript training and ONNX inference demo. Its README identifies which components use production C++ and which remain demonstration stand-ins.
-- [`d3`](d3) rebuilds the D2 grid world on the native US1 environment and agent nodes, the US4 `ScholaTrainingHost`, and the current US7 ONNX policy API. Only the US3 transport and the Python trainer remain stand-ins.
+- [D1 C# prototype](https://github.com/csc301-2026-f/20-AMD-Schola/tree/deliverable-1/Godot/demo) (the original tag predates the `d1/` directory).
+- [D2 training and inference demo](https://github.com/csc301-2026-f/20-AMD-Schola/tree/D2/Godot/demo/d2).
+- [D3 native grid-world demo](https://github.com/csc301-2026-f/20-AMD-Schola/tree/D3/Godot/demo/d3).
+
+For current examples, use [`Godot/examples`](../examples), including RaceTrack and the manual environment. Follow the [Godot guide](../README.md) for setup and supported workflows.
