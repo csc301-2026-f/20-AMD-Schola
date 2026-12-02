@@ -93,7 +93,7 @@
       <section aria-labelledby="feedback">
         <h2 id="feedback">What AMD changed</h2>
         <div class="text">
-          <p>We met AMD every Friday. These are the conversations that ended up changing code.</p>
+          <p>We met AMD every Friday. Their feedback changed how developers write agents and how the plugin trains them.</p>
           <dl class="pairs">
             <dt>Four separate step callbacks are ambiguous. <span>AMD, October 23. Decided October 30.</span></dt>
             <dd>Reward, termination, truncation and info now come back together from one <code>_get_step_result(agent)</code>.</dd>
@@ -116,15 +116,13 @@
       <section aria-labelledby="scope">
         <h2 id="scope">What we left out</h2>
         <div class="text">
-          <p>An idea only became a story if it passed all five of these:</p>
+          <p>We chose stories that solve a concrete problem for Godot developers while keeping Schola consistent across engines. An idea also had to stand on its own, rather than fit inside an existing story.</p>
+          <p>AMD needed to be comfortable maintaining it, and it could not hold up the end-to-end train, export and run workflow.</p>
+          <p>We started with three MVP user stories (US8, US12 and US13) and four stretch goals (US9, US10, US11 and US14), approved with AMD on November 6. All seven are now merged. We did not port Unreal-only features such as StateTree, imitation learning or the Neural Network Engine integration. They depend on Unreal-specific systems, so each would need its own Godot design. Running several environments inside one Godot process is a possible follow-up, not a story.</p>
+          <p>The primary feature we have left out is:</p>
           <ul>
-            <li>It solves a concrete problem a Godot developer has.</li>
-            <li>Schola behaves the same across engines.</li>
-            <li>It can't be done as a task inside an existing story.</li>
-            <li>AMD is happy to maintain it.</li>
-            <li>It doesn't hold up the end-to-end train, export and run workflow.</li>
+            <li>Learning from player gameplay. The Unreal plugin is capable of recording gameplay into Minari dataset for imitation. This is not possible in this Godot port.</li>
           </ul>
-          <p>That's why Unreal-only features such as StateTree and imitation learning aren't being ported, and why running several environments inside one Godot process is a possible follow-up rather than a story.</p>
         </div>
       </section>
 

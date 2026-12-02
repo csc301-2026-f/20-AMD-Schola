@@ -219,9 +219,9 @@ ScholaTrainingHost  ───►  every ScholaEnvironment in the scene</pre>
       <section aria-labelledby="releases">
         <h2 id="releases">Releases</h2>
         <div class="text">
-          <p>Course snapshots are automated so nobody has to be awake at the deadline. D3 was tagged on <code>main</code> at the deadline by a scheduled workflow, and the tag then triggered the build that published the three desktop packages. D4 is scheduled the same way for November 27 at 11:30 p.m. Toronto time. The workflow only runs from <code>main</code>, checks that the tag points at the commit it packaged, and on a retry only uploads what's missing.</p>
+          <p>We used GitHub Actions to automate releases for us. We originally used this for our course deliverables as each one needed its own release but this can be reused anytime, on a main commit that passes CI.</p>
           <ul class="links">
-            <li><a href="https://github.com/csc301-2026-f/20-AMD-Schola/actions/runs/42157175290">The validated D3 run</a></li>
+            <li><a href="https://github.com/csc301-2026-f/20-AMD-Schola/actions/runs/46108348950">The validated D4 run</a></li>
             <li><a href="https://github.com/csc301-2026-f/20-AMD-Schola/actions/workflows/godot.yml">CI history</a></li>
           </ul>
         </div>
@@ -231,13 +231,13 @@ ScholaTrainingHost  ───►  every ScholaEnvironment in the scene</pre>
         <h2 id="decisions">Decisions</h2>
         <div class="text">
           <h3>C++ instead of C#</h3>
-          <p>C# would have limited the plugin to Godot's .NET build. A C++ GDExtension works in every build and gave us ONNX Runtime's C API directly. We looked at Rust too, and ruled it out over licensing concerns with the option we evaluated.</p>
+          <p>With C#, you would need Godot's .NET build to use the plugin. A C++ GDExtension works in every build and gives us direct access to ONNX Runtime's C API. We looked at Rust too, and ruled it out over perceived licensing concerns.</p>
           <h3>One shared protocol</h3>
-          <p>Godot generates its gRPC code from the repository's <code>Proto/</code> directory, and our contract forbids a Godot-only copy, so the two engines can't drift apart.</p>
+          <p>Godot generates its gRPC code from the shared <code>Proto/</code> directory. We didn't want to remake gRPC code as that would've been extra work for minimal gain. Doing it this way keeps our code modular, and reduced our workload.</p>
           <h3>One type for every space</h3>
-          <p>AMD suggested we look at templated spaces. We kept a single variant type, which keeps validation, conversion and the Godot resources in one place, and walked AMD through the trade-off at the next meeting.</p>
+          <p>AMD suggested we look at templated spaces. We kept a single variant type so validation, conversion and Godot resources stay in one place. We walked AMD through the trade-off at the next meeting.</p>
           <h3>No nested environments</h3>
-          <p>An environment inside another one has no clear meaning for training, so it's rejected with an Inspector warning and a clear error. We wrote it up as a decision record.</p>
+          <p>Having environments nested in each other gave unnecessary ambiguity when it came to resets (What happens if the parent environment resets, does the child reset too? What if the parent tries to change the child's environment, what happens?). In order to get around this we made this illegal with an Inspector warning and a clear error.</p>
         </div>
       </section>
 
