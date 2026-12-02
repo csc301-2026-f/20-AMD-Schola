@@ -18,9 +18,10 @@ CodeDefinedSpaces (Node)              main.gd: runs the local session
 └── Status (Label)
 ```
 
-The agent defines both spaces in code, so both Inspector space fields stay empty.
-Its `_define_spaces()` builds the structure below and returns
-`ScholaSpaceDefinition.create(observation, action)` with typed space properties:
+Both Inspector space fields stay empty because the agent defines its spaces in
+code. `_define_spaces()` builds the observation and action spaces shown below.
+It returns them through `ScholaSpaceDefinition.create(observation, action)`,
+which has typed properties for both spaces:
 
 ```text
 observation: Dict
@@ -40,10 +41,10 @@ action: Dict
         └── gripper: MultiBinary(1)
 ```
 
-Helpers and loops use the agent's exported camera, limb, and joint settings to
-build repeated resources. One RGB Box holds 921,600 bounded channel values, so
-individual pixels do not need separate resources. Scalar bounds apply across
-the whole declared shape. Dict keys keep the existing canonical sorted order.
+Helpers and loops build the repeated resources from the agent's exported camera,
+limb, and joint settings. One RGB Box describes all 921,600 bounded channel values;
+you do not need a resource for each pixel. A single lower or upper bound applies
+across the whole declared shape. Dict keys use the existing standard sorted order.
 
 ## Declaration versus sensor data
 
