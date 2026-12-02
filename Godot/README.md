@@ -86,10 +86,11 @@ running the suite.
 
 CI runs the same suite headlessly against the supported Godot version.
 
-For manual environment debugging without Python or a transport connection,
-run the [US9 example](examples/manual_environment/README.md). It uses the
-runtime extension's existing `ScholaTrainingHost` API and supports explicit
-reset, seeded starts, individual actions, and inspection of episode results.
+Use the [manual environment example](examples/manual_environment/README.md)
+to check actions, rewards, and episode endings before starting Python. You can
+step through the scene one action at a time, reset it with a seed, and inspect
+the results. These controls call the runtime's `ScholaTrainingHost` directly,
+so they exercise the same episode lifecycle used during training.
 
 Godot has an [upstream race](https://github.com/godotengine/godot/issues/98062) that can abort a completed headless import while editor add-ons are shutting down. If the import reaches completion and exits with status 134, rerun the import command. CI retries this step at most 3 times and still fails persistent import errors.
 
@@ -460,11 +461,34 @@ Train agents with different spaces using RLlib (`schola rllib train`), which giv
 
 ## Running a trained policy
 
-A policy exported to ONNX runs inside Godot without Python. Add a `ScholaOnnxPolicy` resource whose `model_path` points to the `.onnx` file, and a `ScholaInferenceStepper` node whose `policy` is that resource and whose `agents` lists the `ScholaAgent` nodes to drive. The stepper loads the model, checks it against the agents' spaces, and runs observe, infer, and act every physics frame. For a custom loop, call `ScholaOnnxPolicy.initialize(agent)` and then `infer(observation, state)` with an observation in the agent's final, adapted space.
+A policy exported to ONNX runs inside Godot without Python. Add a
+`ScholaOnnxPolicy` resource whose `model_path` points to the `.onnx` file, and
+a `ScholaInferenceStepper` node whose `policy` is that resource and whose
+`agents` lists the `ScholaAgent` nodes to drive. The stepper loads the model,
+checks it against the agents' spaces, and runs observe, infer, and act every
+physics frame. For a custom loop, call `ScholaOnnxPolicy.initialize(agent)`
+and then `infer(observation, state)` with an observation in the agent's final,
+adapted space.
 
-Add a `ScholaStacker` Resource to the agent's `observation_adapters` array to give the policy recent observations. Keep the agent's `observation_space` and `_observe()` output in the original format. The agent applies Resources in array order and reports the final space to the trainer or policy. Set the output kind to Box for axis-based stacking or Dict for slot-suffixed keys. Slot zero is newest. An unset `default_point` uses the input space's default. Agents can share a stacker Resource and each agent keeps its own history. Training resets history automatically at episode start. With local inference, call the stepper's `reset_state(agent)` or `reset_states()` when starting an episode.
+To give a policy recent observations, add a `ScholaStacker` Resource to the
+agent's `observation_adapters` array. Keep `observation_space` and `_observe()`
+in their original, unstacked format. The agent applies adapters in array order
+and reports the resulting space to the trainer or policy.
 
-Exported games need two export preset filters: add `*.onnx` to the non-resource files to export, and exclude `addons/schola_training/*`. The ONNX Runtime library is exported automatically with the runtime add-on. Release exports also need the extension built with `target=template_release`. See [inference guide](docs/inference.md) for the full guide, recurrent models, the model contract, and error handling.
+Choose Box output for axis-based stacking, or Dict output for slot-suffixed
+keys. Slot zero holds the newest observation. If `default_point` is unset,
+unfilled history uses the input space's default. Several agents can share the
+same Resource configuration, but each keeps its own history.
+
+Training clears that history at episode start. For local inference, call the
+stepper's `reset_state(agent)` or `reset_states()` when starting an episode.
+
+Exported games need two export preset filters: add `*.onnx` to the non-resource
+files to export, and exclude `addons/schola_training/*`. The ONNX Runtime
+library is exported automatically with the runtime add-on. Release exports also
+need the extension built with `target=template_release`. See
+[inference guide](docs/inference.md) for the full guide, recurrent models, the
+model contract, and error handling.
 
 ## Dynamic training populations
 

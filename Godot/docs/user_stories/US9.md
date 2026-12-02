@@ -11,7 +11,7 @@ As a Godot developer, I want to reset and step a Schola environment without star
 
 ## Rationale
 
-Unreal Schola provides a manual connector for testing and debugging without an external trainer. Godot should expose the same capability through a small Godot-native API that exercises the production environment and lifecycle implementation.
+Before starting a trainer, a developer needs to check that actions move the agent, rewards make sense, and episodes end and reset correctly. Unreal Schola supports this through a manual connector. In Godot, the same checks use the production environment and lifecycle APIs directly.
 
 ## Acceptance criteria
 
@@ -25,14 +25,11 @@ Unreal Schola provides a manual connector for testing and debugging without an e
 
 ## Progress
 
-The manual debugging example merged in [PR #57](https://github.com/csc301-2026-f/20-AMD-Schola/pull/57).
+The [manual environment example](../../examples/manual_environment/README.md), merged in [PR #57](https://github.com/csc301-2026-f/20-AMD-Schola/pull/57), lets a developer initialize, inspect, reset, and step an environment from GDScript through `ScholaTrainingHost`. It uses the same lifecycle as training. Reset controls accept an optional seed and reset options, while the scene displays observations, rewards, termination, truncation, info, and structured errors. `ScholaMonitor` shows episode steps, returns, reward history, and completion beside the manual controls and raw results.
 
+Nine focused integration tests cover complete episodes and resets, terminal-state preservation, truncation, seeded resets, invalid actions that leave the environment unchanged, and fatal observation failures during step and reset. They also check seed-once reset sequences, termination precedence, and arrow-key movement while GUI controls have focus, including seed-field editing.
 
-The nine focused tests and 14 host tests passed together headlessly on Windows after rebuilding the native runtime extension. The original five example tests also passed in rendered mode.
-
-The [manual environment example](../../examples/manual_environment/README.md) uses the production `ScholaTrainingHost` API to initialize, define, reset, and step an environment directly from GDScript. It shows observations, rewards, termination, truncation, info, and structured errors, with explicit reset and optional seeds and reset options. No new connector or lifecycle is introduced. The existing `ScholaMonitor` displays real episode steps, returns, reward history, and completion, alongside manual controls and raw structured results.
-
-Nine focused integration tests load the example scene and cover a complete episode and reset, terminal-state preservation, truncation, seeded resets, invalid actions without state advancement, fatal observation failures during step and reset, seed-once reset sequences, termination precedence, and arrow-key movement while GUI controls have focus (preserving seed-field editing). The original five tests also passed in a separate project containing only the runtime add-on, without the training extension or Python. The runtime extension retains its existing ONNX Runtime dependency.
+At the time of the example's verification, those nine tests and 14 host tests passed together headlessly on Windows after a runtime rebuild. The original five example tests also passed with rendering enabled and in a separate project containing only the runtime add-on. Manual stepping needs neither Python nor the training extension; the runtime still depends on ONNX Runtime. See the verification record below for the later whole-project results.
 
 ## Scope limits
 
