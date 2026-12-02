@@ -163,7 +163,7 @@ ScholaTrainingHost  ───►  every ScholaEnvironment in the scene</pre>
       <section aria-labelledby="testing">
         <h2 id="testing">Testing</h2>
         <div class="text">
-          <p>The tests check what a developer relies on: valid spaces, predictable episode resets, useful failures, and the same model actions in Python and Godot. Core tests run without the engine; integration tests load scenes and exercise the Godot bindings. These counts come from the <a href="https://github.com/csc301-2026-f/20-AMD-Schola/blob/main/Godot/docs/verification.md">November 26 Windows verification</a>.</p>
+          <p>The tests check what a developer relies on: valid spaces, predictable episode resets, useful failures, and the same model actions in Python and Godot. Core tests run without the engine; integration tests load scenes and exercise the Godot bindings. Counts are as of November 26, 2026, from the <a href="https://github.com/csc301-2026-f/20-AMD-Schola/blob/main/Godot/docs/verification.md">Windows verification</a>, except the core count, updated to 136 from the suite runs reported in the December 1 review.</p>
         </div>
         <div class="table-wrap">
           <table>
@@ -171,7 +171,7 @@ ScholaTrainingHost  ───►  every ScholaEnvironment in the scene</pre>
               <tr><th scope="col">Suite</th><th scope="col">Tests</th><th scope="col">What it covers</th></tr>
             </thead>
             <tbody>
-              <tr><th scope="row">Core (Catch2)</th><td>135</td><td>Spaces, the lifecycle, the connector loop and stackers, without the engine.</td></tr>
+              <tr><th scope="row">Core (Catch2)</th><td>136</td><td>Spaces, the lifecycle, the connector loop and stackers, without the engine.</td></tr>
               <tr><th scope="row">Inference (Catch2)</th><td>43</td><td>Real ONNX models, including five exported by Schola's own Python exporter. Godot has to reproduce the exact actions recorded in Python.</td></tr>
               <tr><th scope="row">Transport (Catch2)</th><td>23</td><td>A full gRPC session, oversized messages, timeouts, Python hanging up, and a port that's already taken.</td></tr>
               <tr><th scope="row">Integration (GdUnit4)</th><td>380</td><td>Real scenes and bindings: 371 cases ran headlessly and 9 rendering-dependent cases were skipped. Camera rendering was checked separately on Windows.</td></tr>
