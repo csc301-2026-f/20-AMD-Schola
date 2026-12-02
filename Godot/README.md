@@ -450,13 +450,12 @@ The connector does nothing in the editor. Keep it in a training-only scene: expo
 
 Every `ScholaAgent` under a `ScholaEnvironment` is trained in the same episode, as in Unreal Schola. The [two-agent example](examples/multi_agent/README.md) shows the pattern.
 
-- **Identity.** Python identifies agents by their resolved agent ID (`agent_id`, or the node name), and lists them sorted by ID, not in scene order. IDs and spaces are fixed when the session starts and stay the same for every episode, and for every session if Python reconnects. Two agents with the same ID in one environment stop the session from starting.
+- **Identity.** Python identifies agents by `agent_id` (or the node name). IDs must be unique within an environment and stay fixed for the session.
 - **Spaces.** Each agent declares its own observation and action spaces, which may differ. Agents with the same `agent_type` share a policy in RLlib.
-- **Steps.** Python sends one action per unfinished agent. All of them act, in scene-tree order, before any agent is observed, so every observation sees the same world. `_get_step_result(agent)` then runs once per agent, so each agent can get its own reward, or the environment can give every agent a shared team reward.
-- **Episode endings.** Each agent ends its own part of the episode by returning `terminated` or `truncated`. A finished agent no longer acts, and Python receives its final result unchanged on each later step. The episode ends when every agent has finished.
-- **Protocol errors.** A step that leaves out an unfinished agent's action, or acts for a finished or unknown agent, is rejected before any agent moves, and it ends the training session.
+- **Steps.** Every unfinished agent acts, then `_get_step_result(agent)` runs once per agent, so each can get its own reward or share a team reward.
+- **Episode endings.** Each agent finishes on its own by returning `terminated` or `truncated`. The episode ends when all agents have finished.
 
-Train agents with different spaces using RLlib (`schola rllib train`), which gives each agent its own policy and handles agents finishing on different steps. Schola's SB3 wrapper requires every agent to share one observation and action space, and every agent in an environment to finish on the same step.
+Use RLlib (`schola rllib train`) for agents with different spaces or that finish on different steps. The SB3 wrapper needs identical spaces and agents that finish together. See the [multi-agent guide](docs/multi_agent.md) for ordering, ID and error rules.
 
 ## Running a trained policy
 
