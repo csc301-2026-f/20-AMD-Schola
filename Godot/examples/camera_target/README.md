@@ -6,7 +6,7 @@ No trained policy is committed, so train one before running the inference scene.
 
 ## Requirements
 
-- Both native extensions, built as in the [Godot README](../../README.md#build-and-run).
+- Both native extensions, built as in the [Godot README](../../README.md#build-and-run). On macOS, first build gRPC with `python Godot/tools/setup_grpc.py --from-source` (needs CMake and an internet connection).
 - The Python environment from RaceTrack's [Set up Python](../race_track/README.md#set-up-python).
 - A visible Godot window. In headless mode the camera reports a configuration error, and a minimized window draws no frames, so the image stays black.
 
@@ -24,7 +24,7 @@ Godot/.venv/bin/python Godot/examples/camera_target/train.py --godot godot --smo
 
 ## Watch the policy
 
-Open `res://examples/camera_target/scenes/camera_target_inference.tscn` and press **F6**. The ball moves every 3 seconds and the agent turns to face it. Without `policies/camera_target.onnx`, the stepper reports that the model cannot be read.
+Open `res://examples/camera_target/scenes/camera_target_inference.tscn` and press **F6**. The ball moves every 3 seconds, and the stepper turns the agent with your policy's actions. No camera policy has been evaluated yet, so how well it tracks the ball depends on your training run. Without `policies/camera_target.onnx`, the stepper reports that the model cannot be read.
 
 ## Agent
 

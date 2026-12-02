@@ -1,12 +1,12 @@
 # RaceTrack example
 
-A Godot port of AMD's [RaceTrack example](https://github.com/GPUOpen-LibrariesAndSDKs/ScholaExamples/tree/main/Content/Examples/RaceTrack): a car learns to drive around a track. It is the [US13](../../docs/user_stories/US13.md) production example: it trains through Schola's Python tools over gRPC and runs the exported ONNX policy in Godot with Python closed.
+Our production example ([US13](../../docs/user_stories/US13.md)): a car learns to drive a track with hills and jumps, and to steer around obstacles that it sees with a ray sensor. It trains through Schola's Python tools over gRPC and runs the exported ONNX policy in Godot with Python closed.
 
-Unlike AMD's version, the course size, handling and start position are tuned for an arcade driving demo, and the track adds hills, jumps and obstacles, which the car sees with a ray sensor.
+We started from AMD's Unreal [RaceTrack example](https://github.com/GPUOpen-LibrariesAndSDKs/ScholaExamples/tree/main/Content/Examples/RaceTrack), then tuned the course size, handling and start position for an arcade driving demo and added the hills, jumps and obstacles.
 
 ## Quick start: watch the trained policy
 
-1. Build both native extensions using the setup in the [Godot README](../../README.md#build-and-run).
+1. Build the runtime extension using the setup in the [Godot README](../../README.md#build-and-run). Watching needs only `scons -C Godot schola …`; the training extension is needed only for training.
 2. Open `Godot/project.godot` in Godot 4.7.2.
 3. Open `res://examples/race_track/scenes/race_track_inference.tscn` and press F6.
 
@@ -21,7 +21,7 @@ The car drives with the committed policy, `policies/race_track.onnx` (stored wit
 | H | Show or hide the rays |
 | + / - | Add an AI car at least 50 m ahead, at the first spot clear of obstacles and cars / remove the last one added (your car stays) |
 | M | Drive yourself with W, A, S, D (S brakes, then reverses); press M again to hand back to the AI |
-| Left, middle or right click | Drop an obstacle in that lane 50 m ahead of the car |
+| Left-click the left, middle or right third of the screen | Drop an obstacle in that lane 50 m ahead of the car |
 | Right-click / Delete | Remove any obstacle, including map ones / remove the last dropped obstacle |
 
 ![Manual driving after pressing M; the label at the top right shows the mode](media/manual_mode.png)
@@ -61,6 +61,8 @@ godot --headless --path Godot --fixed-fps 60 -s res://examples/race_track/demo_c
 Pass any ONNX paths after `--` to score other policies; passing policies rank first, then by safety, demo-map distance and drifting time. `--held-out` uses trial points and layout seeds never used to pick checkpoints, and requires every trial and layout to pass. In CI, `tests/integration/race_track_inference_test.gd` checks that the inference scene uses the committed policy and drives the car with a Schola-exported stand-in policy.
 
 ## Train your own policy
+
+Training needs both native extensions. On macOS, first build gRPC from source with `python Godot/tools/setup_grpc.py --from-source` (needs CMake and an internet connection), then build with `scons -C Godot platform=macos arch=arm64 target=template_debug`.
 
 ### Set up Python
 
@@ -122,7 +124,7 @@ Open `race_track_train.tscn` and press F6. Its `EditorTrainer` node starts `trai
 
 ### Train three cars together
 
-Multi-agent training uses Schola's RLlib trainer and needs Windows or Linux:
+Multi-agent training uses Schola's RLlib trainer. On macOS, build gRPC from source first, as above. Install RLlib in the same Python environment:
 
 ```sh
 uv pip install --python Godot/.venv/bin/python -e 'Resources/python[sb3,rllib]'
@@ -204,8 +206,8 @@ The agent script only handles placement and reset. It has no `_observe` or `_act
 ### Episode and reward
 
 - **Reset:** the car returns to its start and stops. In training it starts at a random point at least 30 m before the next obstacle, so every part of the track gets practice. Test drives (`--race-track-test-drive`) and the inference scene start at the start line.
-- **Terminated** (reward -10): the car is `maximum_track_distance` or more from the track centre, tilted more than `maximum_tilt_degrees`, or touching an obstacle while `terminate_on_obstacle` is on. With contact monitoring on, touching a wall also counts as off the track, so a car turned sideways against a wall cannot sit there. The training scene uses 4.5 m (touching a wall ends the episode) and 60° (hills and jumps don't), turns `terminate_on_obstacle` on and enables contact monitoring, so touching an obstacle ends the episode at once.
-- **Truncated:** after 3000 steps (50 simulated seconds). Two seconds without forward progress also ends the episode with -10, so a car stuck at an obstacle resets.
+- **Terminated** (reward -10): the car is `maximum_track_distance` or more from the track centre, tilted more than `maximum_tilt_degrees`, touching an obstacle while `terminate_on_obstacle` is on, or stalled: in training, two seconds without forward progress, so a car stuck at an obstacle resets. With contact monitoring on, touching a wall also counts as off the track, so a car turned sideways against a wall cannot sit there. The training scene uses 4.5 m (touching a wall ends the episode) and 60° (hills and jumps don't), turns `terminate_on_obstacle` on and enables contact monitoring, so touching an obstacle ends the episode at once.
+- **Truncated:** in training, after 3000 steps (50 simulated seconds).
 - **Reward on other steps:** `0.01 * exp(-(distance from centre / 5 m)^2)` plus the metres moved along the track, multiplied by `1 + drift_bonus * drift amount`. With `drift_bonus` 0.5 and a drift amount from 0 to 1, drifting pays up to 50% more per metre, but only while moving forward. Each step's info reports `progress` and `drift`, which `train.py` prints for test drives. Progress wraps at the start/finish line, so finishing a lap is not penalized.
 
 AMD's Blueprint updates its stored track distance before computing progress, so its progress reward is always 0; this example rewards progress instead.

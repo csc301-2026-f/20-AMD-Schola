@@ -67,7 +67,7 @@ $ScholaInferenceStepper.remove_agent($Enemy)    # Returns 1, or 0 if the agent w
 
 ## Episodes and resets
 
-Recurrent models and observation stacking keep a history for each agent, starting at zero. When an agent's episode restarts, call `reset_state(agent)` or `reset_states()` on the stepper, or `reset()` on a `ScholaPolicyState`.
+Recurrent models and observation stacking keep a history for each agent. Recurrent state starts at zero, and a stacker's history starts filled with its `default_point`. When an agent's episode restarts, call `reset_state(agent)` or `reset_states()` on the stepper. In a custom loop, call `reset()` on the agent's `ScholaPolicyState`.
 
 ## Custom loop
 
@@ -155,15 +155,16 @@ Box actions are clamped to the action space, because trained models can output v
 
 ### Building ONNX Runtime
 
-ONNX Runtime is not committed to the repository. Download the pinned package once, then build:
+The pinned ONNX Runtime packages are committed with Git LFS under `Godot/vendor/onnxruntime/`, repacked from Microsoft's signed NuGet release. Fetch them, install the one for your platform, then build the runtime extension:
 
 ```bash
+git lfs pull --include="Godot/vendor/onnxruntime/*.tar.gz" --exclude=""
 python Godot/tools/setup_onnxruntime.py
-scons -C Godot platform=<PLATFORM> target=template_debug
-scons -C Godot platform=<PLATFORM> target=template_release   # Only for release exports.
+scons -C Godot schola platform=<PLATFORM> target=template_debug
+scons -C Godot schola platform=<PLATFORM> target=template_release   # Only for release exports.
 ```
 
-The script reads `Godot/dependencies.lock.json`, downloads Microsoft's prebuilt package for your platform (Windows x86_64, Linux x86_64, or macOS arm64), verifies its SHA-256 checksum, and unpacks it into the git-ignored `Godot/thirdparty/onnxruntime/`. Only the `schola` runtime extension links ONNX Runtime, and the build copies its library into `addons/schola/bin/<PLATFORM>/`. The training extension never links it.
+The script checks the package against `Godot/dependencies.lock.json`, verifies its SHA-256 checksum, and unpacks it into the git-ignored `Godot/thirdparty/onnxruntime/`; nothing is downloaded. Packages exist for Windows x86_64, Linux x86_64 and macOS arm64 (add `arch=arm64` on macOS). Only the `schola` runtime extension links ONNX Runtime, and the build copies its library into `addons/schola/bin/<PLATFORM>/`. The training extension never links it.
 
 ### C++ API and policy state
 
