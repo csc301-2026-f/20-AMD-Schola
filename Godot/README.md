@@ -455,7 +455,7 @@ Every `ScholaAgent` under a `ScholaEnvironment` is trained in the same episode, 
 - **Steps.** Every unfinished agent acts, then `_get_step_result(agent)` runs once per agent, so each can get its own reward or share a team reward.
 - **Episode endings.** Each agent finishes on its own by returning `terminated` or `truncated`. The episode ends when all agents have finished.
 
-Use RLlib (`schola rllib train`) for agents with different spaces or that finish on different steps. The SB3 wrapper needs identical spaces and agents that finish together. See the [multi-agent guide](docs/multi_agent.md) for ordering, ID and error rules.
+Use RLlib (`schola rllib train`) for agents with different spaces or that finish on different steps. The SB3 wrapper needs identical spaces and agents that finish together.
 
 ## Running a trained policy
 
@@ -481,7 +481,7 @@ func _get_possible_agents() -> Array[ScholaAgent]:
 - **Respawn:** a finished ID is retired until reset, so use a new declared ID such as `player_spawn_2`.
 - **Pause:** set `agent.training_paused = true` to skip an agent in training without ending its trajectory, and `false` to resume it. Godot processing continues normally. If every agent is paused, keep stepping with empty actions.
 
-Dynamic populations and pausing need a client that supports dynamic multi-agent rosters, such as RLlib. SB3 requires fixed populations. See the [dynamic populations guide](docs/dynamic_populations.md) for removal, ID, reset and pause semantics, and how to run the RLlib regression test.
+Dynamic populations and pausing need a client that supports dynamic multi-agent rosters, such as RLlib. SB3 requires fixed populations.
 
 ## Directory structure
 
