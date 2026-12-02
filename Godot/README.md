@@ -450,13 +450,29 @@ The connector does nothing in the editor. Keep it in a training-only scene: expo
 
 Every `ScholaAgent` under a `ScholaEnvironment` is trained in the same episode, as in Unreal Schola. The [two-agent example](examples/multi_agent/README.md) shows the pattern.
 
-- **Identity.** Python identifies agents by their resolved agent ID (`agent_id`, or the node name), and lists them sorted by ID, not in scene order. IDs and spaces are fixed when the session starts and stay the same for every episode, and for every session if Python reconnects. Two agents with the same ID in one environment stop the session from starting.
+- **Identity.** Python identifies agents by their resolved agent ID (`agent_id`,
+  or the node name), and lists them sorted by ID, not in scene order. IDs and
+  spaces are fixed when the session starts and stay the same for every episode,
+  and for every session if Python reconnects. Two agents with the same ID in one
+  environment stop the session from starting.
 - **Spaces.** Each agent declares its own observation and action spaces, which may differ. Agents with the same `agent_type` share a policy in RLlib.
-- **Steps.** Python sends one action per unfinished agent. All of them act, in scene-tree order, before any agent is observed, so every observation sees the same world. `_get_step_result(agent)` then runs once per agent, so each agent can get its own reward, or the environment can give every agent a shared team reward.
-- **Episode endings.** Each agent ends its own part of the episode by returning `terminated` or `truncated`. A finished agent no longer acts, and Python receives its final result unchanged on each later step. The episode ends when every agent has finished.
-- **Protocol errors.** A step that leaves out an unfinished agent's action, or acts for a finished or unknown agent, is rejected before any agent moves, and it ends the training session.
+- **Steps.** Python sends one action per unfinished agent. All of them act, in
+  scene-tree order, before any agent is observed, so every observation sees the
+  same world. `_get_step_result(agent)` then runs once per agent, so each agent
+  can get its own reward, or the environment can give every agent a shared team
+  reward.
+- **Episode endings.** Each agent ends its own part of the episode by returning
+  `terminated` or `truncated`. A finished agent no longer acts, and Python
+  receives its final result unchanged on each later step. The episode ends when
+  every agent has finished.
+- **Protocol errors.** A step that leaves out an unfinished agent's action, or
+  acts for a finished or unknown agent, is rejected before any agent moves, and
+  it ends the training session.
 
-Train agents with different spaces using RLlib (`schola rllib train`), which gives each agent its own policy and handles agents finishing on different steps. Schola's SB3 wrapper requires every agent to share one observation and action space, and every agent in an environment to finish on the same step.
+Train agents with different spaces using RLlib (`schola rllib train`), which
+gives each agent its own policy and handles agents finishing on different steps.
+Schola's SB3 wrapper requires every agent to share one observation and action
+space, and every agent in an environment to finish on the same step.
 
 ## Running a trained policy
 
@@ -469,11 +485,11 @@ Exported games need two export preset filters: add `*.onnx` to the non-resource 
 ## Dynamic training populations
 
 Training definitions declare all **possible agent IDs** and their spaces once.
-The active population may then change during an episode or between resets.
-By default, the initial `ScholaAgent` descendants supply those definitions.
-For future spawns, override `ScholaEnvironment._get_possible_agents()` to return
-an `Array[ScholaAgent]` of definition templates for all possible IDs. Templates
-may be outside the environment; the game owns their lifetime. Only actual
+The active population may then change during an episode or between resets. By
+default, the initial `ScholaAgent` descendants supply those definitions. For
+future spawns, override `ScholaEnvironment._get_possible_agents()` to return an
+`Array[ScholaAgent]` of definition templates for all possible IDs. Templates may
+be outside the environment; the game owns their lifetime. Only actual
 `ScholaAgent` descendants participate in the episode.
 
 For example, keep definition-template nodes in a sibling container and assign
@@ -489,27 +505,28 @@ func _get_possible_agents() -> Array[ScholaAgent]:
 The array must include every possible ID, including agents present initially.
 Each spawned copy gets a unique unused ID from this declared roster.
 
-Spawn a descendant with a declared ID, matching spaces, and matching `agent_type`.
-Set `agent_id` explicitly so a node name collision cannot silently change its
-identity. Schola returns a new agent's first observation with zero reward, and
-Python supplies its first action on the following step.
+Spawn a descendant with a declared ID, matching spaces, and matching
+`agent_type`. Set `agent_id` explicitly so a node name collision cannot silently
+change its identity. Schola returns a new agent's first observation with zero
+reward, and Python supplies its first action on the following step.
 
 In environments that override `_get_possible_agents()`, removing a live agent
-finishes its trajectory. If `_get_step_result()` already ran, the departure keeps
-the collected observation, reward, and info. Return `truncated: true` from that
-hook for an external cutoff such as despawning at a level boundary. If the node
-leaves before the hook runs, Schola sends the last observation with zero reward
-and marks it terminated. Use `queue_free()` for removal from a gameplay callback.
-An agent whose action was skipped due to detachment still finishes if reattached
-later in the same step. Fixed-population environments report a freed or removed
-agent as a training error.
+finishes its trajectory. If `_get_step_result()` already ran, the departure
+keeps the collected observation, reward, and info. Return `truncated: true` from
+that hook for an external cutoff such as despawning at a level boundary. If the
+node leaves before the hook runs, Schola sends the last observation with zero
+reward and marks it terminated. Use `queue_free()` for removal from a gameplay
+callback. An agent whose action was skipped due to detachment still finishes if
+reattached later in the same step. Fixed-population environments report a freed
+or removed agent as a training error.
 
 Keep a published agent's resolved ID stable until reset. Renaming it between
-requests or during dispatch closes the session before the stale action runs. An ID that terminates or truncates
-is retired until reset. A node spawned with a retired ID is ignored for the rest
-of that episode. Replacing a still-active node with another using the same ID
-closes the session. To train a respawn in the same episode, use a new declared ID
-such as `player_spawn_2` after `player_spawn_1` dies.
+requests or during dispatch closes the session before the stale action runs. An
+ID that terminates or truncates is retired until reset. A node spawned with a
+retired ID is ignored for the rest of that episode. Replacing a still-active
+node with another using the same ID closes the session. To train a respawn in
+the same episode, use a new declared ID such as `player_spawn_2` after
+`player_spawn_1` dies.
 
 At reset, IDs may be reused with entirely new nodes. The initial roster reflects
 the live population after reset and observation callbacks. Unused possible IDs
@@ -520,7 +537,8 @@ births.
 This preserves the existing Python/protobuf possible-agent contract. It supports
 a varying population within a declared capacity, rather than adding new space
 definitions during training. Use a client supporting dynamic multi-agent rosters
-(such as RLlib); SB3's fixed-size vector interface still requires fixed populations.
+(such as RLlib); SB3's fixed-size vector interface still requires fixed
+populations.
 
 ### Pause and resume training agents
 
@@ -535,22 +553,23 @@ waiting_unit.training_paused = true
 waiting_unit.training_paused = false
 ```
 
-Actions always match the last published roster. If a pause is requested after
-an observation was published, Schola still runs the action requested for that
+Actions always match the last published roster. If a pause is requested after an
+observation was published, Schola still runs the action requested for that
 observation and collects its result. The pause takes effect at the step
-boundary: the response omits the agent, and the client stops sending actions
-for it. On resumption, a fresh observation and the held reward and info
-complete that action. The next action is requested for the fresh observation.
-Agents paused before their first published observation have no pending action
-and join with zero reward when ready.
+boundary: the response omits the agent, and the client stops sending actions for
+it. On resumption, a fresh observation and the held reward and info complete
+that action. The next action is requested for the fresh observation. Agents
+paused before their first published observation have no pending action and join
+with zero reward when ready.
 
 Observed paused agents keep the episode open, including when all agents are
 paused. Continue stepping with empty action maps while Godot gameplay schedules
 resumption. Initially paused agents are omitted from reset and participate only
 after their first observation; unused IDs do not hold an episode open. Reset
-preserves the property unless your `_reset_episode` changes it. Removing a paused
-node still produces a terminal transition with any held reward. An ID that has
-finished stays retired until reset. Pause state does not permit same-episode node replacement.
+preserves the property unless your `_reset_episode` changes it. Removing a
+paused node still produces a terminal transition with any held reward. An ID
+that has finished stays retired until reset. Pause state does not permit
+same-episode node replacement.
 
 Use the updated Schola RLlib adapters for this scheduling behavior; they track
 agents ready for actions separately from all episode participants. SB3 still
@@ -561,7 +580,8 @@ project as above, install the Python test dependencies and the `rllib` extra,
 then run from the repository root:
 
 ```sh
-SCHOLA_TEST_GODOT=/path/to/godot python -m pytest Test/rllib/test_godot_dynamic_population.py -n 0
+SCHOLA_TEST_GODOT=/path/to/godot python -m pytest \
+  Test/rllib/test_godot_dynamic_population.py -n 0
 ```
 
 ## Directory structure
