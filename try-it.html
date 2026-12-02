@@ -53,13 +53,27 @@
           <p>Our demo is RaceTrack, a car that learns to drive. To see it without installing anything, watch the <a href="https://youtu.be/s9P6hWiZxb4">RaceTrack video</a>.</p>
 
           <h3>Run RaceTrack yourself</h3>
-          <p>RaceTrack ships with the source code, not the release packages.</p>
+          <p>RaceTrack ships with the source code, not the release packages. Watching it needs only the runtime extension, so these steps work on Windows, Linux and macOS (Apple silicon). You'll need Git with Git LFS, Python 3.12, Godot 4.7.2 and a C++17 compiler.</p>
           <ol>
-            <li>Build the plugin as in <a href="#own">Use Schola in your own project</a> below, then run <code>git lfs pull</code> to download the trained policies.</li>
+            <li>Build the runtime:
+              <figure class="code">
+                <pre><code>git clone --recurse-submodules https://github.com/csc301-2026-f/20-AMD-Schola.git
+cd 20-AMD-Schola
+git lfs pull --include="Godot/vendor/onnxruntime/*.tar.gz,Godot/examples/race_track/policies/*.onnx" --exclude=""
+
+python -m venv .venv
+# activate .venv, then:
+python -m pip install --require-hashes -r Godot/requirements.txt
+python Godot/tools/setup_onnxruntime.py
+
+scons -C Godot schola platform=linux target=template_debug</code></pre>
+                <figcaption>On Windows use <code>platform=windows</code> from a Visual Studio developer shell. On a Mac use <code>platform=macos arch=arm64</code>.</figcaption>
+              </figure>
+            </li>
             <li>Open <code>Godot/project.godot</code> in Godot 4.7.2.</li>
             <li>Open <code>examples/race_track/scenes/race_track_inference.tscn</code> and press <kbd>F6</kbd>.</li>
           </ol>
-          <p>Press <kbd>1</kbd> to <kbd>4</kbd> to switch policies, <kbd>M</kbd> to drive yourself, and click the road to drop an obstacle. The <a href="https://github.com/csc301-2026-f/20-AMD-Schola/tree/main/Godot/examples/race_track">RaceTrack guide</a> lists every control and shows how to train your own policy.</p>
+          <p>Press <kbd>1</kbd> to <kbd>4</kbd> to switch policies and <kbd>M</kbd> to drive yourself. Left-click the left, middle or right of the screen to drop an obstacle in that lane. The <a href="https://github.com/csc301-2026-f/20-AMD-Schola/tree/main/Godot/examples/race_track">RaceTrack guide</a> lists every control and shows how to train your own policy.</p>
 
           <h3>Try the earlier demo without building</h3>
           <p>The D3 grid-world demo is a packaged app that needs neither Godot nor Python. Download it for <a href="https://github.com/csc301-2026-f/20-AMD-Schola/releases/download/D3/Schola-D3-Windows-x86_64.zip">Windows</a>, <a href="https://github.com/csc301-2026-f/20-AMD-Schola/releases/download/D3/Schola-D3-Linux-x86_64.tar.gz">Linux</a> or <a href="https://github.com/csc301-2026-f/20-AMD-Schola/releases/download/D3/Schola-D3-macOS-arm64.zip">macOS (Apple silicon)</a>, unzip it and open the app; it isn't signed, so your system may ask first. Move with the arrow keys, press <strong>Policy</strong> to let the bundled model drive and <strong>Stop</strong> to take over. The model only knows the default map, so after <strong>Edit map</strong> press <strong>Default</strong> before running it again. The <a href="https://github.com/csc301-2026-f/20-AMD-Schola/blob/D3/Godot/demo/d3/README.md">D3 demo guide</a> covers training.</p>

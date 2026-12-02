@@ -131,7 +131,7 @@ ScholaTrainingHost  ───►  every ScholaEnvironment in the scene</pre>
             <li>The action is checked against the action space and applied.</li>
           </ol>
           <p>The policy holds no per-agent data, so one loaded model can drive many agents. Recurrent models pair their <code>state_in</code> and <code>state_out</code> tensors, read their sequence length from the model's metadata, and only keep new state once inference succeeds. Inference runs on the CPU, on the main thread.</p>
-          <p>A game can also call the policy itself, for example once per turn. Observation adapters don't run then, so agents with a stacker should use the stepper. Exported games leave out the training add-on; only the runtime add-on and ONNX Runtime ship.</p>
+          <p>A game can also call the policy itself, for example once per turn. Observation adapters don't run then, so agents with a stacker should use the stepper. When exporting a game, exclude the training add-on: the game needs only the runtime add-on and its ONNX Runtime library.</p>
         </div>
       </section>
 
