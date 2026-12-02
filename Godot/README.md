@@ -6,11 +6,11 @@ Repository workflow and contribution requirements are defined in [`CONTRIBUTING.
 
 ## Current plugin and automation
 
-The [root README](../README.md) introduces current user workflows. Use [the distribution guide](docs/distribution.md) to install runtime/editor packages and [the AMD codebase map](docs/maintenance.md) to locate implementation, tests, and shared interfaces.
+Start with the [root README](../README.md) for the current user workflows. To install runtime/editor packages, follow [the distribution guide](docs/distribution.md). To find implementation code, tests, and shared interfaces, use [the AMD codebase map](docs/maintenance.md).
 
-[Godot CI](../.github/workflows/godot.yml) runs formatting, dependency checks, native unit/inference/transport suites, and headless Godot integration tests. [Plugin packaging](../.github/workflows/godot-packages.yml) builds debug/release runtime libraries for Windows x86_64, Linux x86_64, and macOS arm64. Windows and Linux packages also include debug/release training libraries and the matching Schola Python wheel. CI checks the extracted native addons in a clean project. Successful main runs distribute dev artifacts, and the [D4 publisher](../.github/workflows/d4-release.yml) publishes versioned release assets using the same packaging workflow. CI no longer trains or exports historical course demos.
+[Godot CI](../.github/workflows/godot.yml) checks formatting and dependencies, then runs native unit, inference, and transport suites and headless Godot integration tests. [Plugin packaging](../.github/workflows/godot-packages.yml) builds debug/release runtime libraries for Windows x86_64, Linux x86_64, and macOS arm64. Windows and Linux packages also include debug/release training libraries and the matching Schola Python wheel. CI checks the extracted native addons in a clean project. Successful main runs distribute dev artifacts, and the [D4 publisher](../.github/workflows/d4-release.yml) publishes versioned release assets using the same packaging workflow. CI no longer trains or exports historical course demos.
 
-Runner jobs have explicit timeouts. SCons caches reduce repeated native compilation; the optional 90-minute gRPC source rebuild is separate from normal checks. Continue following the course GitHub Actions Resource Policy, review workflow, and required checks. Check Actions results before describing a platform or revision as verified.
+Runner jobs have timeouts, and SCons caches save time on the CI. The optional 90-minute gRPC source rebuild runs separately from normal checks.
 
 ## Supported toolchain
 
@@ -24,7 +24,9 @@ Runner jobs have explicit timeouts. SCons caches reduce repeated native compilat
 | Primary CI | Ubuntu 22.04, x86-64, GCC |
 | Local development | Linux/GCC, Windows/MSVC, and macOS/Apple Clang |
 
-Dependency decisions are centralized in [`dependencies.lock.json`](dependencies.lock.json). `godot-cpp` and Catch2 are pinned Git submodules, and CI verifies that their checked-out commits match the lock. ONNX Runtime 1.30.0 (CPU, C API) is pinned for Windows x86_64, Linux x86_64, and macOS arm64. Prebuilt packages repacked from the signature-verified Microsoft NuGet distribution are committed with Git LFS under [`vendor/onnxruntime/`](vendor/onnxruntime/README.md). Fetch them with `git lfs pull --include="Godot/vendor/onnxruntime/*.tar.gz" --exclude=""`, then run `python Godot/tools/setup_onnxruntime.py` to checksum-verify and install the host package into the git-ignored `thirdparty/onnxruntime/`. Installation requires no upstream download. Run the script before building. Only the runtime extension links ONNX Runtime, and the build installs its library next to `schola` so exported games include it. ONNX Runtime has no universal macOS package, so macOS builds use `arch=arm64`.
+You can find the pinned dependencies in [`dependencies.lock.json`](dependencies.lock.json). `godot-cpp` and Catch2 are pinned Git submodules. We use ONNX Runtime 1.30.0 (CPU, C API) for the Windows x86_64, Linux x86_64, and macOS arm64 builds. Prebuilt packages repacked from the signature-verified Microsoft NuGet distribution are committed with Git LFS under [`vendor/onnxruntime/`](vendor/onnxruntime/README.md). You can fetch them with `git lfs pull --include="Godot/vendor/onnxruntime/*.tar.gz" --exclude=""`, and confirm the checksum and install the package with `python Godot/tools/setup_onnxruntime.py`. No outside downloads are needed besides these before building the plugin.
+
+Note that only the runtime extension has ONNX Runtime linked. ONNX Runtime has no universal macOS package, so macOS builds use `arch=arm64`.
 
 gRPC 1.80.0 and the Protocol Buffers 31.1 release it bundles are pinned to the same versions as Unreal Schola, pending AMD confirmation. Godot-specific Windows/Linux x86_64 prebuilt packages are committed under [`vendor/grpc/`](vendor/grpc/), including headers, static libraries, matching generators, licenses, and build provenance. Run `uv run --no-project --python 3.12 python Godot/tools/setup_grpc.py` locally to verify and unpack the host package into the git-ignored `thirdparty/grpc/`; normal installation never compiles or downloads gRPC. CI uses the same installer with its existing Python setup. Missing or incompatible packages fail clearly. See the [package and rebuild guide](vendor/grpc/README.md) for explicit source builds and other platforms. SCons generates GymService bindings from the shared `Proto/` directory into `generated/proto/`. Only the training extension links gRPC and protobuf; Unreal's binaries are not reused.
 
@@ -377,7 +379,9 @@ godot --headless --path Godot \
 
 ## Reusable sensors and actuators
 
-`ScholaSensor` and `ScholaActuator` are nodes you place under a `ScholaAgent`. Extend either in GDScript, assign its `space` and an optional `component_id` (blank uses the node name), and implement `_observe() -> Variant` or `_act(action: Variant) -> void`. An optional `_get_component_errors() -> PackedStringArray` reports setup problems in the Inspector and at runtime.
+Place `ScholaSensor` and `ScholaActuator` nodes under a `ScholaAgent` to make your own custom observation and action logic. Extend either node in GDScript, then assign its `space`. You can also set `component_id` yourself; a blank ID uses the node name.
+
+You must implement `_observe() -> Variant` for a sensor or `_act(action: Variant) -> void` for an actuator for them to work properly. To report setup problems in the Inspector and at runtime to the user, optionally implement `_get_component_errors() -> PackedStringArray`.
 
 - **Composition.** The agent collects its sensors and actuators in depth-first scene-tree order, stopping at nested agents, and combines them into Dict spaces with keys `00000000:<id>`, `00000001:<id>`, and so on. Read the keys from `agent.get_effective_observation_space().spaces` and `get_effective_action_space().spaces`. IDs must be unique per kind on an agent.
 - **Direct hooks win.** If the agent implements `_observe()` or `_act()` itself, that side uses its own assigned space instead of the components.
@@ -393,7 +397,7 @@ godot --headless --path Godot \
 | `ScholaCameraSensor` | Reads rendered `SubViewport` frames as float32 `[channels, height, width]` in `[0, 1]`, in Color, Depth or ColorDepth mode. |
 | `ScholaFakeCameraSensor` | Produces the same image layout without rendering, for headless tests. |
 
-Camera notes:
+For camera sensors, check the viewport setup before running your scene:
 
 - The source viewport must match the configured size (at least 2×2), must not use HDR 2D, and must read back as uncompressed RGB8 or RGBA8. Other formats fail with an error naming the format.
 - Use `SubViewport.UPDATE_ALWAYS`. Disabled is rejected; When Visible works only while something displays the viewport, and shows an Inspector warning.
