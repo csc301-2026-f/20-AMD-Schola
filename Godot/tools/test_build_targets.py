@@ -13,7 +13,10 @@ class BuildTargetTests(unittest.TestCase):
         self.temporary = tempfile.TemporaryDirectory()
         self.addCleanup(self.temporary.cleanup)
         self.root = Path(self.temporary.name)
-        shutil.copy(Path(__file__).resolve().parents[1] / "SConstruct", self.root)
+        godot = Path(__file__).resolve().parents[1]
+        shutil.copy(godot / "SConstruct", self.root)
+        # SConstruct reads the macOS deployment target from the lock on Mac hosts.
+        shutil.copy(godot / "dependencies.lock.json", self.root)
         # Replace only the external godot-cpp build; exercise the real Schola graph.
         self.write(
             "godot-cpp/SConstruct",

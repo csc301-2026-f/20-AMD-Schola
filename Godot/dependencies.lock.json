@@ -4,7 +4,9 @@
     "path": "Godot/godot-cpp",
     "tag": "10.0.0-stable",
     "commit": "507ed9d840c01a3c5b2a39af8bb4000bfac30bf5",
-    "godot_api": "4.7"
+    "godot_api": "4.7",
+    "macos_deployment_target": "14.0",
+    "note": "macos_deployment_target is the oldest macOS the extensions load on. SConstruct passes it to godot-cpp and setup_grpc.py passes it to CMake, so gRPC's archives match the extension. ONNX Runtime 1.30 already requires macOS 14.0."
   },
   "catch2": {
     "source": "git-submodule",
