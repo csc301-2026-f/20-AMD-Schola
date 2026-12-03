@@ -1,0 +1,11 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://examples/neural_swarm/environment.gd" id="1"]
+
+[node name="ArenaEnvironment" type="ScholaEnvironment"]
+script = ExtResource("1")
+scripted_red = true
+
+[node name="TrainingConnector" type="ScholaTrainingConnector" parent="."]
+start_timeout_sec = 120.0
+step_timeout_sec = 120.0

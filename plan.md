@@ -1,6 +1,25 @@
 # Neural Swarm — Godot Arena demo plan
 
-Status: proposed; implementation has not started.
+Status: implementation in progress. Mechanics, a scripted viewer, fixed-population
+Schola integration, and initial PPO/checkpoint-evaluation scripts are implemented.
+Self-play, learned splitting and ONNX playback remain pending.
+
+## Current progress
+
+- Nine focused Godot integration tests pass, including the Schola host lifecycle.
+- Eight temporary fault injections were detected by the tests.
+- A one-iteration CPU PPO smoke run completed and saved a checkpoint. Two held-out
+  checkpoint-evaluation matches completed; neither was won. This is integration
+  verification, not evidence of learning quality.
+- Mechanics-only local benchmark: approximately 1,096 arena steps/second without
+  splitting and 141 with splitting over twenty seeded matches per condition.
+  These figures exclude transport and learning and are not UTM measurements.
+- The first training baseline learns blue against scripted red, retains dead agents
+  as absorbing states, and disables splitting. Side randomization and opponent-pool
+  self-play are still required before the competitive experiments.
+- See `Godot/examples/neural_swarm/README.md` for executable commands and limitations.
+- Next hardware dependency: UTM operating system, RAM and access details to validate
+  CUDA and measure the intended training hardware before launching long runs.
 
 ## Objective
 

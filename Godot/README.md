@@ -94,6 +94,11 @@ step through the scene one action at a time, reset it with a seed, and inspect
 the results. These controls call the runtime's `ScholaTrainingHost` directly,
 so they exercise the same episode lifecycle used during training.
 
+The [Neural Swarm arena](examples/neural_swarm/README.md) provides a scripted
+2D combat viewer, splitting mechanics, and an initial fixed-population RLlib
+PPO training and checkpoint-evaluation workflow. Self-play and learned splitting
+remain planned work.
+
 Godot has an [upstream race](https://github.com/godotengine/godot/issues/98062) that can abort a completed headless import while editor add-ons are shutting down. If the import reaches completion and exits with status 134, rerun the import command. CI retries this step at most 3 times and still fails persistent import errors.
 
 ## Build and run
