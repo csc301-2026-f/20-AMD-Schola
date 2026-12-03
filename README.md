@@ -64,10 +64,10 @@ Permission: Athena sample
    Activate it with `source .venv/bin/activate` on Linux/macOS or `.venv\Scripts\Activate.ps1` in Windows PowerShell. Use `python3.12` instead of `python` above if that is how Python 3.12 is installed on your system. Run the remaining commands from the repository root with this environment active.
 
 3. Install SCons: `pip install --require-hashes -r Godot/requirements.txt`
-4. Install ONNX Runtime from the committed package: `python Godot/tools/setup_onnxruntime.py`. For training on Windows or Linux, also run `python Godot/tools/setup_grpc.py`.
-5. Build with SCons ([commands per platform](Godot/README.md#build-and-run)) and open the `Godot/` project. On macOS, build only the runtime: `scons -C Godot schola platform=macos arch=arm64 target=template_debug`.
+4. Install ONNX Runtime from the committed package: `python Godot/tools/setup_onnxruntime.py`. For training, also run `python Godot/tools/setup_grpc.py`.
+5. Build with SCons ([commands per platform](Godot/README.md#build-and-run)) and open the `Godot/` project. On macOS, add `arch=arm64`: `scons -C Godot platform=macos arch=arm64 target=template_debug`.
 
-**For training** (Windows or Linux): from the repo root, run `pip install -e "Resources/python[sb3]"` (or `rllib`), then see [Train with Python](Godot/README.md#train-with-python).
+**For training** (Windows, Linux, or macOS arm64): from the repo root, run `pip install -e "Resources/python[sb3]"` (or `rllib`), then see [Train with Python](Godot/README.md#train-with-python).
 
 ## Where to start
 

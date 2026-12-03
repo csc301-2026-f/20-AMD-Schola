@@ -13,7 +13,11 @@ from zipfile import ZIP_DEFLATED, ZipFile
 def package(repository: Path, platform: str, arch: str, output: Path) -> None:
     addons = repository / "Godot/addons"
     addon = addons / "schola"
-    include_training = (platform, arch) in {("linux", "x86_64"), ("windows", "x86_64")}
+    include_training = (platform, arch) in {
+        ("linux", "x86_64"),
+        ("windows", "x86_64"),
+        ("macos", "arm64"),
+    }
     suffix = {"windows": "dll", "linux": "so", "macos": "dylib"}[platform]
     prefix = "" if platform == "windows" else "lib"
     binaries = addon / "bin" / platform

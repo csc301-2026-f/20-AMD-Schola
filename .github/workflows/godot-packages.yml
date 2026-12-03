@@ -83,14 +83,10 @@ jobs:
         run: |
           python Godot/tools/setup_onnxruntime.py
           if ($LASTEXITCODE -ne 0) { throw "ONNX Runtime setup failed" }
-          $targets = @('schola')
-          if ('${{ matrix.platform }}' -ne 'macos') {
-            python Godot/tools/setup_grpc.py
-            if ($LASTEXITCODE -ne 0) { throw "gRPC setup failed" }
-            $targets += 'schola_training'
-          }
+          python Godot/tools/setup_grpc.py
+          if ($LASTEXITCODE -ne 0) { throw "gRPC setup failed" }
           foreach ($configuration in @('template_debug', 'template_release')) {
-            scons -C Godot @targets platform=${{ matrix.platform }} arch=${{ matrix.arch }} "target=$configuration" -j2
+            scons -C Godot schola schola_training platform=${{ matrix.platform }} arch=${{ matrix.arch }} "target=$configuration" -j2
             if ($LASTEXITCODE -ne 0) { throw "$configuration extension build failed" }
           }
 
@@ -125,9 +121,7 @@ jobs:
           @'
           extends SceneTree
           func _initialize():
-              var expected_classes = ["ScholaEnvironment", "ScholaAgent", "ScholaTrainingHost", "ScholaOnnxPolicy", "ScholaInferenceStepper"]
-              if OS.get_name() in ["Windows", "Linux"]:
-                  expected_classes.append("ScholaTrainingConnector")
+              var expected_classes = ["ScholaEnvironment", "ScholaAgent", "ScholaTrainingHost", "ScholaOnnxPolicy", "ScholaInferenceStepper", "ScholaTrainingConnector"]
               for type_name in expected_classes:
                   if not ClassDB.class_exists(type_name):
                       push_error("Package is missing native class: " + type_name)

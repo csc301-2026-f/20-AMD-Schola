@@ -27,7 +27,7 @@
     "commit": "f5e2d6e856176c2f6b7691032adfefe21e5f64c1",
     "install_path": "Godot/thirdparty/grpc",
     "package_path": "Godot/vendor/grpc",
-    "note": "Godot-specific Windows/Linux x86_64 packages are committed with SHA-256 manifests, licenses, and build provenance. setup_grpc.py verifies and installs them offline; --from-source explicitly rebuilds them. Unreal's binaries are not reused."
+    "note": "Godot-specific Windows/Linux x86_64 and macOS arm64 packages are committed with SHA-256 manifests, licenses, and build provenance. setup_grpc.py verifies and installs them offline; --from-source explicitly rebuilds them. Unreal's binaries are not reused."
   },
   "protobuf": {
     "status": "awaiting-amd-approval",
