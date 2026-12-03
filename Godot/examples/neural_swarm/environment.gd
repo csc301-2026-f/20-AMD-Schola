@@ -6,9 +6,14 @@ const ArenaAgent := preload("res://examples/neural_swarm/agent.gd")
 var simulation := Simulation.new()
 var pending_actions := {}
 @export var scripted_red := false
+var randomize_sides := false
 
 
 func _ready() -> void:
+	var arguments := OS.get_cmdline_user_args()
+	if "--arena-opponent=policy" in arguments:
+		scripted_red = false
+	randomize_sides = "--arena-randomize-sides" in arguments
 	for index in range(8):
 		var agent := ArenaAgent.new()
 		agent.name = "Agent%d" % index
@@ -19,11 +24,16 @@ func _ready() -> void:
 	simulation.reset(0)
 
 
-func _reset_episode(seed_value: Variant, _options: Dictionary) -> void:
+func _reset_episode(seed_value: Variant, options: Dictionary) -> void:
 	pending_actions.clear()
 	if seed_value != null:
 		get_rng().seed = int(seed_value)
-	simulation.reset(get_rng().randi())
+	var layout_seed := get_rng().randi()
+	var mirror := randomize_sides and get_rng().randf() < 0.5
+	# Schola's reset options cross the shared wire contract as strings.
+	if options.has("mirror"):
+		mirror = str(options["mirror"]).to_lower() in ["true", "1"]
+	simulation.reset(layout_seed, mirror)
 
 
 func resolve_step() -> void:
@@ -46,6 +56,7 @@ func _get_step_result(agent: ScholaAgent) -> Dictionary:
 			simulation.done and simulation.living().is_empty()),
 		"truncated": simulation.done and simulation.winner == -1 and not simulation.living().is_empty(),
 		"info": {"alive": str(body.alive), "winner": str(simulation.winner),
+			"mirrored": str(simulation.mirrored),
 			"blue_health": str(simulation.team_health(0)),
 			"red_health": str(simulation.team_health(1))},
 	}

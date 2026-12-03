@@ -99,7 +99,14 @@ The [Neural Swarm arena](examples/neural_swarm/README.md) provides a scripted
 PPO training and checkpoint-evaluation workflow. Self-play and learned splitting
 remain planned work.
 
-Godot has an [upstream race](https://github.com/godotengine/godot/issues/98062) that can abort a completed headless import while editor add-ons are shutting down. If the import reaches completion and exits with status 134, rerun the import command. CI retries this step at most 3 times and still fails persistent import errors.
+Headless editor import can crash even when the arena runtime works. The historical
+[editor add-on cleanup bug](https://github.com/godotengine/godot/issues/98062) was
+fixed for Godot 4.4; a separate [GDExtension documentation crash](https://github.com/godotengine/godot/issues/111645)
+has similar symptoms. Neither is a confirmed diagnosis for the lab's Godot 4.7.2
+import failure. CI retries import at most three times and still fails persistent
+errors. For an already imported arena, normal training uses the runtime directly;
+verify the arena smoke scene separately instead of treating an editor crash as
+proof that the simulation is broken.
 
 ## Build and run
 

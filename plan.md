@@ -2,11 +2,13 @@
 
 Status: implementation in progress. Mechanics, a scripted viewer, fixed-population
 Schola integration, and initial PPO/checkpoint-evaluation scripts are implemented.
-Self-play, learned splitting and ONNX playback remain pending.
+Frozen-opponent self-play, timed resumable runs and periodic evaluation are now
+implemented. Learned splitting and ONNX playback remain pending.
 
 ## Current progress
 
-- Nine focused Godot integration tests pass, including the Schola host lifecycle.
+- Focused Godot integration tests cover the Schola host lifecycle, mirrored
+  observations and string-valued reset options across the shared wire contract.
 - Eight temporary fault injections were detected by the tests.
 - A one-iteration CPU PPO smoke run completed and saved a checkpoint. Two held-out
   checkpoint-evaluation matches completed; neither was won. This is integration
@@ -14,12 +16,26 @@ Self-play, learned splitting and ONNX playback remain pending.
 - Mechanics-only local benchmark: approximately 1,096 arena steps/second without
   splitting and 141 with splitting over twenty seeded matches per condition.
   These figures exclude transport and learning and are not UTM measurements.
-- The first training baseline learns blue against scripted red, retains dead agents
-  as absorbing states, and disables splitting. Side randomization and opponent-pool
-  self-play are still required before the competitive experiments.
+- Training supports both scripted red and frozen-opponent self-play, retains dead
+  agents as absorbing states, and disables splitting. Training sides are randomized.
+  Complete-episode sampling keeps the selected opponent fixed throughout a battle.
+- The opponent pool retains an initial anchor plus recent policies. Timed runs save
+  optimizer state, counters, matchmaking state and pool snapshots, and periodically
+  evaluate on fixed seeds against the script and anchor. Best/latest pointers and
+  checkpoint retention support unattended runs without unbounded checkpoint storage.
+- Local regression coverage verifies exact frozen-opponent weights across PPO
+  updates, fixed-seed evaluation on both sides, and restored optimizer-step and
+  sampled-step counters plus matchmaking state after resume. The lab launcher
+  detaches with `nohup` and accepts a user-selected number of hours.
 - See `Godot/examples/neural_swarm/README.md` for executable commands and limitations.
-- Next hardware dependency: UTM operating system, RAM and access details to validate
-  CUDA and measure the intended training hardware before launching long runs.
+- All three Ubuntu lab machines have passed CUDA matrix multiplication and gradient
+  checks, native builds and runtime smoke checks. At least pc12 has completed GPU
+  PPO training and checkpoint evaluation. The NVIDIA user-space mismatch is worked
+  around with matching 580.178.04 libraries under each PC's local `/virtual` drive.
+- Headless editor import crashes on the lab setup, while the arena runtime passes.
+  The exact editor failure remains unresolved; training does not repeat editor import.
+- Next stage: assess competitive training and integrate splitting with declared
+  possible-agent identities and explicitly validated variable-population credit.
 
 ## Objective
 

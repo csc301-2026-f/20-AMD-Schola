@@ -27,9 +27,10 @@ var winner := -1
 var splitting_enabled := false
 var rewards := [0.0, 0.0]
 var _next_id := 0
+var mirrored := false
 
 
-func reset(seed_value: int = 0) -> void:
+func reset(seed_value: int = 0, mirror: bool = false) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value
 	agents.clear()
@@ -39,10 +40,16 @@ func reset(seed_value: int = 0) -> void:
 	winner = -1
 	rewards = [0.0, 0.0]
 	_next_id = 0
+	mirrored = mirror
 	for team in range(2):
 		for index in range(4):
 			var y := 65.0 + index * 90.0 + rng.randf_range(-12, 12)
-			_spawn(team, Vector2(120 if team == 0 else ARENA.x - 120, y))
+			var x := 120.0 if team == 0 else ARENA.x - 120.0
+			_spawn(team, Vector2(ARENA.x - x if mirrored else x, y))
+
+
+func forward_sign(team: int) -> float:
+	return (1.0 if team == 0 else -1.0) * (-1.0 if mirrored else 1.0)
 
 
 func _spawn(team: int, position: Vector2, mass: float = 1.0,
@@ -95,8 +102,7 @@ func step(actions: Dictionary) -> void:
 		for agent in actors:
 			var action: Variant = actions.get(agent.id, [0, 0, 0])
 			var direction: Vector2 = DIRECTIONS[clampi(int(action[0]), 0, 8)]
-			if agent.team == 1:
-				direction.x *= -1
+			direction.x *= forward_sign(agent.team)
 			agent.position += direction * speed(agent) * DT / 4.0
 		_resolve_collisions(actors)
 	var damage_by_id := {}
@@ -207,8 +213,7 @@ func scripted_actions(split: bool = false) -> Dictionary:
 		var movement := 0
 		if not target.is_empty():
 			var offset: Vector2 = target.position - agent.position
-			if agent.team == 1:
-				offset.x *= -1
+			offset.x *= forward_sign(agent.team)
 			var alignment := -INF
 			for index in range(1, DIRECTIONS.size()):
 				var score: float = DIRECTIONS[index].dot(offset.normalized())
@@ -224,10 +229,10 @@ func observe(agent: Dictionary) -> PackedFloat32Array:
 	output.resize(OBSERVATION_SIZE)
 	if not agent.alive:
 		return output
-	var facing := 1.0 if agent.team == 0 else -1.0
+	var facing := forward_sign(agent.team)
 	var position: Vector2 = agent.position
-	var forward_wall: float = ARENA.x - position.x if agent.team == 0 else position.x
-	var rear_wall: float = position.x if agent.team == 0 else ARENA.x - position.x
+	var forward_wall: float = ARENA.x - position.x if facing > 0 else position.x
+	var rear_wall: float = position.x if facing > 0 else ARENA.x - position.x
 	var own := [1.0, agent.health / (BASE_HEALTH * agent.mass), agent.mass,
 		agent.damage / BASE_DAMAGE, float(agent.cooldown) / COOLDOWN,
 		forward_wall / ARENA.x, rear_wall / ARENA.x,

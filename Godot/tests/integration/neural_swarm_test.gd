@@ -45,6 +45,24 @@ func test_lethal_attacks_are_simultaneous_even_with_reversed_storage() -> void:
 		assert_int(simulation.winner).is_equal(-1)
 
 
+func test_mirroring_preserves_local_observations_and_forward_movement() -> void:
+	var normal := Simulation.new()
+	var mirrored := Simulation.new()
+	normal.reset(42)
+	mirrored.reset(42, true)
+	for index in range(8):
+		var first := normal.observe(normal.agents[index])
+		var second := mirrored.observe(mirrored.agents[index])
+		for feature in range(first.size()):
+			assert_float(first[feature]).is_equal_approx(second[feature], 0.00001)
+	normal.step({0: [1, 0, 0], 4: [1, 0, 0]})
+	mirrored.step({0: [1, 0, 0], 4: [1, 0, 0]})
+	assert_float(normal.agents[0].position.x).is_equal(129.0)
+	assert_float(mirrored.agents[0].position.x).is_equal(751.0)
+	assert_float(normal.agents[4].position.x).is_equal(751.0)
+	assert_float(mirrored.agents[4].position.x).is_equal(129.0)
+
+
 func test_split_conserves_injured_health_mass_damage_and_cooldown() -> void:
 	var simulation := Simulation.new()
 	simulation.reset(2)
@@ -144,6 +162,11 @@ func test_schola_host_advances_once_and_keeps_dead_agents_until_team_outcome() -
 	assert_int(host.initialize_session().status.code).is_equal(0)
 	assert_int(host.set_autoreset_mode(2).status.code).is_equal(0)
 	assert_int(host.define().status.code).is_equal(0)
+	assert_int(host.reset({0: {"seed": 42, "options": {"mirror": "True"}}}).status.code).is_equal(0)
+	assert_bool(environment.simulation.mirrored).is_true()
+	assert_float(environment.simulation.agents[0].position.x).is_equal(760.0)
+	assert_int(host.reset({0: {"seed": 42, "options": {"mirror": "False"}}}).status.code).is_equal(0)
+	assert_bool(environment.simulation.mirrored).is_false()
 	assert_int(host.reset({0: {"seed": 42}}).status.code).is_equal(0)
 	assert_int(environment.simulation.step_count).is_equal(0)
 	var actions := {}
