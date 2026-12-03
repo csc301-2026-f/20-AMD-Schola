@@ -29,11 +29,11 @@ func _observe() -> Variant:
 		var body := node as CollisionObject3D
 		if body == null or body == car or not track.is_ancestor_of(body) or not body.visible or body.collision_layer == 0:
 			continue
-		var offset: float = body.get_meta("track_offset", 0.0)
+		var offset: float = body.get_meta(RaceTrackPath.OFFSET_META, 0.0)
 		var ahead := fposmod(offset - here, length)
 		if ahead > view_distance:
 			continue
-		var side: float = body.get_meta("track_side", 0.0)
+		var side: float = body.get_meta(RaceTrackPath.SIDE_META, 0.0)
 		for lane in RaceTrackPath.LANES.size():
 			if absf(side - RaceTrackPath.LANES[lane]) < LANE_HALF_WIDTH:
 				values[lane] = minf(values[lane], ahead / view_distance)
