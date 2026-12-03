@@ -146,22 +146,20 @@ The extension entry points are stable composition roots. Runtime bindings and in
 
 ## Code-defined spaces example
 
-The current [US15 example](examples/code_defined_spaces/README.md) demonstrates a
-640×480 RGB observation and repeated nested limb/joint observations and actions.
-It runs two short episodes locally through `ScholaTrainingHost`, using synthetic
-pixels and joint values. It requires the runtime extension, without gRPC, Python
-training, an ONNX model, or test-only bindings.
+The [code-defined spaces example](examples/code_defined_spaces/README.md) builds
+an RGB observation space and nested limb/joint spaces in GDScript. It runs two
+short episodes with synthetic data through `ScholaTrainingHost`. Only the runtime
+extension is needed.
 
-Build the runtime (Windows shown; use your platform as appropriate):
+Build the runtime extension (Windows shown; choose your platform):
 
 ```powershell
 scons -C Godot schola platform=windows target=template_debug
 ```
 
-Open `Godot/examples/code_defined_spaces/main.tscn` in the editor and press F6.
-Both Inspector space fields on Robot stay empty because `_define_observation_space()`
-and `_define_action_space()` each return a `ScholaSpace` resource. Adjust its exported dimensions and joint counts before starting the scene.
-The example does not change the project's configured main scene.
+Open `examples/code_defined_spaces/main.tscn` and press **F6**. Select Robot to
+change its camera dimensions or joint counts before running. Its Inspector space
+fields stay empty because its script defines both spaces.
 
 For a headless check that exits with code 0 on success and 1 on failure:
 
@@ -169,60 +167,69 @@ For a headless check that exits with code 0 on success and 1 on failure:
 godot --headless --path Godot res://examples/code_defined_spaces/main.tscn -- --us15-smoke-test
 ```
 
-Expected output ends with `Passed: two episodes, 6 actions, each space-definition
-hook called once.` for the default settings. The scene also shows a status summary when
-run in a window. See [Define spaces in code](#define-spaces-in-code)
-for constructors, validation, and snapshot lifetime.
+See [Define spaces in code](#define-spaces-in-code) for a small script example.
 
 ## Inspect the Schola UI
 
+Check agent IDs, spaces, and configuration warnings in the Inspector.
+
 ### Agent identity
 
-`ScholaAgent.agent_id` stores the configured Inspector value. Leave it empty to
-use the agent node's name, or set it explicitly for an ID that stays the same when
-the node is renamed. `get_resolved_agent_id()` returns that effective ID without
-changing the saved property. Native adapters should use this method when registering
-an agent; `get_agent_id()` returns the configured value and may be empty.
+Set `ScholaAgent.agent_id` for a fixed ID, or leave it empty to use the node's
+name. Renaming the node changes the fallback ID. IDs must be unique within an
+environment; copies of an environment can reuse the same IDs.
 
-Use the same agent IDs when replicating an environment. Resolution uses the local
-node name rather than a full scene path, UUID, or instance ID, so copying an entire
-environment preserves its child agents' IDs when their names are unchanged.
-Resolved IDs must be unique within each environment; matching IDs across separate
-environments are intentional. Godot's sibling naming rules do not prevent equal
-names in different descendant branches, so this resolver alone does not validate
-environment-wide uniqueness. An empty fallback follows subsequent node renames;
-use an explicit ID when that is undesirable.
+`get_agent_id()` returns the saved value, which may be empty.
+`get_resolved_agent_id()` returns the effective ID and is what native adapters
+use when registering an agent. Neither changes the saved property.
 
-`ScholaAgent.agent_type` is an optional policy-sharing label. Its configured value
-is preserved by `get_agent_type()`. Use `get_resolved_agent_type()` for the effective
-type: an explicit type takes precedence; an empty type falls back to the resolved
-agent ID, which itself falls back to the node name. Resolution does not change the
-saved properties. The integrated US1 adapter uses the resolved type when populating
-`InteractionDefinition::agent_type`; this resolver does not implement policy sharing.
+`agent_type` is an optional label for policy sharing. `get_agent_type()` returns
+the saved label; `get_resolved_agent_type()` uses that label if set, otherwise
+the resolved agent ID. Agents with the same type share a policy in RLlib.
 
 ### Space resources and configuration warnings
 
-Every agent needs an observation space, which describes what the agent sees, and an action space, which describes what the agent can do. The `observation_space` and `action_space` properties both start empty. Schola picks each side's space separately, using the first source that applies:
+An observation space describes what an agent sees. An action space describes
+what it can do. Schola chooses each space separately, in this order:
 
-1. Space hooks: if the agent's script has a `_define_observation_space()` or `_define_action_space()` hook, including one inherited from a parent script, Schola calls it and uses the returned space. Refer to: [Define spaces in code](#define-spaces-in-code).
-2. Components: if the agent has no `_observe()` hook but has sensors under it, Schola builds the observation space from those sensors. The same applies to `_act(action)` and actuators on the action side. The result is a Dict space with one entry per component, in scene-tree order.
-3. Inspector resources: otherwise, Schola uses the `ScholaSpace` resource assigned in the Inspector.
+1. **Script hook:** use `_define_observation_space()` or `_define_action_space()`
+   if present, including inherited hooks.
+2. **Components:** when `_observe()` is absent and descendant sensors are present,
+   build a Dict space from them. The same applies to `_act()` and actuators.
+3. **Inspector:** otherwise, use the assigned `observation_space` or `action_space`
+   resource. Both fields start empty.
 
-If none of these applies, the agent fails at startup with an error asking you to assign a space in the Inspector or implement the hook.
+If no source supplies a required space, startup fails with an error.
 
-Regarding the Inspector, it offers Box, Discrete, MultiDiscrete, MultiBinary and Dict spaces, each with inline help for its settings. Discrete and MultiBinary sizes start at 0, which is not valid, so they must be set to a positive number before the agent can run. The field shows the 0 until a size is entered. Box uses `float32` by default, and any bound that is left out is treated as unbounded.
+The Inspector offers Box, Discrete, MultiDiscrete, MultiBinary, and Dict resources.
+Set Discrete and MultiBinary sizes to a positive number. Box defaults to
+`float32`; omitted bounds are unbounded. Resources can be embedded in a scene or
+saved as `.tres` files. Use **Make Unique** to edit a shared resource independently.
 
-The following rules apply to all three sources:
+A space hook overrides only its own side. Its Inspector field can stay empty,
+and the returned resource is never saved into that field. An invalid hook result
+stops startup instead of falling back to the Inspector. If components supply the
+observations or actions, the hook's space must match their combined Dict space.
 
-- Invalid hook results: if a hook returns nothing or an invalid space, the agent fails at startup. Schola does not fall back to the Inspector resource in this case.
-- Hooks and components together: if a hook defines a side that is also handled by components, the hook's space must match the space built from those components.
-- Saved properties: a hook's result is never saved into the Inspector property. An Inspector field that a hook replaces may stay empty or invalid without causing an error.
-- Saved and effective spaces: `observation_space` and `action_space` return only what was assigned in the Inspector. `get_effective_observation_space()` and `get_effective_action_space()` also return spaces built from components. Neither one calls the space hooks.
-- Configuration warnings: the Inspector checks which hooks a script defines without calling them, even in `@tool` scripts. It warns when `_observe()` is missing and no sensors provide observations, or when `_act(action)` is missing and no actuators handle actions.
+`get_effective_observation_space()` and `get_effective_action_space()` return
+Inspector or component spaces. They do not call the space hooks or return their
+cached results.
+
+Inspector warnings flag missing spaces, missing behavior hooks, duplicate agent
+IDs, and other setup problems. Select the agent for details. Warnings check which
+hooks exist without running them, even in `@tool` scripts; returned spaces are
+validated at startup. Space hooks only describe data: you still need `_observe()`
+and `_act()` or components to provide the behavior.
+
+Do not nest `ScholaEnvironment` nodes, even through grouping nodes. The Inspector
+warns and training rejects them. See [the nesting decision](docs/decisions/environment-nesting.md).
+Environments need `_get_step_result()`; `_reset_episode()` is optional.
 
 ### Define spaces in code
 
-Instead of Inspector resources, a script can implement `_define_observation_space()`, `_define_action_space()`, or both. Each returns a `ScholaSpace` and overrides only its own side. Build spaces with the static `ScholaSpaces` constructors: `box()`, `box_bounds()`, `discrete()`, `multi_discrete()`, `multi_binary()` and `dict()`. Loops and helper functions are fine.
+Attach a script to `ScholaAgent` and implement either hook or both. Each returns
+a `ScholaSpace`. Here the observation is a dictionary and the action is one of
+five choices:
 
 ```gdscript
 extends ScholaAgent
@@ -237,38 +244,20 @@ func _define_action_space() -> ScholaSpace:
     return ScholaSpaces.discrete(5)
 ```
 
-- Spaces are resolved once, at the first successful `define()`, and that copy is used for the rest of the session. To change them, recreate the scene and initialize again.
-- A null or invalid result fails with an error naming the agent and hook, for example `Agent 'robot': _define_action_space() returned null; return a ScholaSpace`. Nothing is saved, so a corrected retry works.
-- Build spaces from configuration available before the session starts, not from episode or gameplay state.
-- These hooks replace `_define_spaces()` and `ScholaSpaceDefinition`: move each former expression into its own hook and return the resource directly.
+`ScholaSpaces` provides `box()`, `box_bounds()`, `discrete()`, `multi_discrete()`,
+`multi_binary()`, and `dict()`. Use helpers and loops for repeated structures.
+If you implement only one hook, the other space still comes from components or
+the Inspector.
 
-Resources can be embedded in a scene or saved separately as `.tres` files. Shared
-resources intentionally share configuration; use Godot's Make Unique operation
-when an assignment needs an independent copy. The US5 owner has completed the
-manual editor persistence checks.
+Build spaces from settings available before startup. Schola validates and copies
+both spaces at the first successful definition, then reuses those copies across
+episode resets. Editing a resource afterward does not change the running spaces;
+restart with a fresh scene to apply changes. A failed definition saves neither
+space, so you can fix the error and retry. Errors name the agent and failing hook.
 
-Agent warning icons identify missing/invalid spaces and missing `_observe` or
-`_act` hooks. The environment shows at most one summary per agent with warnings;
-select that agent node for the specific diagnostics. The environment also reports
-missing agents, missing `_get_step_result`, and duplicate resolved agent IDs, including the conflicting
-node paths. Nested `ScholaEnvironment` nodes are unsupported: the Inspector warns
-and training rejects environments with an environment ancestor, including through
-grouping nodes. Separate non-nested environments may reuse agent IDs.
-See [the nesting decision](docs/decisions/environment-nesting.md).
-`_reset_episode` is optional.
-
-Warnings refresh when resources (including nested Dict entries) or scripts change,
-and when agents are added, removed, renamed, or reparented. Script-hook diagnostics
-inspect inherited script metadata; gameplay scripts do not need `@tool`.
-`get_configuration_errors()` checks Inspector resources on sides without
-a space hook and checks scene configuration; the editor
-adds missing-hook warnings. Runtime adapter calls still validate required hooks
-before invoking them.
-
-Runtime startup checks scene structure separately and obtains spaces through
-the agent's validated snapshot. Editing or clearing Inspector resources after
-resolution does not invalidate the running definition; editor diagnostics still
-report problems in those authored fields. Recreate the scene to apply new spaces.
+For scripts using the removed `_define_spaces()` / `ScholaSpaceDefinition` API,
+move the observation and action definitions into their respective hooks and
+return each space resource directly.
 
 ### Episode endings
 
@@ -704,6 +693,8 @@ Every layer depends on the core. The core does not depend on other layers. In ot
 
 ## User-story mapping
 
+Use this table to find the main code for each user story.
+
 | User story | Primary location |
 | --- | --- |
 | US1: Define an environment | `src/core/environment/` |
@@ -715,9 +706,14 @@ Every layer depends on the core. The core does not depend on other layers. In ot
 | US10: Stack recent observations | `src/core/adapters/` |
 | US12: Train multiple agents | `examples/multi_agent/` and `tests/integration/multi_agent_training_test.gd`, using the US1, US3, and US4 code above |
 
-The detailed acceptance criteria and D1 planning scope are in [`deliverables/D1/planning.md`](../deliverables/D1/planning.md). Engineering tasks, dependencies, assignees, and progress are tracked on the team's [Trello board](https://trello.com/b/Ry0Qkx2R).
+For detailed acceptance criteria and the D1 planning scope, see
+[`deliverables/D1/planning.md`](../deliverables/D1/planning.md). For engineering
+tasks, dependencies, assignees, and progress, see the team's [Trello
+board](https://trello.com/b/Ry0Qkx2R).
 
-The merged headers in each primary location define the current user-story interfaces. Changes to a cross-story contract require review from its producers and consumers.
+The merged header files in each listed location define that story's current
+interfaces. If an interface is shared across stories, changes need review from
+both the contributors who provide it and those who use it.
 
 ## Format C++ code
 
