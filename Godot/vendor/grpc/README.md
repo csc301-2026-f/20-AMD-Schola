@@ -26,7 +26,8 @@ The same provenance is exposed in adjacent `*.build.json` files for code review.
 The initial packages were produced by [build run 42129354293](https://github.com/csc301-2026-f/20-AMD-Schola/actions/runs/42129354293).
 Their manifests retain the original artifact hashes and record the pinned
 utf8_range license added during packaging. This changes package checksums without
-changing the compiled binaries.
+changing the compiled binaries. The macOS arm64 package was produced by
+[build run 47164661066](https://github.com/csc301-2026-f/20-AMD-Schola/actions/runs/47164661066).
 
 Install the host package from the repository root:
 
