@@ -71,8 +71,11 @@ jobs:
     name: Godot / build and test
     needs: changes
     if: needs.changes.outputs.godot == 'true'
-    runs-on: ubuntu-22.04
-    timeout-minutes: 25
+    runs-on: windows-2022
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: pwsh
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -83,7 +86,7 @@ jobs:
         env:
           GIT_CONFIG_COUNT: "1"
           GIT_CONFIG_KEY_0: lfs.fetchinclude
-          GIT_CONFIG_VALUE_0: Godot/vendor/grpc/linux-x86_64.zip,Godot/vendor/onnxruntime/linux-x86_64.tar.gz
+          GIT_CONFIG_VALUE_0: Godot/vendor/grpc/windows-x86_64.zip,Godot/vendor/onnxruntime/windows-x86_64.tar.gz
 
       - name: Set up Python
         uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
@@ -96,13 +99,21 @@ jobs:
       - name: Install build tools
         run: python -m pip install --disable-pip-version-check --require-hashes -r Godot/requirements.txt
 
+      - name: Enable MSVC
+        run: |
+          $vs = & "${env:ProgramFiles(x86)}/Microsoft Visual Studio/Installer/vswhere.exe" -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          Import-Module "$vs/Common7/Tools/Microsoft.VisualStudio.DevShell.dll"
+          Enter-VsDevShell -VsInstallPath $vs -SkipAutomaticLocation -DevCmdArguments '-arch=x64 -host_arch=x64'
+          foreach ($name in 'PATH','INCLUDE','LIB','LIBPATH','VCToolsInstallDir','VSINSTALLDIR','WindowsSdkDir','WindowsSDKVersion') {
+            $value = [Environment]::GetEnvironmentVariable($name)
+            if ($value) { "$name=$value" >> $env:GITHUB_ENV }
+          }
+
       - name: Verify dependency pins
         run: python Godot/tools/verify_dependency_pins.py
 
       - name: Test dependency installer and build target isolation
-        run: |
-          python -m unittest discover -s Godot/tools -p test_setup_grpc.py -v
-          python -m unittest discover -s Godot/tools -p test_build_targets.py -v
+        run: python -m unittest discover -s Godot/tools -p 'test_*.py' -v
 
       - name: Install committed gRPC and protobuf
         run: python Godot/tools/setup_grpc.py
@@ -110,17 +121,15 @@ jobs:
       - name: Verify gRPC generators and static libraries
         run: python Godot/tools/verify_grpc_package.py
 
-      - name: Test offline ONNX Runtime installer
-        run: python -m unittest discover -s Godot/tools -p test_setup_onnxruntime.py -v
-
       - name: Install committed ONNX Runtime
         run: python Godot/tools/setup_onnxruntime.py
 
       - name: Identify compiler for build cache
         id: compiler
         run: |
-          echo "SCONS_CACHE=$RUNNER_TEMP/schola-scons-cache" >> "$GITHUB_ENV"
-          echo "hash=$(g++ --version | sha256sum | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
+          "SCONS_CACHE=$env:RUNNER_TEMP/schola-scons-cache" >> $env:GITHUB_ENV
+          $compilerHash = (Get-FileHash (Get-Command cl.exe).Source -Algorithm SHA256).Hash.ToLowerInvariant()
+          "hash=$compilerHash" >> $env:GITHUB_OUTPUT
 
       - name: Cache SCons build outputs
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
@@ -134,43 +143,40 @@ jobs:
             scons-v1-${{ runner.os }}-${{ runner.arch }}-debug-${{ steps.compiler.outputs.hash }}-
 
       - name: Build debug extensions
-        run: scons -C Godot platform=linux target=template_debug integration_tests=yes -j2
+        run: scons -C Godot platform=windows target=template_debug integration_tests=yes -j2
 
-      - name: Build and run core unit tests
-        run: |
-          scons -C Godot unit_tests platform=linux target=template_debug integration_tests=yes -j2
-          ./Godot/build/tests/schola_core_tests
+      - name: Build native test executables
+        run: scons -C Godot unit_tests inference_tests transport_tests platform=windows target=template_debug integration_tests=yes -j2
 
-      - name: Build and run inference tests
-        run: |
-          scons -C Godot inference_tests platform=linux target=template_debug integration_tests=yes -j2
-          ./Godot/build/tests/schola_inference_tests
+      - name: Run core unit tests
+        run: ./Godot/build/tests/schola_core_tests.exe
 
-      - name: Build and run transport tests
-        run: |
-          scons -C Godot transport_tests platform=linux target=template_debug integration_tests=yes -j2
-          ./Godot/build/tests/schola_transport_tests
+      - name: Run inference tests
+        run: ./Godot/build/tests/schola_inference_tests.exe
+
+      - name: Run transport tests
+        run: ./Godot/build/tests/schola_transport_tests.exe
 
       - name: Cache Godot download
         id: godot-cache
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: godot.zip
-          key: godot-linux-x86_64-4.7.2-cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4
+          key: godot-windows-x86_64-4.7.2-731980f9608d61333e5baf54a2ef17210acc7a538446c0cb9969f002aca1e953
 
       - name: Download Godot 4.7.2
         if: steps.godot-cache.outputs.cache-hit != 'true'
-        run: |
-          curl --fail --location --retry 3 --proto '=https' --tlsv1.2 \
-            --output godot.zip \
-            https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip
+        run: >-
+          curl.exe --fail --location --retry 3 --proto '=https' --tlsv1.2
+          --output godot.zip
+          https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_win64.exe.zip
 
       - name: Verify and unpack Godot
         run: |
-          echo "cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4  godot.zip" \
-            | sha256sum --check --strict
-          unzip -q godot.zip
-          chmod +x Godot_v4.7.2-stable_linux.x86_64
+          if ((Get-FileHash godot.zip -Algorithm SHA256).Hash.ToLowerInvariant() -ne '731980f9608d61333e5baf54a2ef17210acc7a538446c0cb9969f002aca1e953') {
+            throw 'Godot archive checksum mismatch'
+          }
+          Expand-Archive godot.zip -DestinationPath godot-editor
 
       - name: Cache Godot test dependencies
         id: gdunit-cache
@@ -185,38 +191,38 @@ jobs:
 
       - name: Import project resources
         run: |
-          # Godot can abort while unloading editor add-ons after a completed
-          # headless import (godotengine/godot#98062). A retry reuses the
-          # completed import cache; persistent import failures still fail CI.
-          ulimit -c 0
-          for attempt in 1 2 3; do
-            set +e
-            timeout 60s ./Godot_v4.7.2-stable_linux.x86_64 --headless --path Godot --import
-            status=$?
-            set -e
-            if [ "$status" -eq 0 ]; then
-              break
-            fi
-            if [ "$attempt" -eq 3 ]; then
-              exit "$status"
-            fi
-            echo "::warning::Godot import exited with status $status; retrying ($attempt/3)"
-          done
+          $editor = (Resolve-Path 'godot-editor/Godot_v4.7.2-stable_win64_console.exe').Path
+          # Retry only the known import shutdown crash (godotengine/godot#98062).
+          for ($attempt = 1; $attempt -le 3; $attempt++) {
+            $process = Start-Process -FilePath $editor -ArgumentList @('--headless', '--path', 'Godot', '--import') -WindowStyle Hidden -RedirectStandardOutput "$env:RUNNER_TEMP/godot-import.log" -RedirectStandardError "$env:RUNNER_TEMP/godot-import-errors.log" -PassThru
+            if (-not $process.WaitForExit(60000)) {
+              $process.Kill()
+              $process.WaitForExit()
+              throw 'Godot import timed out after 60 seconds'
+            }
+            Get-Content "$env:RUNNER_TEMP/godot-import.log"
+            Get-Content "$env:RUNNER_TEMP/godot-import-errors.log"
+            if ($process.ExitCode -eq 0) { break }
+            if ($process.ExitCode -notin @(134, -1073741819) -or $attempt -eq 3) {
+              throw "Godot import failed: $($process.ExitCode)"
+            }
+            Write-Host "::warning::Godot import crashed; retrying ($attempt/3)"
+          }
 
       - name: Load extension and example scene
-        run: ./Godot_v4.7.2-stable_linux.x86_64 --headless --path Godot --quit-after 1
+        run: ./godot-editor/Godot_v4.7.2-stable_win64_console.exe --headless --path Godot --quit-after 1
 
       - name: Run Godot integration tests
-        run: |
-          ./Godot_v4.7.2-stable_linux.x86_64 --headless --path Godot \
-            -s res://addons/gdUnit4/bin/GdUnitCmdTool.gd \
-            --ignoreHeadlessMode -a res://tests/integration
+        run: >-
+          ./godot-editor/Godot_v4.7.2-stable_win64_console.exe --headless --path Godot
+          -s res://addons/gdUnit4/bin/GdUnitCmdTool.gd
+          --ignoreHeadlessMode -a res://tests/integration
 
-  prebuilt-windows:
-    name: Godot / Windows prebuilt dependency
+  prebuilt-linux:
+    name: Godot / Linux prebuilt dependency
     needs: changes
     if: needs.changes.outputs.godot == 'true'
-    runs-on: windows-2022
+    runs-on: ubuntu-22.04
     timeout-minutes: 10
     steps:
       - name: Check out repository
@@ -227,23 +233,12 @@ jobs:
         env:
           GIT_CONFIG_COUNT: "1"
           GIT_CONFIG_KEY_0: lfs.fetchinclude
-          GIT_CONFIG_VALUE_0: Godot/vendor/grpc/windows-x86_64.zip,Godot/vendor/onnxruntime/windows-x86_64.tar.gz
+          GIT_CONFIG_VALUE_0: Godot/vendor/grpc/linux-x86_64.zip,Godot/vendor/onnxruntime/linux-x86_64.tar.gz
 
       - name: Set up Python
         uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
         with:
           python-version: "3.12"
-
-      - name: Enable MSVC
-        shell: pwsh
-        run: |
-          $vs = & "${env:ProgramFiles(x86)}/Microsoft Visual Studio/Installer/vswhere.exe" -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
-          Import-Module "$vs/Common7/Tools/Microsoft.VisualStudio.DevShell.dll"
-          Enter-VsDevShell -VsInstallPath $vs -SkipAutomaticLocation -DevCmdArguments '-arch=x64 -host_arch=x64'
-          foreach ($name in 'PATH','INCLUDE','LIB','LIBPATH','VCToolsInstallDir','VSINSTALLDIR','WindowsSdkDir','WindowsSDKVersion') {
-            $value = [Environment]::GetEnvironmentVariable($name)
-            if ($value) { "$name=$value" >> $env:GITHUB_ENV }
-          }
 
       - name: Install committed ONNX Runtime
         run: python Godot/tools/setup_onnxruntime.py
@@ -259,13 +254,13 @@ jobs:
 
   packages:
     name: Godot / plugin packages
-    needs: [changes, format, build, prebuilt-windows]
+    needs: [changes, format, build, prebuilt-linux]
     if: needs.changes.outputs.godot == 'true'
     uses: ./.github/workflows/godot-packages.yml
 
   required:
     name: Godot / required
-    needs: [changes, format, build, prebuilt-windows, packages]
+    needs: [changes, format, build, prebuilt-linux, packages]
     if: always()
     runs-on: ubuntu-22.04
     timeout-minutes: 1
@@ -276,7 +271,7 @@ jobs:
           CHANGES_RESULT: ${{ needs.changes.result }}
           FORMAT_RESULT: ${{ needs.format.result }}
           BUILD_RESULT: ${{ needs.build.result }}
-          WINDOWS_RESULT: ${{ needs.prebuilt-windows.result }}
+          LINUX_RESULT: ${{ needs.prebuilt-linux.result }}
           PACKAGES_RESULT: ${{ needs.packages.result }}
         run: |
           if [ "$CHANGES_RESULT" != "success" ]; then
@@ -293,7 +288,7 @@ jobs:
           for result in \
             "format:$FORMAT_RESULT" \
             "build:$BUILD_RESULT" \
-            "windows-prebuilt:$WINDOWS_RESULT" \
+            "linux-prebuilt:$LINUX_RESULT" \
             "packages:$PACKAGES_RESULT"; do
             name=${result%%:*}
             status=${result#*:}
