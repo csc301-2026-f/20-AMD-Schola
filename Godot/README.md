@@ -8,7 +8,7 @@ Repository workflow and contribution requirements are defined in [`CONTRIBUTING.
 
 Start with the [root README](../README.md) for the current user workflows. To install runtime/editor packages, follow [the distribution guide](docs/distribution.md). To find implementation code, tests, and shared interfaces, use [the AMD codebase map](docs/maintenance.md).
 
-[Godot CI](../.github/workflows/godot.yml) checks formatting and dependencies, then runs native unit, inference, and transport suites and headless Godot integration tests. [Plugin packaging](../.github/workflows/godot-packages.yml) builds debug/release runtime libraries for Windows x86_64, Linux x86_64, and macOS arm64. Each package also includes debug/release training libraries and the matching Schola Python wheel. CI checks the extracted native addons in a clean project. Successful main runs distribute dev artifacts, and the [D4 publisher](../.github/workflows/d4-release.yml) publishes versioned release assets using the same packaging workflow. CI no longer trains or exports historical course demos.
+[Godot CI](../.github/workflows/godot.yml) checks formatting and dependencies, then runs native unit, inference, and transport suites and headless Godot integration tests on Windows with MSVC. Linux and macOS also run a dependency smoke check. [Plugin packaging](../.github/workflows/godot-packages.yml) builds debug/release runtime libraries for Windows x86_64, Linux x86_64, and macOS arm64. Each package also includes debug/release training libraries and the matching Schola Python wheel. CI checks the extracted native addons in a clean project. Successful main runs distribute dev artifacts, and the [D4 publisher](../.github/workflows/d4-release.yml) publishes versioned release assets using the same packaging workflow. CI no longer trains or exports historical course demos.
 
 Runner jobs have timeouts, and SCons caches save time on the CI. The optional 90-minute gRPC source rebuild runs separately from normal checks.
 
@@ -21,7 +21,7 @@ Runner jobs have timeouts, and SCons caches save time on the CI. The optional 90
 | C++ | C++17, matching `godot-cpp` |
 | Python | 3.12 in CI; 3.7 or newer for SCons 4.10.1 |
 | SCons | 4.10.1 |
-| Primary CI | Ubuntu 22.04, x86-64, GCC |
+| Primary CI | Windows Server 2022, x86-64, MSVC |
 | Local development | Linux/GCC, Windows/MSVC, and macOS/Apple Clang |
 
 You can find the pinned dependencies in [`dependencies.lock.json`](dependencies.lock.json). `godot-cpp` and Catch2 are pinned Git submodules. We use ONNX Runtime 1.30.0 (CPU, C API) for the Windows x86_64, Linux x86_64, and macOS arm64 builds. Prebuilt packages repacked from the signature-verified Microsoft NuGet distribution are committed with Git LFS under [`vendor/onnxruntime/`](vendor/onnxruntime/README.md). You can fetch them with `git lfs pull --include="Godot/vendor/onnxruntime/*.tar.gz" --exclude=""`, and confirm the checksum and install the package with `python Godot/tools/setup_onnxruntime.py`. No outside downloads are needed besides these before building the plugin.
