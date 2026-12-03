@@ -6,11 +6,11 @@ Repository workflow and contribution requirements are defined in [`CONTRIBUTING.
 
 ## Current plugin and automation
 
-The [root README](../README.md) introduces current user workflows. Use [the distribution guide](docs/distribution.md) to install runtime/editor packages and [the AMD codebase map](docs/maintenance.md) to locate implementation, tests, and shared interfaces.
+Start with the [root README](../README.md) for the current user workflows. To install runtime/editor packages, follow [the distribution guide](docs/distribution.md). To find implementation code, tests, and shared interfaces, use [the AMD codebase map](docs/maintenance.md).
 
-[Godot CI](../.github/workflows/godot.yml) runs formatting, dependency checks, native unit/inference/transport suites, and headless Godot integration tests. [Plugin packaging](../.github/workflows/godot-packages.yml) builds debug/release runtime libraries for Windows x86_64, Linux x86_64, and macOS arm64. Windows and Linux packages also include debug/release training libraries and the matching Schola Python wheel. CI checks the extracted native addons in a clean project. Successful main runs distribute dev artifacts, and the [D4 publisher](../.github/workflows/d4-release.yml) publishes versioned release assets using the same packaging workflow. CI no longer trains or exports historical course demos.
+[Godot CI](../.github/workflows/godot.yml) checks formatting and dependencies, then runs native unit, inference, and transport suites and headless Godot integration tests. [Plugin packaging](../.github/workflows/godot-packages.yml) builds debug/release runtime libraries for Windows x86_64, Linux x86_64, and macOS arm64. Windows and Linux packages also include debug/release training libraries and the matching Schola Python wheel. CI checks the extracted native addons in a clean project. Successful main runs distribute dev artifacts, and the [D4 publisher](../.github/workflows/d4-release.yml) publishes versioned release assets using the same packaging workflow. CI no longer trains or exports historical course demos.
 
-Runner jobs have explicit timeouts. SCons caches reduce repeated native compilation; the optional 90-minute gRPC source rebuild is separate from normal checks. Continue following the course GitHub Actions Resource Policy, review workflow, and required checks. Check Actions results before describing a platform or revision as verified.
+Runner jobs have timeouts, and SCons caches save time on the CI. The optional 90-minute gRPC source rebuild runs separately from normal checks.
 
 ## Supported toolchain
 
@@ -24,7 +24,9 @@ Runner jobs have explicit timeouts. SCons caches reduce repeated native compilat
 | Primary CI | Ubuntu 22.04, x86-64, GCC |
 | Local development | Linux/GCC, Windows/MSVC, and macOS/Apple Clang |
 
-Dependency decisions are centralized in [`dependencies.lock.json`](dependencies.lock.json). `godot-cpp` and Catch2 are pinned Git submodules, and CI verifies that their checked-out commits match the lock. ONNX Runtime 1.30.0 (CPU, C API) is pinned for Windows x86_64, Linux x86_64, and macOS arm64. Prebuilt packages repacked from the signature-verified Microsoft NuGet distribution are committed with Git LFS under [`vendor/onnxruntime/`](vendor/onnxruntime/README.md). Fetch them with `git lfs pull --include="Godot/vendor/onnxruntime/*.tar.gz" --exclude=""`, then run `python Godot/tools/setup_onnxruntime.py` to checksum-verify and install the host package into the git-ignored `thirdparty/onnxruntime/`. Installation requires no upstream download. Run the script before building. Only the runtime extension links ONNX Runtime, and the build installs its library next to `schola` so exported games include it. ONNX Runtime has no universal macOS package, so macOS builds use `arch=arm64`.
+You can find the pinned dependencies in [`dependencies.lock.json`](dependencies.lock.json). `godot-cpp` and Catch2 are pinned Git submodules. We use ONNX Runtime 1.30.0 (CPU, C API) for the Windows x86_64, Linux x86_64, and macOS arm64 builds. Prebuilt packages repacked from the signature-verified Microsoft NuGet distribution are committed with Git LFS under [`vendor/onnxruntime/`](vendor/onnxruntime/README.md). You can fetch them with `git lfs pull --include="Godot/vendor/onnxruntime/*.tar.gz" --exclude=""`, and confirm the checksum and install the package with `python Godot/tools/setup_onnxruntime.py`. No outside downloads are needed besides these before building the plugin.
+
+Note that only the runtime extension has ONNX Runtime linked. ONNX Runtime has no universal macOS package, so macOS builds use `arch=arm64`.
 
 gRPC 1.80.0 and the Protocol Buffers 31.1 release it bundles are pinned to the same versions as Unreal Schola, pending AMD confirmation. Godot-specific Windows/Linux x86_64 prebuilt packages are committed under [`vendor/grpc/`](vendor/grpc/), including headers, static libraries, matching generators, licenses, and build provenance. Run `uv run --no-project --python 3.12 python Godot/tools/setup_grpc.py` locally to verify and unpack the host package into the git-ignored `thirdparty/grpc/`; normal installation never compiles or downloads gRPC. CI uses the same installer with its existing Python setup. Missing or incompatible packages fail clearly. See the [package and rebuild guide](vendor/grpc/README.md) for explicit source builds and other platforms. SCons generates GymService bindings from the shared `Proto/` directory into `generated/proto/`. Only the training extension links gRPC and protobuf; Unreal's binaries are not reused.
 
@@ -366,7 +368,9 @@ godot --headless --path Godot \
 
 ## Reusable sensors and actuators
 
-`ScholaSensor` and `ScholaActuator` are nodes you place under a `ScholaAgent`. Extend either in GDScript, assign its `space` and an optional `component_id` (blank uses the node name), and implement `_observe() -> Variant` or `_act(action: Variant) -> void`. An optional `_get_component_errors() -> PackedStringArray` reports setup problems in the Inspector and at runtime.
+Place `ScholaSensor` and `ScholaActuator` nodes under a `ScholaAgent` to make your own custom observation and action logic. Extend either node in GDScript, then assign its `space`. You can also set `component_id` yourself; a blank ID uses the node name.
+
+You must implement `_observe() -> Variant` for a sensor or `_act(action: Variant) -> void` for an actuator for them to work properly. To report setup problems in the Inspector and at runtime to the user, optionally implement `_get_component_errors() -> PackedStringArray`.
 
 - **Composition.** The agent collects its sensors and actuators in depth-first scene-tree order, stopping at nested agents, and combines them into Dict spaces with keys `00000000:<id>`, `00000001:<id>`, and so on. Read the keys from `agent.get_effective_observation_space().spaces` and `get_effective_action_space().spaces`. IDs must be unique per kind on an agent.
 - **Direct hooks win.** If the agent implements `_observe()` or `_act()` itself, that side uses its own assigned space instead of the components.
@@ -382,7 +386,7 @@ godot --headless --path Godot \
 | `ScholaCameraSensor` | Reads rendered `SubViewport` frames as float32 `[channels, height, width]` in `[0, 1]`, in Color, Depth or ColorDepth mode. |
 | `ScholaFakeCameraSensor` | Produces the same image layout without rendering, for headless tests. |
 
-Camera notes:
+For camera sensors, check the viewport setup before running your scene:
 
 - The source viewport must match the configured size (at least 2×2), must not use HDR 2D, and must read back as uncompressed RGB8 or RGBA8. Other formats fail with an error naming the format.
 - Use `SubViewport.UPDATE_ALWAYS`. Disabled is rejected; When Visible works only while something displays the viewport, and shows an Inspector warning.
@@ -439,30 +443,83 @@ The connector does nothing in the editor. Keep it in a training-only scene: expo
 
 Every `ScholaAgent` under a `ScholaEnvironment` is trained in the same episode, as in Unreal Schola. The [two-agent example](examples/multi_agent/README.md) shows the pattern.
 
-- **Identity.** Python identifies agents by their resolved agent ID (`agent_id`, or the node name), and lists them sorted by ID, not in scene order. IDs and spaces are fixed when the session starts and stay the same for every episode, and for every session if Python reconnects. Two agents with the same ID in one environment stop the session from starting.
+- **Identity.** Python identifies agents by their resolved agent ID (`agent_id`,
+  or the node name), and lists them sorted by ID, not in scene order. IDs and
+  spaces are fixed when the session starts and stay the same for every episode,
+  and for every session if Python reconnects. Two agents with the same ID in one
+  environment stop the session from starting.
 - **Spaces.** Each agent declares its own observation and action spaces, which may differ. Agents with the same `agent_type` share a policy in RLlib.
-- **Steps.** Python sends one action per unfinished agent. All of them act, in scene-tree order, before any agent is observed, so every observation sees the same world. `_get_step_result(agent)` then runs once per agent, so each agent can get its own reward, or the environment can give every agent a shared team reward.
-- **Episode endings.** Each agent ends its own part of the episode by returning `terminated` or `truncated`. A finished agent no longer acts, and Python receives its final result unchanged on each later step. The episode ends when every agent has finished.
-- **Protocol errors.** A step that leaves out an unfinished agent's action, or acts for a finished or unknown agent, is rejected before any agent moves, and it ends the training session.
+- **Steps.** Python sends one action per unfinished agent. All of them act, in
+  scene-tree order, before any agent is observed, so every observation sees the
+  same world. `_get_step_result(agent)` then runs once per agent, so each agent
+  can get its own reward, or the environment can give every agent a shared team
+  reward.
+- **Episode endings.** Each agent ends its own part of the episode by returning
+  `terminated` or `truncated`. A finished agent no longer acts, and Python
+  receives its final result unchanged on each later step. The episode ends when
+  every agent has finished.
+- **Protocol errors.** A step that leaves out an unfinished agent's action, or
+  acts for a finished or unknown agent, is rejected before any agent moves, and
+  it ends the training session.
 
-Train agents with different spaces using RLlib (`schola rllib train`), which gives each agent its own policy and handles agents finishing on different steps. Schola's SB3 wrapper requires every agent to share one observation and action space, and every agent in an environment to finish on the same step.
+Train agents with different spaces using RLlib (`schola rllib train`), which
+gives each agent its own policy and handles agents finishing on different steps.
+Schola's SB3 wrapper requires every agent to share one observation and action
+space, and every agent in an environment to finish on the same step.
 
 ## Running a trained policy
 
-A policy exported to ONNX runs inside Godot without Python. Add a `ScholaOnnxPolicy` resource whose `model_path` points to the `.onnx` file, and a `ScholaInferenceStepper` node whose `policy` is that resource and whose `agents` lists the `ScholaAgent` nodes to drive. The stepper loads the model, checks it against the agents' spaces, and runs observe, infer, and act every physics frame. For a custom loop, call `ScholaOnnxPolicy.initialize(agent)` and then `infer(observation, state)` with an observation in the agent's final, adapted space.
+A policy exported to ONNX runs inside Godot without Python.
 
-Add a `ScholaStacker` Resource to the agent's `observation_adapters` array to give the policy recent observations. Keep the agent's `observation_space` and `_observe()` output in the original format. The agent applies Resources in array order and reports the final space to the trainer or policy. Set the output kind to Box for axis-based stacking or Dict for slot-suffixed keys. Slot zero is newest. An unset `default_point` uses the input space's default. Agents can share a stacker Resource and each agent keeps its own history. Training resets history automatically at episode start. With local inference, call the stepper's `reset_state(agent)` or `reset_states()` when starting an episode.
+1. Create a `ScholaOnnxPolicy` resource and set `model_path` to your `.onnx` file.
+2. Add a `ScholaInferenceStepper` node, set its `policy` to that resource, and list the `ScholaAgent` nodes to drive in `agents`.
 
-Exported games need two export preset filters: add `*.onnx` to the non-resource files to export, and exclude `addons/schola_training/*`. The ONNX Runtime library is exported automatically with the runtime add-on. Release exports also need the extension built with `target=template_release`. See [inference guide](docs/inference.md) for the full guide, recurrent models, the model contract, and error handling.
+The stepper loads the model, checks it against the agents' spaces, and every physics frame observes, runs the model, and applies the actions.
+
+**From code.** Add or remove agents while the game runs, for example when enemies spawn or die:
+
+```gdscript
+$ScholaInferenceStepper.add_agent($Enemy)
+$ScholaInferenceStepper.remove_agent($Enemy)
+```
+
+To run the model in your own loop instead of the stepper:
+
+```gdscript
+@export var policy: ScholaOnnxPolicy
+var state: ScholaPolicyState
+
+func _ready() -> void:
+    policy.initialize($Enemy)
+    state = policy.create_state()
+
+func take_turn() -> void:
+    var action = policy.infer($Enemy._observe(), state)
+    $Enemy._act(action)
+```
+
+`state` holds the memory of recurrent models; for other models you can leave it out. The observation must be in the agent's final space, so use the stepper for agents with observation adapters such as `ScholaStacker`.
+
+**Observation stacking.** To let the policy see recent observations, add a `ScholaStacker` to the agent's `observation_adapters`:
+
+- Keep `observation_space` and `_observe()` in the original format. Adapters apply in array order, and the agent reports the final space.
+- Output kind: Box stacks along an axis; Dict adds a slot suffix to each key. Slot 0 is the newest.
+- Empty slots use `default_point`, or the input space's default if it is unset.
+- Agents can share one stacker; each keeps its own history.
+- Training clears the history at each episode start. With local inference, call the stepper's `reset_state(agent)` or `reset_states()` yourself.
+
+**Exporting your game.** In the export preset, add `*.onnx` to the non-resource files and exclude `addons/schola_training/*`. ONNX Runtime ships automatically with the runtime add-on. Release exports need the extension built with `target=template_release`.
+
+See the [inference guide](docs/inference.md) for recurrent models, the model contract, and error handling.
 
 ## Dynamic training populations
 
 Training definitions declare all **possible agent IDs** and their spaces once.
-The active population may then change during an episode or between resets.
-By default, the initial `ScholaAgent` descendants supply those definitions.
-For future spawns, override `ScholaEnvironment._get_possible_agents()` to return
-an `Array[ScholaAgent]` of definition templates for all possible IDs. Templates
-may be outside the environment; the game owns their lifetime. Only actual
+The active population may then change during an episode or between resets. By
+default, the initial `ScholaAgent` descendants supply those definitions. For
+future spawns, override `ScholaEnvironment._get_possible_agents()` to return an
+`Array[ScholaAgent]` of definition templates for all possible IDs. Templates may
+be outside the environment; the game owns their lifetime. Only actual
 `ScholaAgent` descendants participate in the episode.
 
 For example, keep definition-template nodes in a sibling container and assign
@@ -478,27 +535,28 @@ func _get_possible_agents() -> Array[ScholaAgent]:
 The array must include every possible ID, including agents present initially.
 Each spawned copy gets a unique unused ID from this declared roster.
 
-Spawn a descendant with a declared ID, matching spaces, and matching `agent_type`.
-Set `agent_id` explicitly so a node name collision cannot silently change its
-identity. Schola returns a new agent's first observation with zero reward, and
-Python supplies its first action on the following step.
+Spawn a descendant with a declared ID, matching spaces, and matching
+`agent_type`. Set `agent_id` explicitly so a node name collision cannot silently
+change its identity. Schola returns a new agent's first observation with zero
+reward, and Python supplies its first action on the following step.
 
 In environments that override `_get_possible_agents()`, removing a live agent
-finishes its trajectory. If `_get_step_result()` already ran, the departure keeps
-the collected observation, reward, and info. Return `truncated: true` from that
-hook for an external cutoff such as despawning at a level boundary. If the node
-leaves before the hook runs, Schola sends the last observation with zero reward
-and marks it terminated. Use `queue_free()` for removal from a gameplay callback.
-An agent whose action was skipped due to detachment still finishes if reattached
-later in the same step. Fixed-population environments report a freed or removed
-agent as a training error.
+finishes its trajectory. If `_get_step_result()` already ran, the departure
+keeps the collected observation, reward, and info. Return `truncated: true` from
+that hook for an external cutoff such as despawning at a level boundary. If the
+node leaves before the hook runs, Schola sends the last observation with zero
+reward and marks it terminated. Use `queue_free()` for removal from a gameplay
+callback. An agent whose action was skipped due to detachment still finishes if
+reattached later in the same step. Fixed-population environments report a freed
+or removed agent as a training error.
 
 Keep a published agent's resolved ID stable until reset. Renaming it between
-requests or during dispatch closes the session before the stale action runs. An ID that terminates or truncates
-is retired until reset. A node spawned with a retired ID is ignored for the rest
-of that episode. Replacing a still-active node with another using the same ID
-closes the session. To train a respawn in the same episode, use a new declared ID
-such as `player_spawn_2` after `player_spawn_1` dies.
+requests or during dispatch closes the session before the stale action runs. An
+ID that terminates or truncates is retired until reset. A node spawned with a
+retired ID is ignored for the rest of that episode. Replacing a still-active
+node with another using the same ID closes the session. To train a respawn in
+the same episode, use a new declared ID such as `player_spawn_2` after
+`player_spawn_1` dies.
 
 At reset, IDs may be reused with entirely new nodes. The initial roster reflects
 the live population after reset and observation callbacks. Unused possible IDs
@@ -509,7 +567,8 @@ births.
 This preserves the existing Python/protobuf possible-agent contract. It supports
 a varying population within a declared capacity, rather than adding new space
 definitions during training. Use a client supporting dynamic multi-agent rosters
-(such as RLlib); SB3's fixed-size vector interface still requires fixed populations.
+(such as RLlib); SB3's fixed-size vector interface still requires fixed
+populations.
 
 ### Pause and resume training agents
 
@@ -524,22 +583,23 @@ waiting_unit.training_paused = true
 waiting_unit.training_paused = false
 ```
 
-Actions always match the last published roster. If a pause is requested after
-an observation was published, Schola still runs the action requested for that
+Actions always match the last published roster. If a pause is requested after an
+observation was published, Schola still runs the action requested for that
 observation and collects its result. The pause takes effect at the step
-boundary: the response omits the agent, and the client stops sending actions
-for it. On resumption, a fresh observation and the held reward and info
-complete that action. The next action is requested for the fresh observation.
-Agents paused before their first published observation have no pending action
-and join with zero reward when ready.
+boundary: the response omits the agent, and the client stops sending actions for
+it. On resumption, a fresh observation and the held reward and info complete
+that action. The next action is requested for the fresh observation. Agents
+paused before their first published observation have no pending action and join
+with zero reward when ready.
 
 Observed paused agents keep the episode open, including when all agents are
 paused. Continue stepping with empty action maps while Godot gameplay schedules
 resumption. Initially paused agents are omitted from reset and participate only
 after their first observation; unused IDs do not hold an episode open. Reset
-preserves the property unless your `_reset_episode` changes it. Removing a paused
-node still produces a terminal transition with any held reward. An ID that has
-finished stays retired until reset. Pause state does not permit same-episode node replacement.
+preserves the property unless your `_reset_episode` changes it. Removing a
+paused node still produces a terminal transition with any held reward. An ID
+that has finished stays retired until reset. Pause state does not permit
+same-episode node replacement.
 
 Use the updated Schola RLlib adapters for this scheduling behavior; they track
 agents ready for actions separately from all episode participants. SB3 still
@@ -550,7 +610,8 @@ project as above, install the Python test dependencies and the `rllib` extra,
 then run from the repository root:
 
 ```sh
-SCHOLA_TEST_GODOT=/path/to/godot python -m pytest Test/rllib/test_godot_dynamic_population.py -n 0
+SCHOLA_TEST_GODOT=/path/to/godot python -m pytest \
+  Test/rllib/test_godot_dynamic_population.py -n 0
 ```
 
 ## Directory structure

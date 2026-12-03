@@ -2,7 +2,7 @@
 
 - **Owner:** Bohdan
 - **Status:** Complete on main
-- **Last updated:** November 26, 2026
+- **Last updated:** December 1, 2026
 
 ## Story
 
@@ -25,6 +25,7 @@ As a Godot developer, I want a trained policy to drive my agent with Python clos
 - The core policy API, ONNX loading, per-agent recurrent state, and observe-infer-act loop are implemented and tested, including the automatic physics loop.
 - Real RLlib LSTM and Stable-Baselines3 PPO exports match Python's ONNX Runtime results.
 - Training-only dependencies are separated from the inference add-on.
+- The [inference guide](../inference.md) documents setup, the custom loop, errors, and the export filters that keep the training add-on out of shipped games.
 - Windows debug and release exports run the policy without Python or the training add-on.
 - The current RaceTrack inference scene runs the committed learned policy with Python closed. The November 26 evaluation completed 2 clean laps, all 30 dropped-obstacle trials, and all 10 random layouts; see [US13](US13.md). The earlier D3 demo remains historical inference evidence.
 
