@@ -255,3 +255,27 @@ func _viewport(viewport_name: String, size: Vector2i) -> SubViewport:
 	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	agent.add_child(viewport)
 	return viewport
+
+
+func test_image_values_match_get_pixel_exactly(
+	format: int,
+	_test_parameters := [[Image.FORMAT_RGB8], [Image.FORMAT_RGBA8]]
+) -> void:
+	var sensor := _camera(3, 2, 15)
+	var source := Image.create(3, 2, false, Image.FORMAT_RGBA8)
+	for y in 2:
+		for x in 3:
+			source.set_pixel(x, y, Color8(40 * x + 7, 90 * y + 3, 17 * (x + y), 255 - 60 * x))
+	source.convert(format)
+	var mipmapped := source.duplicate() as Image
+	mipmapped.generate_mipmaps()
+	for image in [source, mipmapped]:
+		for channels in [PackedInt32Array([0, 1, 2, 3]), PackedInt32Array([3]), PackedInt32Array([2, 0])]:
+			var expected := PackedFloat32Array()
+			for channel in channels:
+				for y in 2:
+					for x in 3:
+						expected.append(image.get_pixel(x, y)[channel])
+			assert_array(Array(sensor._image_values(image, channels))).is_equal(Array(expected))
+	assert_bool(mipmapped.has_mipmaps()).is_true()
+	assert_int(mipmapped.get_format()).is_equal(format)
