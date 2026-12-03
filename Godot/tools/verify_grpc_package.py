@@ -94,6 +94,23 @@ def main():
                 ],
                 directory,
             )
+        elif system == "macos":
+            # Apple's linker resolves archive cycles without grouping.
+            setup_grpc.run(
+                [
+                    os.environ.get("CXX", "c++"),
+                    "-std=c++17",
+                    f"-I{root / 'include'}",
+                    f"-I{directory}",
+                    *sources,
+                    "-o",
+                    executable,
+                    *sorted((root / "lib").glob("*.a")),
+                    "-framework",
+                    "CoreFoundation",
+                ],
+                directory,
+            )
         else:
             raise RuntimeError(f"No committed-package smoke test for {system}")
         setup_grpc.run([executable], directory)

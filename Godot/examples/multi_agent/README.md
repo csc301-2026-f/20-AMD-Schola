@@ -52,6 +52,6 @@ Schola's Python package is not installed yet).
    schola rllib train ppo --timesteps 4000 editor --port 8000
    ```
 
-`godot` stands for the path to your Godot 4.7 executable. Schola's Python CLI
-does not start on macOS: `schola/core/utils/ubt.py` rejects the platform when
-it is imported.
+`godot` stands for the path to your Godot 4.7 executable. On Linux or macOS
+arm64, use forward slashes and build with `platform=linux` or
+`platform=macos arch=arm64`.

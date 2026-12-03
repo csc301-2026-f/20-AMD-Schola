@@ -156,6 +156,22 @@ class GrpcSetupTests(unittest.TestCase):
         self.assertIn("-DCMAKE_OSX_ARCHITECTURES=arm64", arguments)
         self.assertFalse(any("MSVC" in str(argument) for argument in arguments))
 
+    def test_macos_pins_the_deployment_target_shared_with_godot_cpp(self):
+        lock = json.loads(setup_grpc.LOCK_FILE.read_text(encoding="utf-8"))
+        target = lock["godot_cpp"]["macos_deployment_target"]
+        arguments = setup_grpc.configure_arguments(
+            "macos", "arm64", Path("source"), Path("build"), Path("install")
+        )
+        self.assertIn(f"-DCMAKE_OSX_DEPLOYMENT_TARGET={target}", arguments)
+        for system in ("linux", "windows"):
+            with self.subTest(system=system):
+                other = setup_grpc.configure_arguments(
+                    system, "x86_64", Path("source"), Path("build"), Path("install")
+                )
+                self.assertFalse(
+                    any("OSX_DEPLOYMENT_TARGET" in str(value) for value in other)
+                )
+
     def test_cache_key_follows_the_pins_and_the_platform_build_options(self):
         grpc = {"tag": "v1.80.0", "commit": "f5e2d6e"}
         protobuf = {"version": "31.1"}

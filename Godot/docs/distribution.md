@@ -35,7 +35,7 @@ INSTALL.md                   This guide
 BUILD.txt                    Source commit, platform, architecture, package scope
 ```
 
-Windows and Linux x86_64 ZIPs also include:
+Each ZIP also includes:
 
 ```text
 addons/schola_training/
@@ -45,7 +45,7 @@ python/                        Schola wheel from the same commit
 licenses/grpc/                 gRPC and bundled dependency notices
 ```
 
-macOS arm64 includes the runtime and editor addon. The pinned prebuilt gRPC packages and the supported Python training workflow cover Windows and Linux. The ZIPs leave out the Godot editor, Python interpreter, and trainer dependencies such as PyTorch, Stable-Baselines3, and Ray. Install Godot and Python separately, then install the trainer extra you use. The training libraries already contain native gRPC and Protocol Buffers, so the headers, static archives, and code generators are only needed for source builds. Example scenes, policies, and tests live in the repository so developers can choose what to add to their own projects.
+The pinned prebuilt gRPC packages and the Python training workflow cover Windows x86_64, Linux x86_64, and macOS arm64. The ZIPs leave out the Godot editor, Python interpreter, and trainer dependencies such as PyTorch, Stable-Baselines3, and Ray. Install Godot and Python separately, then install the trainer extra you use. The training libraries already contain native gRPC and Protocol Buffers, so the headers, static archives, and code generators are only needed for source builds. Example scenes, policies, and tests live in the repository so developers can choose what to add to their own projects.
 
 ## Install into your project
 
@@ -85,13 +85,13 @@ scons -C Godot schola schola_training platform=linux target=template_release
 python Godot/tools/package_plugin.py --platform linux --arch x86_64 --output Godot/build/Schola-Godot-linux-x86_64.zip
 ```
 
-Use `platform=windows` on Windows. The packager uses `pip wheel --no-deps` to build the Python wheel on Linux and Windows. On macOS, skip gRPC setup, use `platform=macos arch=arm64`, and build `schola` alone. Match the packager arguments to the build. Inspect the resulting archive and install it into a separate clean project before distributing it. CI automates the native installation check for each package platform.
+Use `platform=windows` on Windows and `platform=macos arch=arm64` on macOS. The packager uses `pip wheel --no-deps` to build the Python wheel. Match the packager arguments to the build. Inspect the resulting archive and install it into a separate clean project before distributing it. CI automates the native installation check for each package platform.
 
 ## Troubleshooting
 
 - **Missing native classes:** check Godot version, platform/architecture, the extension descriptor, and that the complete `bin/<platform>/` directory was copied. Read the editor's first native-library error before investigating scene scripts.
 - **Missing ONNX Runtime:** restore the complete plugin package; copying only the Schola native library is insufficient.
-- **Missing training connector:** on Windows or Linux x86_64, check that both addon directories were installed from the same ZIP. Use a current ZIP if yours predates training support. The macOS ZIP includes the runtime and editor addon.
+- **Missing training connector:** check that both addon directories were installed from the same ZIP. Use a current ZIP if yours predates training support on your platform.
 - **Model does not load:** check that the file exists and matches the agent's effective observation/action spaces, including stacking and recurrent state. Read the model-loading diagnostic.
 - **Python cannot connect:** start the training scene first, use the same localhost port in Python and Godot, and connect within `start_timeout_sec`. See [training configuration](../README.md#train-with-python).
 - **Headless import crashes after completing:** the known Godot first-import shutdown issue can require a retry. CI retries the known crash codes up to three times and fails persistent errors.

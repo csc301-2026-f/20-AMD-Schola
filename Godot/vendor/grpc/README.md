@@ -4,7 +4,7 @@ This directory holds Godot-specific dependency packages tracked in Git LFS. Norm
 CI verifies and unpacks them; it never builds gRPC from source. These packages
 are independent of Unreal's binaries in `Source/ThirdParty/gRPC`.
 CI fetches only its platform's ZIP through checkout's LFS support; the other
-platform and Unreal's bundled archives remain unfetched. Local clones need Git
+platforms and Unreal's bundled archives remain unfetched. Local clones need Git
 LFS installed; an existing checkout can fetch just these packages with
 `git lfs pull --include="Godot/vendor/grpc/*.zip" --exclude=""`.
 
@@ -14,6 +14,7 @@ LFS installed; an existing checkout can fetch just these packages with
 | --- | --- | --- |
 | `linux-x86_64.zip` | GitHub-hosted Ubuntu 22.04, GCC, C++17 | Linux x86_64, glibc 2.35 or newer |
 | `windows-x86_64.zip` | GitHub-hosted Windows 2022, Visual Studio 2022, C++17 | Windows x86_64, static MSVC runtime (`/MT`) |
+| `macos-arm64.zip` | GitHub-hosted macOS 15, Apple Clang, C++17 | macOS arm64 (Apple Silicon) |
 
 Each ZIP contains headers, static libraries, `protoc`, `grpc_cpp_plugin`, license
 files for gRPC and its bundled dependencies, a version stamp, and
@@ -25,7 +26,8 @@ The same provenance is exposed in adjacent `*.build.json` files for code review.
 The initial packages were produced by [build run 42129354293](https://github.com/csc301-2026-f/20-AMD-Schola/actions/runs/42129354293).
 Their manifests retain the original artifact hashes and record the pinned
 utf8_range license added during packaging. This changes package checksums without
-changing the compiled binaries.
+changing the compiled binaries. The macOS arm64 package was produced by
+[build run 47164661066](https://github.com/csc301-2026-f/20-AMD-Schola/actions/runs/47164661066).
 
 Install the host package from the repository root:
 
@@ -34,7 +36,7 @@ uv run --no-project --python 3.12 python Godot/tools/setup_grpc.py
 ```
 
 Installation checks the archive checksum, dependency pins, build configuration,
-and required files before replacing `Godot/thirdparty/grpc/`. Linux generators
+and required files before replacing `Godot/thirdparty/grpc/`. Linux and macOS generators
 receive executable permissions after extraction. No CMake, compiler, or network
 access is needed to install. Compiling Schola itself still needs a compiler.
 
@@ -44,9 +46,9 @@ can use an explicit source build.
 
 ## Rebuilding
 
-The **Rebuild vendored gRPC** workflow is manual-only. It builds both platforms
+The **Rebuild vendored gRPC** workflow is manual-only. It builds every platform
 from the pinned source, verifies generation and static linking, and uploads ZIPs
-and manifests as artifacts. Review and commit both platforms' packages and
+and manifests as artifacts. Review and commit every platform's packages and
 manifests together after changing the pins or build options. Record the build run
 in the dependency update PR. Artifacts are not automatically committed or promoted.
 Future Windows rebuilds use Ninja with MSVC to schedule individual source files
@@ -62,8 +64,7 @@ uv run --no-project --python 3.12 python Godot/tools/package_grpc.py --output Go
 
 On Windows, run from an x64 Visual Studio Developer shell. A short dedicated
 `--work-dir` avoids path-length failures. Source setup deletes and recreates that
-directory, so it must not contain other work. The source-build path preserves the
-existing macOS support; no macOS prebuilt package is committed.
+directory, so it must not contain other work.
 
 ## What stays in Actions caches
 
