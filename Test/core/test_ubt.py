@@ -46,6 +46,14 @@ class TestGetUnrealPlatform:
 class TestUBTCommand:
     """Tests for UBTCommand dataclass"""
 
+    @pytest.fixture(autouse=True)
+    def unreal_host(self):
+        # UBTCommand resolves the host platform when it is created. These tests
+        # check argument building, so run them as a supported (Linux) host on
+        # macOS too; TestGetUnrealPlatform covers the host detection itself.
+        with patch("platform.system", return_value="Linux"):
+            yield
+
     def test_basic_initialization(self):
         """Test basic UBTCommand initialization"""
         cmd = UBTCommand(
