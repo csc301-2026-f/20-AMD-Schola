@@ -14,7 +14,7 @@ LFS installed; an existing checkout can fetch just these packages with
 | --- | --- | --- |
 | `linux-x86_64.zip` | GitHub-hosted Ubuntu 22.04, GCC, C++17 | Linux x86_64, glibc 2.35 or newer |
 | `windows-x86_64.zip` | GitHub-hosted Windows 2022, Visual Studio 2022, C++17 | Windows x86_64, static MSVC runtime (`/MT`) |
-| `macos-arm64.zip` | GitHub-hosted macOS 15, Apple Clang, C++17 | macOS arm64 (Apple Silicon) |
+| `macos-arm64.zip` | GitHub-hosted macOS 15, Apple Clang, C++17 | macOS arm64 (Apple Silicon), macOS 14 or newer |
 
 Each ZIP contains headers, static libraries, `protoc`, `grpc_cpp_plugin`, license
 files for gRPC and its bundled dependencies, a version stamp, and
@@ -53,6 +53,14 @@ manifests together after changing the pins or build options. Record the build ru
 in the dependency update PR. Artifacts are not automatically committed or promoted.
 Future Windows rebuilds use Ninja with MSVC to schedule individual source files
 in parallel; the initial Windows artifact used CMake's Visual Studio generator.
+
+The macOS build passes `CMAKE_OSX_DEPLOYMENT_TARGET` from `godot_cpp.macos_deployment_target`
+in `dependencies.lock.json`, and SConstruct passes the same value to godot-cpp. Without
+it, CMake targets the runner's own macOS, and every training library linked against the
+archives inherits that minimum. `verify_grpc_package.py` fails if any archive targets
+a newer macOS than the pin, or if `lib/` contains a shared library the linker could
+pick instead of a static archive. Changing the pin changes only the macOS
+configuration key, so only the macOS package needs rebuilding.
 
 To rebuild locally with CMake and a compatible compiler:
 
