@@ -86,7 +86,9 @@ returns: the sum over both opposing teams is zero by construction.
 Each run requires a new output directory and records configuration, dependency
 versions, Godot logs, per-iteration metrics, checkpoints every five iterations
 and a final checkpoint on normal exit or interruption. Iterations are a smoke-run
-budget, not a claim of equivalent experience across future population settings.
+budget. RLlib logs are stored inside the run directory under `rllib_logs`,
+instead of the default `~/ray_results`. Iterations are not a claim of equivalent
+experience across future population settings.
 No resume, ONNX playback or opponent-pool self-play is provided yet.
 
 For the three UTM machines, start with seeds 1, 2 and 3 using the same settings.

@@ -31,6 +31,7 @@ def main():
     import ray
     import torch
     from ray.rllib.algorithms.ppo import PPOConfig
+    from ray.tune.logger import UnifiedLogger
     from schola.core.protocols.protobuf.grpc_protocol import GrpcProtocol
     from schola.core.simulators.external_simulator import ExternalSimulator
     from schola.rllib.env_runner import ScholaEnvRunner
@@ -40,6 +41,12 @@ def main():
     project = Path(__file__).resolve().parents[2]
     output = args.output.resolve()
     output.mkdir(parents=True, exist_ok=False)
+
+    def create_logger(config):
+        logdir = output / "rllib_logs"
+        logdir.mkdir(exist_ok=True)
+        return UnifiedLogger(config, logdir=str(logdir), loggers=None)
+
     metadata = {
         **vars(args),
         "godot": str(args.godot.resolve()),
@@ -118,7 +125,7 @@ def main():
                 stdout=log,
                 stderr=subprocess.STDOUT,
             )
-            algorithm = config.build_algo()
+            algorithm = config.build_algo(logger_creator=create_logger)
             started = time.perf_counter()
             with (output / "metrics.jsonl").open("w", encoding="utf-8") as metrics:
                 for iteration in range(1, args.iterations + 1):
