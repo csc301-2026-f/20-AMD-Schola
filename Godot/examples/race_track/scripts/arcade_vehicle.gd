@@ -3,6 +3,15 @@ class_name ArcadeVehicle
 extends VehicleBody3D
 
 const KMH_PER_METRE_PER_SECOND := 3.6
+const DRIFT_START_BRAKE := 1.0
+const DRIFT_START_STEERING := 0.035
+const STRAIGHT_STEERING := 0.02
+const DRIFT_IN_RATE := 3.0
+const DRIFT_OUT_RATE := 2.0
+const DUST_MINIMUM_DRIFT := 0.1
+const DUST_MINIMUM_SPEED := 3.0
+const DUST_SCALE_NO_DRIFT := 0.7
+const DUST_SCALE_FULL_DRIFT := 1.5
 
 ## Flat-track arcade grip with a mild brake-and-turn drift assist.
 @export var lateral_grip: float = 6.0
@@ -32,19 +41,18 @@ func reset_handling() -> void:
 	_straight_time = 0.0
 	_apply_rear_grip()
 	for dust in _drift_dust.values():
-		dust.emitting = false
 		dust.restart()
 		dust.emitting = false
 
 func _update_drift(delta: float, grounded: bool) -> void:
 	var speed := linear_velocity.dot(global_basis.z)
 	# Brake initiates the slide; continued braking is not required to hold it.
-	if grounded and speed >= drift_minimum_speed and brake > 1.0 and absf(steering) > 0.035:
+	if grounded and speed >= drift_minimum_speed and brake > DRIFT_START_BRAKE and absf(steering) > DRIFT_START_STEERING:
 		_drift_active = true
-	_straight_time = _straight_time + delta if absf(steering) < 0.02 else 0.0
+	_straight_time = _straight_time + delta if absf(steering) < STRAIGHT_STEERING else 0.0
 	if not grounded or speed < drift_exit_speed or _straight_time >= drift_straighten_delay:
 		_drift_active = false
-	drift_amount = move_toward(drift_amount, 1.0 if _drift_active else 0.0, delta * (3.0 if _drift_active else 2.0))
+	drift_amount = move_toward(drift_amount, 1.0 if _drift_active else 0.0, delta * (DRIFT_IN_RATE if _drift_active else DRIFT_OUT_RATE))
 	_apply_rear_grip()
 
 func _apply_rear_grip() -> void:
@@ -59,8 +67,8 @@ func _physics_process(delta: float) -> void:
 	_update_drift(delta, grounded)
 	for wheel in _drift_dust:
 		var dust: CPUParticles3D = _drift_dust[wheel]
-		dust.emitting = wheel.is_in_contact() and drift_amount > 0.1 and linear_velocity.length() > 3.0
-		dust.scale_amount_max = lerpf(0.7, 1.5, drift_amount)
+		dust.emitting = wheel.is_in_contact() and drift_amount > DUST_MINIMUM_DRIFT and linear_velocity.length() > DUST_MINIMUM_SPEED
+		dust.scale_amount_max = lerpf(DUST_SCALE_NO_DRIFT, DUST_SCALE_FULL_DRIFT, drift_amount)
 	if not grounded:
 		return
 	var sideways := global_basis.x

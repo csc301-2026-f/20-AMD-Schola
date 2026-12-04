@@ -1,12 +1,9 @@
 # Copyright (c) 2026 Advanced Micro Devices, Inc. All Rights Reserved.
 extends Control
 
-const GAS := Color(0.3, 0.85, 0.4)
 const BRAKE := Color(0.95, 0.3, 0.25)
 const MARK := Color(1.0, 0.7, 0.2)
 const EMPTY := Color(1.0, 1.0, 1.0, 0.15)
-const MUTED := Color(1.0, 1.0, 1.0, 0.7)
-const PANEL: StyleBoxFlat = preload("res://examples/race_track/scenes/hud_panel.tres")
 
 @export var controls_path: NodePath
 @onready var controls: RaceTrackControls = get_node(controls_path)
@@ -21,8 +18,7 @@ func _draw() -> void:
 	var steering := clampf(controls.action[0], -1.0, 1.0)
 	var pedal := clampf(controls.action[1], -1.0, 1.0)
 	var font := get_theme_default_font()
-	draw_style_box(PANEL, Rect2(Vector2.ZERO, size))
-	draw_string(font, Vector2(14.0, 26.0), "AGENT ACTIONS", HORIZONTAL_ALIGNMENT_LEFT, -1.0, 14, MUTED)
+	RaceTrackHud.draw_panel(self, "AGENT ACTIONS")
 	var center := Vector2(62.0, 84.0)
 	var turn := steering * PI * 0.5
 	draw_arc(center, 34.0, 0.0, TAU, 48, Color.WHITE, 7.0, true)
@@ -34,7 +30,7 @@ func _draw() -> void:
 	var direction := "" if percent == 0 else ("LEFT " if steering < 0.0 else "RIGHT ")
 	_label(font, 62.0, "STEER", direction + "%d%%" % percent)
 	_pedal(font, 140.0, maxf(-pedal, 0.0), BRAKE, "BRAKE")
-	_pedal(font, 192.0, maxf(pedal, 0.0), GAS, "GAS")
+	_pedal(font, 192.0, maxf(pedal, 0.0), RaceTrackHud.GREEN, "GAS")
 	draw_line(Vector2(222.0, 46.0), Vector2(222.0, 166.0), EMPTY, 2.0)
 	draw_string(font, Vector2(222.0, 100.0), str(roundi(car.linear_velocity.length() * ArcadeVehicle.KMH_PER_METRE_PER_SECOND)), HORIZONTAL_ALIGNMENT_CENTER, 78.0, 34)
 	_label(font, 261.0, "SPEED", "km/h")
@@ -47,5 +43,5 @@ func _pedal(font: Font, x: float, amount: float, color: Color, title: String) ->
 
 
 func _label(font: Font, x: float, title: String, value: String) -> void:
-	draw_string(font, Vector2(x - 50.0, 144.0), title, HORIZONTAL_ALIGNMENT_CENTER, 100.0, 12, MUTED)
+	draw_string(font, Vector2(x - 50.0, 144.0), title, HORIZONTAL_ALIGNMENT_CENTER, 100.0, 12, RaceTrackHud.MUTED)
 	draw_string(font, Vector2(x - 50.0, 162.0), value, HORIZONTAL_ALIGNMENT_CENTER, 100.0, 14)

@@ -1,8 +1,6 @@
 # Copyright (c) 2026 Advanced Micro Devices, Inc. All Rights Reserved.
 extends Label
 
-const PANEL: StyleBoxFlat = preload("res://examples/race_track/scenes/hud_panel.tres")
-
 @export var stepper_paths: Array[NodePath] = []
 @export var names := PackedStringArray()
 @export var agent_path: NodePath
@@ -16,7 +14,7 @@ var _restart := false
 func _ready() -> void:
 	for path in stepper_paths:
 		steppers.append(get_node(path))
-	add_theme_stylebox_override("normal", PANEL)
+	add_theme_stylebox_override("normal", RaceTrackHud.PANEL)
 	add_theme_font_size_override("font_size", 14)
 	select(selected)
 

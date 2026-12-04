@@ -38,7 +38,7 @@ func add() -> void:
 	var offset := _next_free_offset(added)
 	if offset < 0.0:
 		return
-	var car: VehicleBody3D = car_scene.instantiate()
+	var car: ArcadeVehicle = car_scene.instantiate()
 	var paint := StandardMaterial3D.new()
 	paint.albedo_color = PAINTS[added.size() % PAINTS.size()]
 	for part in ["Body", "Cabin"]:

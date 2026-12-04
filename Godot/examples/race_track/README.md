@@ -256,6 +256,7 @@ The training and inference scenes show the agent's latest action in the bottom-l
 | `scripts/car_spawner.gd` | + and - in the inference scene | None |
 | `scripts/obstacle_dropper.gd` | Dropping and removing obstacles with the mouse | None |
 | `scripts/reward_chart.gd` | The training scenes' reward chart | None |
+| `scripts/race_track_hud.gd` | Panel style, colours and title shared by the on-screen panels | None |
 | `scripts/editor_trainer.gd` | Starts `train.py` when the training scene runs from the editor | None |
 | `scripts/multi_agent_environment.gd`, `scripts/multi_agent_trainer.gd`, `scripts/multi_agent_status.gd` | Per-car rewards and endings, editor training and on-screen rewards of the three-car scenes | None |
 | `demo_check.gd` | Python-free policy scoring | None |

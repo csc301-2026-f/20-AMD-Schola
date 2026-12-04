@@ -2,10 +2,13 @@
 extends Node
 
 const AHEAD := 50.0
-const SPACING := 25.0
 const CAR_LENGTH := 5.0
 const FALL_HEIGHT := 12.0
 const FALL_SECONDS := 0.6
+const MARKER_MARGIN := 0.6
+const MARKER_THICKNESS := 0.02
+const MARKER_LIFT := 0.03
+const MARKER_COLOR := Color(0.95, 0.2, 0.1, 0.6)
 
 @export var agent_path: NodePath
 
@@ -18,8 +21,9 @@ var _removed: Array[StaticBody3D] = []
 func _unhandled_input(event: InputEvent) -> void:
 	var click := event as InputEventMouseButton
 	if click != null and click.pressed and click.button_index == MOUSE_BUTTON_LEFT:
-		var third := floori(3.0 * click.position.x / get_viewport().get_visible_rect().size.x)
-		drop(RaceTrackPath.LANES[clampi(third, 0, 2)])
+		var lanes := RaceTrackPath.LANES.size()
+		var lane := floori(lanes * click.position.x / get_viewport().get_visible_rect().size.x)
+		drop(RaceTrackPath.LANES[clampi(lane, 0, lanes - 1)])
 	if click != null and click.pressed and click.button_index == MOUSE_BUTTON_RIGHT:
 		_right_clicks.append(click.position)
 	var key := event as InputEventKey
@@ -42,21 +46,27 @@ func drop(side: float) -> void:
 	var body := track.add_obstacle(offset, side)
 	var landing := body.global_position
 	body.global_position = landing + Vector3.UP * FALL_HEIGHT
-	var marker := MeshInstance3D.new()
-	var mark := BoxMesh.new()
-	mark.size = Vector3(track.obstacle_size.x + 0.6, 0.02, track.obstacle_size.z + 0.6)
-	var material := StandardMaterial3D.new()
-	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	material.albedo_color = Color(0.95, 0.2, 0.1, 0.6)
-	mark.material = material
-	marker.mesh = mark
-	track.add_child(marker)
-	marker.global_transform = Transform3D(body.global_basis, landing - Vector3.UP * (track.obstacle_size.y * 0.5 - 0.03))
+	var marker := _make_marker(body, landing)
 	var fall := create_tween()
 	fall.tween_property(body, "global_position", landing, FALL_SECONDS).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	fall.tween_callback(marker.queue_free)
 	dropped.append({"body": body, "marker": marker, "offset": offset})
+
+
+func _make_marker(body: StaticBody3D, landing: Vector3) -> MeshInstance3D:
+	var track := agent.track
+	var mark := BoxMesh.new()
+	mark.size = Vector3(track.obstacle_size.x + MARKER_MARGIN, MARKER_THICKNESS, track.obstacle_size.z + MARKER_MARGIN)
+	var material := StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.albedo_color = MARKER_COLOR
+	mark.material = material
+	var marker := MeshInstance3D.new()
+	marker.mesh = mark
+	track.add_child(marker)
+	marker.global_transform = Transform3D(body.global_basis, landing - Vector3.UP * (track.obstacle_size.y * 0.5 - MARKER_LIFT))
+	return marker
 
 
 func clear() -> void:
@@ -98,7 +108,7 @@ func _allowed(offset: float) -> bool:
 	if not track.is_clear(offset):
 		return false
 	for item in dropped:
-		if absf(track.offset_between(offset, item.offset)) < SPACING:
+		if absf(track.offset_between(offset, item.offset)) < RaceTrackPath.OBSTACLE_SPACING:
 			return false
 	for other: RaceTrackAgent in get_tree().get_nodes_in_group("race_car_agent"):
 		var gap := track.offset_between(track.progress_of(other.car.global_position), offset)
