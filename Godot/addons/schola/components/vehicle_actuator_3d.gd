@@ -5,6 +5,9 @@ extends ScholaActuator
 
 enum PedalMode { SIGNED, SEPARATE, NONE }
 
+const TOP_SPEED_EXPONENT := 4.0
+const STEERING_FRACTION_FLOOR := 0.05
+
 ## Drives a VehicleBody3D from normalized actions, in this order: steering [-1, 1]
 ## when has_steering, then the pedal values selected by pedal_mode.
 @export var has_steering := true:
@@ -14,7 +17,7 @@ enum PedalMode { SIGNED, SEPARATE, NONE }
 ## Signed: one [-1, 1] value, positive throttle and negative brake.
 ## Separate: throttle [0, 1] then brake [0, 1], so both can be pressed together.
 ## None: the policy only steers; throttle and brake stay at zero.
-@export_enum("Signed", "Separate", "None") var pedal_mode: int = PedalMode.SIGNED:
+@export var pedal_mode: PedalMode = PedalMode.SIGNED:
 	set(value):
 		pedal_mode = value
 		_refresh_space()
@@ -30,7 +33,7 @@ enum PedalMode { SIGNED, SEPARATE, NONE }
 @export_enum("Negative:-1", "Positive:1") var steering_sign: int = -1
 ## Zero disables speed-sensitive steering / the engine speed cap.
 @export var steering_speed_reference: float = 0.0
-@export_range(0.05, 1.0) var minimum_steering_fraction: float = 0.25
+@export_range(STEERING_FRACTION_FLOOR, 1.0) var minimum_steering_fraction: float = 0.25
 @export var top_speed: float = 0.0
 @export var body_path: NodePath
 var _steering := 0.0
@@ -118,7 +121,7 @@ func _apply() -> void:
 		steering_fraction = lerpf(1.0, minimum_steering_fraction, clampf(speed / steering_speed_reference, 0.0, 1.0))
 	var speed_limit := 1.0
 	if top_speed > 0.0:
-		speed_limit = clampf(1.0 - pow(speed / top_speed, 4.0), 0.0, 1.0)
+		speed_limit = clampf(1.0 - pow(speed / top_speed, TOP_SPEED_EXPONENT), 0.0, 1.0)
 	car.steering = steering_sign * _steering * deg_to_rad(maximum_steering_degrees) * steering_fraction
 	car.engine_force = _throttle * maximum_engine_force * speed_limit
 	car.brake = _brake * maximum_brake
@@ -138,8 +141,8 @@ func _get_component_errors() -> PackedStringArray:
 	var box := space as ScholaBoxSpace
 	if box == null or box.shape != PackedInt32Array([get_action_count()]):
 		errors.append("Vehicle space must match has_steering and pedal_mode.")
-	if not is_finite(minimum_steering_fraction) or minimum_steering_fraction < 0.05 or minimum_steering_fraction > 1.0:
-		errors.append("minimum_steering_fraction must be between 0.05 and 1.")
+	if not is_finite(minimum_steering_fraction) or minimum_steering_fraction < STEERING_FRACTION_FLOOR or minimum_steering_fraction > 1.0:
+		errors.append("minimum_steering_fraction must be between %s and 1." % STEERING_FRACTION_FLOOR)
 	if steering_sign != -1 and steering_sign != 1:
 		errors.append("steering_sign must be -1 or 1.")
 	if not get_node_or_null(body_path) is VehicleBody3D:

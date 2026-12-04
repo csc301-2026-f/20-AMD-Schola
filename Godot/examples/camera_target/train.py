@@ -17,6 +17,7 @@ from stable_baselines3.common.callbacks import CheckpointCallback
 from stable_baselines3.common.vec_env import VecMonitor
 
 CAMERA = "00000000:Camera"
+HOST = "127.0.0.1"
 
 
 def smoke(env):
@@ -74,7 +75,7 @@ def main():
     env = None
     try:
         env = VecMergeDictActionWrapper(
-            VecEnv(ExternalSimulator(), GrpcProtocol("127.0.0.1", args.port))
+            VecEnv(ExternalSimulator(), GrpcProtocol(HOST, args.port))
         )
         if args.smoke:
             smoke(env)

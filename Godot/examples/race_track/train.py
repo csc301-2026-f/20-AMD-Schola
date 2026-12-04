@@ -18,6 +18,7 @@ from schola.sb3.export import save_model_as_onnx
 from schola.sb3.utils import VecMergeDictActionWrapper
 
 SCENE = "res://examples/race_track/scenes/race_track_train.tscn"
+HOST = "127.0.0.1"
 CHECK_STEPS = 100_000
 TEST_DRIVE_LAYOUTS = 5
 FRAMES_PER_SECOND = 60
@@ -33,7 +34,7 @@ def launch(godot, port, *flags):
 
 def connect(port):
     return VecMergeDictActionWrapper(
-        VecEnv(ExternalSimulator(), GrpcProtocol("127.0.0.1", port))
+        VecEnv(ExternalSimulator(), GrpcProtocol(HOST, port))
     )
 
 
@@ -43,7 +44,7 @@ def connect_all(ports):
     return VecMergeDictActionWrapper(
         AsyncVecEnv(
             [ExternalSimulator() for _ in ports],
-            [AsyncGrpcProtocol("127.0.0.1", port) for port in ports],
+            [AsyncGrpcProtocol(HOST, port) for port in ports],
         )
     )
 

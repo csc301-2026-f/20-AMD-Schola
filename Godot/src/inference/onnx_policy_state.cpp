@@ -25,13 +25,12 @@ Status OnnxPolicyState::copy_from(const PolicyState &p_other) {
 	if (other == nullptr) {
 		return Status::error(StatusCode::INVALID_ARGUMENT, "OnnxPolicyState::copy_from: expected an OnnxPolicyState, got " + p_other.to_string());
 	}
-	if (other->buffers.size() != buffers.size()) {
-		return Status::error(StatusCode::INVALID_ARGUMENT, "OnnxPolicyState::copy_from: " + other->to_string() + " does not match " + to_string());
+	bool matches = other->buffers.size() == buffers.size();
+	for (size_t i = 0; matches && i < buffers.size(); ++i) {
+		matches = other->buffers[i].sequence_length == buffers[i].sequence_length && other->buffers[i].state_size == buffers[i].state_size;
 	}
-	for (size_t i = 0; i < buffers.size(); ++i) {
-		if (other->buffers[i].sequence_length != buffers[i].sequence_length || other->buffers[i].state_size != buffers[i].state_size) {
-			return Status::error(StatusCode::INVALID_ARGUMENT, "OnnxPolicyState::copy_from: " + other->to_string() + " does not match " + to_string());
-		}
+	if (!matches) {
+		return Status::error(StatusCode::INVALID_ARGUMENT, "OnnxPolicyState::copy_from: " + other->to_string() + " does not match " + to_string());
 	}
 	for (size_t i = 0; i < buffers.size(); ++i) {
 		std::copy(other->buffers[i].values.begin(), other->buffers[i].values.end(), buffers[i].values.begin());
