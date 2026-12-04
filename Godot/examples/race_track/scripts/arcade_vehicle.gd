@@ -29,11 +29,13 @@ var _straight_time := 0.0
 var _rear_grip: Dictionary = {}
 var _drift_dust: Dictionary = {}
 
+
 func _ready() -> void:
 	for child in get_children():
 		if child is VehicleWheel3D and child.use_as_traction and not child.use_as_steering:
 			_rear_grip[child] = child.wheel_friction_slip
 			_drift_dust[child] = _make_dust(child)
+
 
 func reset_handling() -> void:
 	drift_amount = 0.0
@@ -43,6 +45,11 @@ func reset_handling() -> void:
 	for dust in _drift_dust.values():
 		dust.restart()
 		dust.emitting = false
+
+
+func speed_kmh() -> float:
+	return linear_velocity.length() * KMH_PER_METRE_PER_SECOND
+
 
 func _update_drift(delta: float, grounded: bool) -> void:
 	var speed := linear_velocity.dot(global_basis.z)
@@ -55,9 +62,11 @@ func _update_drift(delta: float, grounded: bool) -> void:
 	drift_amount = move_toward(drift_amount, 1.0 if _drift_active else 0.0, delta * (DRIFT_IN_RATE if _drift_active else DRIFT_OUT_RATE))
 	_apply_rear_grip()
 
+
 func _apply_rear_grip() -> void:
 	for wheel in _rear_grip:
 		wheel.wheel_friction_slip = _rear_grip[wheel] * lerpf(1.0, drift_rear_tire_fraction, drift_amount)
+
 
 func _physics_process(delta: float) -> void:
 	var grounded := false
@@ -78,6 +87,7 @@ func _physics_process(delta: float) -> void:
 	# Ease out the assist near the yaw limit rather than clamping physical rotation.
 	var yaw_margin := clampf(1.0 - absf(angular_velocity.y) / maxf(drift_maximum_yaw_speed, 0.01), 0.0, 1.0)
 	apply_torque(Vector3.UP * steering * mass * drift_yaw_assist * drift_amount * yaw_margin)
+
 
 ## Small world-space puffs remain behind the moving car and fade out naturally.
 func _make_dust(wheel: VehicleWheel3D) -> CPUParticles3D:

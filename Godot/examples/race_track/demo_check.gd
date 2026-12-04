@@ -1,6 +1,8 @@
 # Copyright (c) 2026 Advanced Micro Devices, Inc. All Rights Reserved.
 extends SceneTree
 
+enum Outcome { RUN_UP_FAILED, NOT_DODGED, DODGED }
+
 const SCENE := "res://examples/race_track/scenes/race_track_inference.tscn"
 const FRAMES_PER_SECOND := 60.0
 const DEMO_SECONDS := 120.0
@@ -15,6 +17,9 @@ const TRIAL_SECONDS := 30.0
 const LAYOUT_SECONDS := 60.0
 const LAYOUT_MIN_METRES := 600.0
 const OFF_TRACK_DISTANCE := 4.5
+const DRIFT_THRESHOLD := 0.5
+const SCREENING_MIN_DODGED := 27
+const SCREENING_MIN_LAYOUTS := 8
 const SCREENING_TRIGGERS: Array[float] = [400.0, 420.0, 440.0, 460.0, 480.0, 800.0, 830.0, 860.0, 890.0, 20.0]
 const HELD_OUT_TRIGGERS: Array[float] = [410.0, 430.0, 450.0, 470.0, 490.0, 815.0, 845.0, 875.0, 10.0, 40.0]
 const SCREENING_SEEDS: Array[int] = [5000, 5001, 5002, 5003, 5004, 5005, 5006, 5007, 5008, 5009]
@@ -24,6 +29,7 @@ var _scene: Node
 var _car: ArcadeVehicle
 var _track: RaceTrackPath
 var _length := 0.0
+var _previous := 0.0
 
 
 func _initialize() -> void:
@@ -61,8 +67,8 @@ func _check(model: String, held_out: bool) -> Dictionary:
 	for trigger in triggers:
 		for lane in RaceTrackPath.LANES:
 			var outcome := await _drop_trial(trigger, lane)
-			dodged += int(outcome == 1)
-			run_up_failures += int(outcome == -1)
+			dodged += int(outcome == Outcome.DODGED)
+			run_up_failures += int(outcome == Outcome.RUN_UP_FAILED)
 	var layouts_passed := 0
 	for seed in (HELD_OUT_SEEDS if held_out else SCREENING_SEEDS):
 		layouts_passed += int(await _layout(seed))
@@ -71,7 +77,7 @@ func _check(model: String, held_out: bool) -> Dictionary:
 	var trials := triggers.size() * RaceTrackPath.LANES.size()
 	var layouts := (HELD_OUT_SEEDS if held_out else SCREENING_SEEDS).size()
 	var demo_clean: bool = demo.contacts == 0 and demo.laps >= DEMO_LAPS and demo.kmh >= DEMO_MIN_KMH
-	var passed := demo_clean and (dodged == trials and layouts_passed == layouts if held_out else dodged >= 27 and layouts_passed >= 8)
+	var passed := demo_clean and (dodged == trials and layouts_passed == layouts if held_out else dodged >= SCREENING_MIN_DODGED and layouts_passed >= SCREENING_MIN_LAYOUTS)
 	var summary := "%s: demo map %d contacts, %d laps, %.0f m, %.0f km/h, drift %.1f s | drops %d/%d (%d failed before the drop) | layouts %d/%d" % [model.get_file(), demo.contacts, demo.laps, demo.metres, demo.kmh, demo.drift, dodged, trials, run_up_failures, layouts_passed, layouts]
 	print(("PASS " if passed else "fail ") + summary)
 	return {"passed": passed, "safety": float(int(demo.contacts == 0)) * 1000.0 + dodged * 10.0 + layouts_passed, "speed": demo.metres, "drift": demo.drift, "summary": summary}
@@ -120,10 +126,21 @@ func _touching() -> bool:
 	return _track.distance_from_center(_car.global_position) >= OFF_TRACK_DISTANCE
 
 
+func _start_progress() -> void:
+	_previous = _track.progress_of(_car.global_position)
+
+
+func _progress() -> float:
+	var now := _track.progress_of(_car.global_position)
+	var metres := _track.offset_between(_previous, now)
+	_previous = now
+	return metres
+
+
 func _demo_map() -> Dictionary:
 	_track.set_obstacles(_track.map_obstacles)
 	await _place(-1.0)
-	var previous := _track.progress_of(_car.global_position)
+	_start_progress()
 	var driven := 0.0
 	var contacts := 0
 	var touching := false
@@ -132,40 +149,35 @@ func _demo_map() -> Dictionary:
 	while frames < roundi(DEMO_SECONDS * FRAMES_PER_SECOND) and driven < DEMO_LAPS * _length:
 		await physics_frame
 		frames += 1
-		var now := _track.progress_of(_car.global_position)
-		driven += _track.offset_between(previous, now)
-		previous = now
+		driven += _progress()
 		var touch := _touching()
 		contacts += int(touch and not touching)
 		touching = touch
-		drifting += int(_car.drift_amount > 0.5)
+		drifting += int(_car.drift_amount > DRIFT_THRESHOLD)
 	var seconds := frames / FRAMES_PER_SECOND
 	return {"contacts": contacts, "laps": floori(driven / _length), "metres": driven, "kmh": driven / maxf(seconds, 0.001) * ArcadeVehicle.KMH_PER_METRE_PER_SECOND, "drift": drifting / FRAMES_PER_SECOND}
 
 
-func _drop_trial(trigger: float, lane: float) -> int:
+func _drop_trial(trigger: float, lane: float) -> Outcome:
 	_track.set_obstacles(PackedVector2Array())
 	await _place(fposmod(trigger - RUN_UP, _length))
-	var start := _track.progress_of(_car.global_position)
+	_start_progress()
 	var covered := 0.0
-	var previous := start
 	var obstacle: StaticBody3D = null
-	var outcome := -1
+	var outcome := Outcome.RUN_UP_FAILED
 	for frame in roundi(TRIAL_SECONDS * FRAMES_PER_SECOND):
 		await physics_frame
-		var now := _track.progress_of(_car.global_position)
-		covered += _track.offset_between(previous, now)
-		previous = now
+		covered += _progress()
 		if _touching():
 			break
 		if obstacle == null:
 			if covered >= RUN_UP:
 				obstacle = _track.add_obstacle(fposmod(trigger + DROP_AHEAD, _length), lane)
-				outcome = 0
+				outcome = Outcome.NOT_DODGED
 			elif frame >= roundi(RUN_UP_SECONDS * FRAMES_PER_SECOND):
 				break
 		elif covered >= RUN_UP + DROP_AHEAD + PASSED_AFTER:
-			outcome = 1
+			outcome = Outcome.DODGED
 			break
 	if obstacle != null:
 		obstacle.free()
@@ -177,13 +189,11 @@ func _layout(seed: int) -> bool:
 	rng.seed = seed
 	_track.set_obstacles(_track.random_obstacle_layout(rng))
 	await _place(-1.0)
-	var previous := _track.progress_of(_car.global_position)
+	_start_progress()
 	var driven := 0.0
 	for frame in roundi(LAYOUT_SECONDS * FRAMES_PER_SECOND):
 		await physics_frame
-		var now := _track.progress_of(_car.global_position)
-		driven += _track.offset_between(previous, now)
-		previous = now
+		driven += _progress()
 		if _touching():
 			return false
 	return driven >= LAYOUT_MIN_METRES

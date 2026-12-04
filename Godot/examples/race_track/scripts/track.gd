@@ -268,6 +268,7 @@ func _new_obstacle() -> StaticBody3D:
 	body.add_child(visual)
 	return body
 
+
 func _edge(offset: float, side: float) -> Vector3:
 	var tangent := direction_at(offset)
 	return curve.sample_baked(offset) + Vector3.UP.cross(tangent) * side * ROAD_HALF_WIDTH
