@@ -116,12 +116,13 @@ Status EnvironmentCoordinator::step(const StepRequest &p_request, StepResult &r_
 	}
 
 	StepResult batch;
-	batch.state = last_state;
+	batch.state.environments.resize(environments.size());
 	for (size_t index = 0; index < environments.size(); ++index) {
 		auto &environment = environments[index];
 		const EnvironmentId id = environment->get_id();
 		if (environment->get_state() == LifecycleState::COMPLETE) {
 			if (autoreset_mode == AutoResetMode::DISABLED) {
+				batch.state.environments[index] = last_state.environments[index];
 				continue;
 			}
 			// NEXT_STEP consumes this call by resetting, regardless of its actions.
@@ -152,8 +153,12 @@ Status EnvironmentCoordinator::step(const StepRequest &p_request, StepResult &r_
 			}
 			batch.initial_state.environments.emplace(id, std::move(initial));
 		}
+		if (environment->get_state() == LifecycleState::COMPLETE && autoreset_mode == AutoResetMode::DISABLED) {
+			// Without autoreset, later steps repeat this terminal state, so only
+			// it needs to be kept.
+			last_state.environments[index] = batch.state.environments[index];
+		}
 	}
-	last_state = batch.state;
 	r_result = std::move(batch);
 	return Status::ok();
 }

@@ -151,8 +151,8 @@ Status EnvironmentLifecycle::step(const std::map<AgentId, Point> &p_actions, Env
 
 	episode_step_count++;
 
-	for (const auto &[agent_id, agent_state] : step_states) {
-		last_state.agents[agent_id] = agent_state;
+	for (auto &[agent_id, agent_state] : step_states) {
+		last_state.agents[agent_id] = std::move(agent_state);
 	}
 
 	const bool all_agents_done = !last_state.agents.empty() && std::all_of(last_state.agents.begin(), last_state.agents.end(), [](const auto &p_entry) { return p_entry.second.terminated || p_entry.second.truncated; });

@@ -279,6 +279,34 @@ TEST_CASE("disabled autoreset retains terminal snapshots while other environment
 	CHECK(retained.observation == point(4));
 }
 
+TEST_CASE("disabled autoreset repeats each terminal snapshot on every later step", "[coordinator][autoreset]") {
+	Session session;
+	session.start();
+	session.environments[0].step_states.at("agent") = agent_state(4, true);
+	StepResult result;
+	REQUIRE(session.coordinator.step(session.actions(), result).is_ok());
+	session.environments[1].step_states.at("agent") = agent_state(6, true);
+	StepRequest request = session.actions();
+	request.actions[0].clear();
+	REQUIRE(session.coordinator.step(request, result).is_ok());
+	request.actions[1].clear();
+	for (int step = 0; step < 3; ++step) {
+		REQUIRE(session.coordinator.step(request, result).is_ok());
+		REQUIRE(result.state.environments[0].agents.count("agent") == 1);
+		REQUIRE(result.state.environments[1].agents.count("agent") == 1);
+		const AgentState &first = result.state.environments[0].agents.at("agent");
+		const AgentState &second = result.state.environments[1].agents.at("agent");
+		CHECK(first.observation == point(4));
+		CHECK(first.terminated);
+		CHECK(first.info.at("step") == "4");
+		CHECK(second.observation == point(6));
+		CHECK(second.terminated);
+		CHECK(second.info.at("step") == "6");
+	}
+	CHECK(session.environments[0].step_calls == 1);
+	CHECK(session.environments[1].step_calls == 2);
+}
+
 TEST_CASE("same-step autoreset separates terminal snapshots from reset observations", "[coordinator][autoreset]") {
 	Session session;
 	session.start(AutoResetMode::SAME_STEP);
