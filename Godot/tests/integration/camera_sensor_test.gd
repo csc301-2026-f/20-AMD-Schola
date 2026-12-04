@@ -1,7 +1,6 @@
 # Copyright (c) 2026 Advanced Micro Devices, Inc. All Rights Reserved.
 extends GdUnitTestSuite
 
-const FLOAT32 := 0
 const DIMENSION_ERROR := "Image dimensions must be 1..2048 and total values must not exceed 4194304."
 const CHANNEL_ERROR := "Enable at least one RGBA channel using only the four channel flags."
 const SOURCE_ERROR := "Camera sources must reference SubViewport nodes."
@@ -37,7 +36,7 @@ func test_image_space_is_channels_by_height_by_width(
 		var space := sensor.space as ScholaBoxSpace
 		assert_object(space).is_not_null()
 		assert_array(Array(space.shape)).is_equal(expected)
-		assert_int(space.dtype).is_equal(FLOAT32)
+		assert_int(space.dtype).is_equal(ScholaSpaces.FLOAT32)
 		assert_int(space.get_flattened_size()).is_equal(expected[0] * expected[1] * expected[2])
 
 

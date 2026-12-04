@@ -2,6 +2,7 @@
 
 #include "core/stepper/simple_stepper.h"
 #include "support/test_agent.h"
+#include "support/test_points.h"
 #include "support/test_policy.h"
 
 #include <catch_amalgamated.hpp>
@@ -19,6 +20,7 @@ using schola::SimpleStepper;
 using schola::Space;
 using schola::Status;
 using schola::StatusCode;
+using schola::testing::box_value;
 using schola::testing::CounterState;
 using schola::testing::FakeAgent;
 using schola::testing::FakePolicy;
@@ -67,10 +69,6 @@ FakePolicy make_policy() {
 	policy.stateful = true;
 	policy.action = Point(BoxPoint{ { 0.5f } });
 	return policy;
-}
-
-float box_value(const Point &p_point) {
-	return p_point.get_if<BoxPoint>()->values.at(0);
 }
 
 int32_t count_at(const SimpleStepper &p_stepper, int32_t p_index) {
