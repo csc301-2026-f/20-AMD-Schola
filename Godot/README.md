@@ -383,6 +383,9 @@ You must implement `_observe() -> Variant` for a sensor or `_act(action: Variant
 | `ScholaMovementActuator3D` | Box input sets the enabled local velocity axes of a `CharacterBody3D`. Your body loop still calls `move_and_slide()`. |
 | `ScholaRotationActuator3D` | Box input rotates a `Node3D` by a local Euler increment in degrees. |
 | `ScholaTeleportActuator3D` | MultiDiscrete input moves a node by a world-space offset per axis; `sweep=true` stops at obstacles. |
+| `ScholaVehicleActuator3D` | Box input drives a `VehicleBody3D`: steering in `[-1, 1]`, then throttle and brake as one signed value, two separate values, or none (`pedal_mode`). |
+| `ScholaVelocitySensor3D` | Reports the linear velocity of a physics body, in world or local axes, divided by `velocity_scale`. |
+| `ScholaPathSensor3D` | Reports the offset to the nearest point on a `Path3D`, the path direction there, and optionally progress along the path, in the body's frame. `look_ahead` samples further along the curve. |
 | `ScholaCameraSensor` | Reads rendered `SubViewport` frames as float32 `[channels, height, width]` in `[0, 1]`, in Color, Depth or ColorDepth mode. |
 | `ScholaFakeCameraSensor` | Produces the same image layout without rendering, for headless tests. |
 
@@ -703,8 +706,14 @@ Use this table to find the main code for each user story.
 | US4: Execute the episode lifecycle | `src/core/lifecycle/` and the Godot-facing training host |
 | US5: Configure through Godot | `src/bindings/` and `examples/basic_environment/` |
 | US7: Run and ship an ONNX policy | `src/core/policy/`, `src/core/stepper/`, `src/inference/`, `src/bindings/inference/`, and `addons/schola/` |
+| US8: Reusable sensors and actuators | `src/bindings/components/` and `addons/schola/components/` |
+| US9: Debug an environment without Python | `examples/manual_environment/` and the `ScholaMonitor` UI in `addons/schola/ui/` |
 | US10: Stack recent observations | `src/core/adapters/` |
+| US11: Camera observations | `addons/schola/components/camera_sensor.gd` and `examples/camera_target/` |
 | US12: Train multiple agents | `examples/multi_agent/` and `tests/integration/multi_agent_training_test.gd`, using the US1, US3, and US4 code above |
+| US13: Production example | `examples/race_track/` |
+| US14: Recurrent state from ONNX metadata | `src/inference/` |
+| US15: Define spaces in code | `src/bindings/environment/schola_agent.*`, `src/bindings/environment/godot_agent_adapter.*`, and `examples/code_defined_spaces/` |
 
 For detailed acceptance criteria and the D1 planning scope, see
 [`deliverables/D1/planning.md`](../deliverables/D1/planning.md). For engineering
