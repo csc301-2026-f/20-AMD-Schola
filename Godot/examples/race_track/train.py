@@ -18,9 +18,11 @@ from schola.sb3.export import save_model_as_onnx
 from schola.sb3.utils import VecMergeDictActionWrapper
 
 SCENE = "res://examples/race_track/scenes/race_track_train.tscn"
+HOST = "127.0.0.1"
 CHECK_STEPS = 100_000
 TEST_DRIVE_LAYOUTS = 5
 FRAMES_PER_SECOND = 60
+DRIFT_THRESHOLD = 0.5
 PPO_SETTINGS = dict(
     n_steps=1024, batch_size=128, gamma=0.99, gae_lambda=0.98, learning_rate=1e-4
 )
@@ -32,7 +34,7 @@ def launch(godot, port, *flags):
 
 def connect(port):
     return VecMergeDictActionWrapper(
-        VecEnv(ExternalSimulator(), GrpcProtocol("127.0.0.1", port))
+        VecEnv(ExternalSimulator(), GrpcProtocol(HOST, port))
     )
 
 
@@ -42,7 +44,7 @@ def connect_all(ports):
     return VecMergeDictActionWrapper(
         AsyncVecEnv(
             [ExternalSimulator() for _ in ports],
-            [AsyncGrpcProtocol("127.0.0.1", port) for port in ports],
+            [AsyncGrpcProtocol(HOST, port) for port in ports],
         )
     )
 
@@ -78,7 +80,7 @@ def test_drive(model, godot, port):
                 obs, reward, done, infos = env.step(action)
                 score += float(reward[0])
                 metres += float(infos[0]["progress"])
-                drifting += float(infos[0]["drift"]) > 0.5
+                drifting += float(infos[0]["drift"]) > DRIFT_THRESHOLD
         score /= TEST_DRIVE_LAYOUTS
         print(
             f"Test drive on {TEST_DRIVE_LAYOUTS} layouts: average score {score:.1f}, "

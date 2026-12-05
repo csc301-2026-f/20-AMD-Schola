@@ -148,7 +148,7 @@ godot::Error ScholaInferenceStepper::step() {
 		last_step_error = godot::String();
 		return godot::OK;
 	}
-	const godot::String message = godot::String("ScholaInferenceStepper.step: ") + to_godot_string(status.get_message());
+	const godot::String message = to_godot_string(with_context("ScholaInferenceStepper.step", status).get_message());
 	if (message == last_step_error) {
 		return to_godot_error(status);
 	}
@@ -166,7 +166,7 @@ godot::PackedStringArray ScholaInferenceStepper::get_configuration_errors() cons
 	if (is_inside_tree()) {
 		for (int64_t i = 0; i < agents.size(); ++i) {
 			const godot::NodePath path = agents[i];
-			if (godot::Object::cast_to<ScholaAgent>(get_node_or_null(path)) == nullptr) {
+			if (resolve_agent(path) == nullptr) {
 				errors.push_back("Agent '" + godot::String(path) + "' is not a ScholaAgent.");
 			}
 		}
@@ -185,7 +185,7 @@ void ScholaInferenceStepper::_ready() {
 	}
 	for (int64_t i = 0; i < agents.size(); ++i) {
 		const godot::NodePath path = agents[i];
-		ScholaAgent *agent = godot::Object::cast_to<ScholaAgent>(get_node_or_null(path));
+		ScholaAgent *agent = resolve_agent(path);
 		if (agent == nullptr) {
 			(void)report("ScholaInferenceStepper.agents: '" + godot::String(path) + "' is not a ScholaAgent", godot::ERR_INVALID_PARAMETER);
 			continue;
@@ -239,6 +239,10 @@ godot::Callable ScholaInferenceStepper::exiting_callback(ScholaAgent *p_agent) {
 	return callable_mp(this, &ScholaInferenceStepper::on_agent_exiting).bind(p_agent);
 }
 
+ScholaAgent *ScholaInferenceStepper::resolve_agent(const godot::NodePath &p_path) const {
+	return godot::Object::cast_to<ScholaAgent>(get_node_or_null(p_path));
+}
+
 godot::Error ScholaInferenceStepper::report(const godot::String &p_message, godot::Error p_error) {
 	report_failure(p_message, p_error);
 	emit_signal("inference_failed", p_message);
@@ -246,7 +250,7 @@ godot::Error ScholaInferenceStepper::report(const godot::String &p_message, godo
 }
 
 godot::Error ScholaInferenceStepper::report(const godot::String &p_context, const schola::Status &p_status) {
-	return report(p_context + godot::String(": ") + to_godot_string(p_status.get_message()), to_godot_error(p_status));
+	return report(to_godot_string(with_context(p_context.utf8().get_data(), p_status).get_message()), to_godot_error(p_status));
 }
 
 void ScholaInferenceStepper::_bind_methods() {

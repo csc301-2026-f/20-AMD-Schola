@@ -33,10 +33,6 @@ corner_radius_bottom_left = 8
 
 [node name="RaceTrackInference" type="Node3D"]
 
-[node name="Sun" type="DirectionalLight3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 0.5, 0.866, 0, -0.866, 0.5, 0, 50, 0)
-shadow_enabled = true
-
 [node name="RaceTrack" parent="." instance=ExtResource("1_race_track")]
 
 [node name="Car" parent="." instance=ExtResource("2_car")]

@@ -3,7 +3,7 @@
 class_name ScholaInferenceTest
 extends GdUnitTestSuite
 
-const FIXTURES := "res://tests/inference/fixtures/"
+const Fixtures := preload("res://tests/integration/support/inference_fixtures.gd")
 const TestAgent := preload("res://tests/integration/support/inference_test_agent.gd")
 
 
@@ -14,14 +14,26 @@ func _agent(observation_size: int, action_size: int, value: Variant) -> ScholaAg
 	return agent
 
 
-func _policy(file: String) -> ScholaOnnxPolicy:
-	var policy := ScholaOnnxPolicy.new()
-	policy.model_path = FIXTURES + file
-	return policy
-
-
 func _values(value: Variant) -> Array:
 	return Array(value)
+
+
+func _stepper(file: String) -> ScholaInferenceStepper:
+	var stepper: ScholaInferenceStepper = auto_free(ScholaInferenceStepper.new())
+	stepper.policy = Fixtures.policy(file)
+	stepper.enabled = false
+	add_child(stepper)
+	return stepper
+
+
+func _messages(stepper: ScholaInferenceStepper) -> Array[String]:
+	var messages: Array[String] = []
+	stepper.inference_failed.connect(func(message: String) -> void: messages.append(message))
+	return messages
+
+
+func _listeners(policy: ScholaOnnxPolicy) -> Array:
+	return policy.changed.get_connections().map(func(connection: Dictionary) -> Object: return connection["callable"].get_object())
 
 
 func test_stepper_is_registered() -> void:
@@ -29,7 +41,7 @@ func test_stepper_is_registered() -> void:
 
 
 func test_infer_runs_the_model_on_a_gdscript_value() -> void:
-	var policy := _policy("box_scale.onnx")
+	var policy := Fixtures.policy("box_scale.onnx")
 	assert_int(policy.load()).is_equal(OK)
 	assert_int(policy.initialize(_agent(3, 3, null))).is_equal(OK)
 	assert_bool(policy.is_initialized()).is_true()
@@ -39,17 +51,17 @@ func test_infer_runs_the_model_on_a_gdscript_value() -> void:
 
 
 func test_initialize_loads_the_model_by_itself() -> void:
-	var policy := _policy("box_scale.onnx")
+	var policy := Fixtures.policy("box_scale.onnx")
 	assert_int(policy.initialize(_agent(3, 3, null))).is_equal(OK)
 	assert_bool(policy.is_loaded()).is_true()
 
-	var missing := _policy("does_not_exist.onnx")
+	var missing := Fixtures.policy("does_not_exist.onnx")
 	assert_int(missing.initialize(_agent(3, 3, null))).is_equal(ERR_FILE_NOT_FOUND)
 	assert_str(missing.get_last_error()).starts_with("ScholaOnnxPolicy.load: ")
 
 
 func test_initialize_rejects_an_agent_whose_spaces_do_not_fit() -> void:
-	var policy := _policy("box_scale.onnx")
+	var policy := Fixtures.policy("box_scale.onnx")
 	assert_int(policy.load()).is_equal(OK)
 	assert_int(policy.initialize(_agent(2, 3, null))).is_equal(ERR_INVALID_DATA)
 	assert_str(policy.get_last_error()).contains("obs")
@@ -57,7 +69,7 @@ func test_initialize_rejects_an_agent_whose_spaces_do_not_fit() -> void:
 
 
 func test_infer_keeps_memory_in_the_state() -> void:
-	var policy := _policy("counter.onnx")
+	var policy := Fixtures.policy("counter.onnx")
 	assert_int(policy.load()).is_equal(OK)
 	assert_int(policy.initialize(_agent(1, 2, null))).is_equal(OK)
 	var state := policy.create_state()
@@ -70,7 +82,7 @@ func test_infer_keeps_memory_in_the_state() -> void:
 
 
 func test_infer_needs_a_state_for_a_model_with_memory() -> void:
-	var policy := _policy("counter.onnx")
+	var policy := Fixtures.policy("counter.onnx")
 	assert_int(policy.load()).is_equal(OK)
 	assert_int(policy.initialize(_agent(1, 2, null))).is_equal(OK)
 
@@ -79,7 +91,7 @@ func test_infer_needs_a_state_for_a_model_with_memory() -> void:
 
 
 func test_infer_rejects_a_state_that_did_not_come_from_create_state() -> void:
-	var policy := _policy("box_scale.onnx")
+	var policy := Fixtures.policy("box_scale.onnx")
 	assert_int(policy.initialize(_agent(3, 3, null))).is_equal(OK)
 
 	# A stateless model, so the error must not claim it has memory
@@ -89,7 +101,7 @@ func test_infer_rejects_a_state_that_did_not_come_from_create_state() -> void:
 
 
 func test_last_error_is_cleared_by_the_next_call() -> void:
-	var policy := _policy("box_scale.onnx")
+	var policy := Fixtures.policy("box_scale.onnx")
 	assert_int(policy.load()).is_equal(OK)
 	assert_int(policy.initialize(_agent(3, 3, null))).is_equal(OK)
 
@@ -100,8 +112,8 @@ func test_last_error_is_cleared_by_the_next_call() -> void:
 
 
 func test_copy_from_reports_a_state_of_another_size() -> void:
-	var short_policy := _policy("counter.onnx")
-	var long_policy := _policy("counter_seq_declared.onnx")
+	var short_policy := Fixtures.policy("counter.onnx")
+	var long_policy := Fixtures.policy("counter_seq_declared.onnx")
 	for policy in [short_policy, long_policy]:
 		assert_int(policy.load()).is_equal(OK)
 		assert_int(policy.initialize(_agent(1, 2, null))).is_equal(OK)
@@ -112,22 +124,22 @@ func test_copy_from_reports_a_state_of_another_size() -> void:
 
 
 func test_initialize_reloads_after_the_model_path_changes() -> void:
-	var policy := _policy("box_scale.onnx")
+	var policy := Fixtures.policy("box_scale.onnx")
 	var agent := _agent(3, 3, null)
 	assert_int(policy.initialize(agent)).is_equal(OK)
 
-	policy.model_path = FIXTURES + "does_not_exist.onnx"
+	policy.model_path = Fixtures.path("does_not_exist.onnx")
 	assert_int(policy.initialize(agent)).is_equal(ERR_FILE_NOT_FOUND)
 	assert_bool(policy.is_loaded()).is_false()
 	assert_bool(policy.is_initialized()).is_false()
 
-	policy.model_path = FIXTURES + "box_scale.onnx"
+	policy.model_path = Fixtures.path("box_scale.onnx")
 	assert_int(policy.initialize(agent)).is_equal(OK)
 	assert_array(_values(policy.infer(PackedFloat32Array([1.0, 2.0, 3.0])))).contains_exactly([2.0, 4.0, 6.0])
 
 
 func test_initialize_takes_the_sequence_length_from_the_model() -> void:
-	var policy := _policy("counter_seq_declared.onnx")
+	var policy := Fixtures.policy("counter_seq_declared.onnx")
 	assert_bool("max_state_sequence_length" in policy).is_false()
 	assert_int(policy.initialize(_agent(1, 2, null))).is_equal(OK)
 	assert_str(str(policy.create_state())).contains("3x2")
@@ -135,14 +147,14 @@ func test_initialize_takes_the_sequence_length_from_the_model() -> void:
 
 
 func test_initialize_reports_invalid_sequence_metadata() -> void:
-	var policy := _policy("bad_seq_len_zero.onnx")
+	var policy := Fixtures.policy("bad_seq_len_zero.onnx")
 	assert_int(policy.initialize(_agent(1, 2, null))).is_equal(ERR_INVALID_DATA)
 	assert_str(policy.get_last_error()).contains("'state_in_h.max_seq_len' must be between 1 and 65536")
 	assert_bool(policy.is_initialized()).is_false()
 
 
 func test_initialize_keeps_a_preloaded_model() -> void:
-	var policy := _policy("counter.onnx")
+	var policy := Fixtures.policy("counter.onnx")
 	assert_int(policy.load()).is_equal(OK)
 	var names := policy.get_input_names()
 	assert_int(policy.initialize(_agent(1, 2, null))).is_equal(OK)
@@ -150,7 +162,7 @@ func test_initialize_keeps_a_preloaded_model() -> void:
 
 
 func test_reloading_keeps_the_policy_and_needs_initialize_again() -> void:
-	var policy := _policy("box_scale.onnx")
+	var policy := Fixtures.policy("box_scale.onnx")
 	assert_int(policy.load()).is_equal(OK)
 	assert_int(policy.initialize(_agent(3, 3, null))).is_equal(OK)
 
@@ -158,17 +170,14 @@ func test_reloading_keeps_the_policy_and_needs_initialize_again() -> void:
 	assert_bool(policy.is_loaded()).is_true()
 	assert_bool(policy.is_initialized()).is_false()
 
-	policy.model_path = FIXTURES + "does_not_exist.onnx"
+	policy.model_path = Fixtures.path("does_not_exist.onnx")
 	assert_int(policy.load()).is_equal(ERR_FILE_NOT_FOUND)
 	assert_bool(policy.is_loaded()).is_false()
 
 
 func test_stepper_drives_its_agents_every_step() -> void:
 	var agent := _agent(3, 3, PackedFloat32Array([1.0, 2.0, 3.0]))
-	var stepper: ScholaInferenceStepper = auto_free(ScholaInferenceStepper.new())
-	stepper.policy = _policy("box_scale.onnx")
-	stepper.enabled = false
-	add_child(stepper)
+	var stepper := _stepper("box_scale.onnx")
 	assert_int(stepper.add_agent(agent)).is_equal(OK)
 
 	assert_int(stepper.step()).is_equal(OK)
@@ -178,10 +187,7 @@ func test_stepper_drives_its_agents_every_step() -> void:
 
 func test_stepper_clamps_a_box_action_to_the_agent_space() -> void:
 	var agent := _agent(3, 3, PackedFloat32Array([9.0, 1.0, -9.0]))
-	var stepper: ScholaInferenceStepper = auto_free(ScholaInferenceStepper.new())
-	stepper.policy = _policy("box_scale.onnx")
-	stepper.enabled = false
-	add_child(stepper)
+	var stepper := _stepper("box_scale.onnx")
 	assert_int(stepper.add_agent(agent)).is_equal(OK)
 
 	assert_int(stepper.step()).is_equal(OK)
@@ -196,10 +202,7 @@ func test_stepper_only_skips_the_agent_with_a_discrete_action_outside_its_space(
 	var good := _agent(4, 1, PackedFloat32Array([9.0, 0.0, 0.0, 0.0]))
 	bad.action_space = space
 	good.action_space = space
-	var stepper: ScholaInferenceStepper = auto_free(ScholaInferenceStepper.new())
-	stepper.policy = _policy("discrete.onnx")
-	stepper.enabled = false
-	add_child(stepper)
+	var stepper := _stepper("discrete.onnx")
 	assert_int(stepper.add_agent(bad)).is_equal(OK)
 	assert_int(stepper.add_agent(good)).is_equal(OK)
 
@@ -210,14 +213,10 @@ func test_stepper_only_skips_the_agent_with_a_discrete_action_outside_its_space(
 
 
 func test_stepper_keeps_stepping_after_a_bad_observation() -> void:
-	var messages: Array = []
 	var bad := _agent(3, 3, PackedFloat32Array([1.0, 1.0, 1.0]))
 	var good := _agent(3, 3, PackedFloat32Array([1.0, 2.0, 3.0]))
-	var stepper: ScholaInferenceStepper = auto_free(ScholaInferenceStepper.new())
-	stepper.policy = _policy("box_scale.onnx")
-	stepper.enabled = false
-	stepper.inference_failed.connect(func(message: String) -> void: messages.append(message))
-	add_child(stepper)
+	var stepper := _stepper("box_scale.onnx")
+	var messages := _messages(stepper)
 	assert_int(stepper.add_agent(bad)).is_equal(OK)
 	assert_int(stepper.add_agent(good)).is_equal(OK)
 	assert_int(stepper.step()).is_equal(OK)
@@ -233,7 +232,7 @@ func test_stepper_adds_the_agents_from_the_inspector_list() -> void:
 	var agent := _agent(3, 3, PackedFloat32Array([1.0, 1.0, 1.0]))
 	agent.name = "InspectorAgent"
 	var stepper: ScholaInferenceStepper = auto_free(ScholaInferenceStepper.new())
-	stepper.policy = _policy("box_scale.onnx")
+	stepper.policy = Fixtures.policy("box_scale.onnx")
 	stepper.enabled = false
 	stepper.agents = [NodePath("../InspectorAgent")]
 	add_child(stepper)
@@ -245,10 +244,7 @@ func test_stepper_adds_the_agents_from_the_inspector_list() -> void:
 func test_stepper_keeps_a_state_per_agent() -> void:
 	var first := _agent(1, 2, PackedFloat32Array([0.0]))
 	var second := _agent(1, 2, PackedFloat32Array([0.0]))
-	var stepper: ScholaInferenceStepper = auto_free(ScholaInferenceStepper.new())
-	stepper.policy = _policy("counter.onnx")
-	stepper.enabled = false
-	add_child(stepper)
+	var stepper := _stepper("counter.onnx")
 	assert_int(stepper.add_agent(first)).is_equal(OK)
 	stepper.step()
 	stepper.step()
@@ -269,13 +265,9 @@ func test_stepper_keeps_a_state_per_agent() -> void:
 
 
 func test_stepper_fails_after_a_reload_until_its_agents_are_added_again() -> void:
-	var messages: Array = []
 	var agent := _agent(3, 3, PackedFloat32Array([1.0, 2.0, 3.0]))
-	var stepper: ScholaInferenceStepper = auto_free(ScholaInferenceStepper.new())
-	stepper.policy = _policy("box_scale.onnx")
-	stepper.enabled = false
-	stepper.inference_failed.connect(func(message: String) -> void: messages.append(message))
-	add_child(stepper)
+	var stepper := _stepper("box_scale.onnx")
+	var messages := _messages(stepper)
 	assert_int(stepper.add_agent(agent)).is_equal(OK)
 
 	assert_int(stepper.policy.load()).is_equal(OK)
@@ -291,20 +283,16 @@ func test_stepper_fails_after_a_reload_until_its_agents_are_added_again() -> voi
 
 
 func test_stepper_rejects_a_policy_change_during_a_step() -> void:
-	var messages: Array = []
 	var first := _agent(3, 3, PackedFloat32Array([1.0, 2.0, 3.0]))
 	var second := _agent(3, 3, PackedFloat32Array([1.0, 2.0, 3.0]))
-	var stepper: ScholaInferenceStepper = auto_free(ScholaInferenceStepper.new())
-	var original := _policy("box_scale.onnx")
-	stepper.policy = original
-	stepper.enabled = false
-	stepper.inference_failed.connect(func(message: String) -> void: messages.append(message))
-	add_child(stepper)
+	var stepper := _stepper("box_scale.onnx")
+	var original := stepper.policy
+	var messages := _messages(stepper)
 	assert_int(stepper.add_agent(first)).is_equal(OK)
 	assert_int(stepper.add_agent(second)).is_equal(OK)
 
-	first.on_observe = func() -> void: stepper.policy = _policy("box_scale.onnx")
-	first.on_act = func() -> void: stepper.policy = _policy("box_scale.onnx")
+	first.on_observe = func() -> void: stepper.policy = Fixtures.policy("box_scale.onnx")
+	first.on_act = func() -> void: stepper.policy = Fixtures.policy("box_scale.onnx")
 	assert_int(stepper.step()).is_equal(OK)
 
 	assert_object(stepper.policy).is_same(original)
@@ -316,11 +304,8 @@ func test_stepper_rejects_a_policy_change_during_a_step() -> void:
 
 func test_stepper_applies_a_deferred_policy_change_after_the_step() -> void:
 	var agent := _agent(3, 3, PackedFloat32Array([1.0, 2.0, 3.0]))
-	var stepper: ScholaInferenceStepper = auto_free(ScholaInferenceStepper.new())
-	var replacement := _policy("box_scale.onnx")
-	stepper.policy = _policy("box_scale.onnx")
-	stepper.enabled = false
-	add_child(stepper)
+	var replacement := Fixtures.policy("box_scale.onnx")
+	var stepper := _stepper("box_scale.onnx")
 	assert_int(stepper.add_agent(agent)).is_equal(OK)
 
 	agent.on_act = func() -> void: stepper.set_deferred("policy", replacement)
@@ -333,10 +318,7 @@ func test_stepper_applies_a_deferred_policy_change_after_the_step() -> void:
 func test_stepper_interrupts_when_an_observing_agent_leaves_the_tree() -> void:
 	var first := _agent(3, 3, PackedFloat32Array([1.0, 2.0, 3.0]))
 	var second := _agent(3, 3, PackedFloat32Array([2.0, 3.0, 4.0]))
-	var stepper: ScholaInferenceStepper = auto_free(ScholaInferenceStepper.new())
-	stepper.policy = _policy("box_scale.onnx")
-	stepper.enabled = false
-	add_child(stepper)
+	var stepper := _stepper("box_scale.onnx")
 	assert_int(stepper.add_agent(first)).is_equal(OK)
 	assert_int(stepper.add_agent(second)).is_equal(OK)
 	first.on_observe = func() -> void: remove_child(first)
@@ -351,10 +333,7 @@ func test_stepper_interrupts_when_an_observing_agent_leaves_the_tree() -> void:
 func test_stepper_rejects_immediate_additions_but_accepts_deferred_additions() -> void:
 	var first := _agent(3, 3, PackedFloat32Array([1.0, 2.0, 3.0]))
 	var second := _agent(3, 3, PackedFloat32Array([2.0, 3.0, 4.0]))
-	var stepper: ScholaInferenceStepper = auto_free(ScholaInferenceStepper.new())
-	stepper.policy = _policy("box_scale.onnx")
-	stepper.enabled = false
-	add_child(stepper)
+	var stepper := _stepper("box_scale.onnx")
 	assert_int(stepper.add_agent(first)).is_equal(OK)
 	var results: Array = []
 	first.on_act = func() -> void:
@@ -372,47 +351,35 @@ func test_stepper_rejects_immediate_additions_but_accepts_deferred_additions() -
 
 
 func test_stepper_reports_a_changed_policy() -> void:
-	var messages: Array = []
-	var stepper: ScholaInferenceStepper = auto_free(ScholaInferenceStepper.new())
-	stepper.policy = _policy("box_scale.onnx")
-	stepper.enabled = false
-	stepper.inference_failed.connect(func(message: String) -> void: messages.append(message))
-	add_child(stepper)
+	var stepper := _stepper("box_scale.onnx")
+	var messages := _messages(stepper)
 	assert_int(stepper.add_agent(_agent(3, 3, PackedFloat32Array([1.0, 2.0, 3.0])))).is_equal(OK)
 
-	stepper.policy = _policy("box_scale.onnx")
+	stepper.policy = Fixtures.policy("box_scale.onnx")
 	assert_int(messages.size()).is_equal(1)
 	assert_str(messages[0]).starts_with("ScholaInferenceStepper.policy: ")
 
 
 func test_stepper_reports_the_same_failure_again_after_a_policy_change() -> void:
-	var messages: Array = []
-	var stepper: ScholaInferenceStepper = auto_free(ScholaInferenceStepper.new())
-	stepper.policy = _policy("box_scale.onnx")
-	stepper.enabled = false
-	add_child(stepper)
+	var stepper := _stepper("box_scale.onnx")
 	# The observation is the wrong size, so every step fails with the same message
 	var agent := _agent(3, 3, PackedFloat32Array([1.0]))
 	assert_int(stepper.add_agent(agent)).is_equal(OK)
 	assert_int(stepper.step()).is_not_equal(OK)
 
-	stepper.policy = _policy("box_scale.onnx")
+	stepper.policy = Fixtures.policy("box_scale.onnx")
 	assert_int(stepper.add_agent(agent)).is_equal(OK)
-	stepper.inference_failed.connect(func(message: String) -> void: messages.append(message))
+	var messages := _messages(stepper)
 	assert_int(stepper.step()).is_not_equal(OK)
 	assert_int(messages.size()).is_equal(1)
 	assert_str(messages[0]).starts_with("ScholaInferenceStepper.step: ")
 
 
 func test_stepper_rejects_an_agent_outside_the_tree() -> void:
-	var messages: Array = []
 	var agent: ScholaAgent = auto_free(TestAgent.new())
 	agent.setup(3, 3, PackedFloat32Array([1.0, 2.0, 3.0]))
-	var stepper: ScholaInferenceStepper = auto_free(ScholaInferenceStepper.new())
-	stepper.policy = _policy("box_scale.onnx")
-	stepper.enabled = false
-	stepper.inference_failed.connect(func(message: String) -> void: messages.append(message))
-	add_child(stepper)
+	var stepper := _stepper("box_scale.onnx")
+	var messages := _messages(stepper)
 
 	assert_int(stepper.add_agent(agent)).is_equal(ERR_INVALID_PARAMETER)
 	assert_str(messages[0]).contains("inside the scene tree")
@@ -426,10 +393,7 @@ func test_stepper_rejects_an_agent_outside_the_tree() -> void:
 
 
 func test_stepper_forgets_a_freed_agent() -> void:
-	var stepper: ScholaInferenceStepper = auto_free(ScholaInferenceStepper.new())
-	stepper.policy = _policy("box_scale.onnx")
-	stepper.enabled = false
-	add_child(stepper)
+	var stepper := _stepper("box_scale.onnx")
 	var kept := _agent(3, 3, PackedFloat32Array([1.0, 2.0, 3.0]))
 	var freed := _agent(3, 3, PackedFloat32Array([1.0, 2.0, 3.0]))
 	assert_int(stepper.add_agent(kept)).is_equal(OK)
@@ -443,7 +407,7 @@ func test_stepper_forgets_a_freed_agent() -> void:
 func test_stepper_steps_by_itself_until_it_is_disabled() -> void:
 	var agent := _agent(3, 3, PackedFloat32Array([1.0, 2.0, 3.0]))
 	var stepper: ScholaInferenceStepper = auto_free(ScholaInferenceStepper.new())
-	stepper.policy = _policy("box_scale.onnx")
+	stepper.policy = Fixtures.policy("box_scale.onnx")
 	add_child(stepper)
 	assert_int(stepper.add_agent(agent)).is_equal(OK)
 
@@ -463,10 +427,7 @@ func test_stepper_survives_an_agent_removed_during_act() -> void:
 	var first := _agent(3, 3, PackedFloat32Array([1.0, 1.0, 1.0]))
 	var second := _agent(3, 3, PackedFloat32Array([2.0, 2.0, 2.0]))
 	var third := _agent(3, 3, PackedFloat32Array([3.0, 3.0, 3.0]))
-	var stepper: ScholaInferenceStepper = auto_free(ScholaInferenceStepper.new())
-	stepper.policy = _policy("box_scale.onnx")
-	stepper.enabled = false
-	add_child(stepper)
+	var stepper := _stepper("box_scale.onnx")
 	for agent in [first, second, third]:
 		assert_int(stepper.add_agent(agent)).is_equal(OK)
 
@@ -484,10 +445,7 @@ func test_stepper_survives_an_agent_freed_during_act() -> void:
 	var first := _agent(3, 3, PackedFloat32Array([1.0, 1.0, 1.0]))
 	var freed := _agent(3, 3, PackedFloat32Array([2.0, 2.0, 2.0]))
 	var third := _agent(3, 3, PackedFloat32Array([3.0, 3.0, 3.0]))
-	var stepper: ScholaInferenceStepper = auto_free(ScholaInferenceStepper.new())
-	stepper.policy = _policy("box_scale.onnx")
-	stepper.enabled = false
-	add_child(stepper)
+	var stepper := _stepper("box_scale.onnx")
 	for agent in [first, freed, third]:
 		assert_int(stepper.add_agent(agent)).is_equal(OK)
 
@@ -503,15 +461,11 @@ func test_stepper_survives_an_agent_freed_during_act() -> void:
 
 
 func test_stepper_skips_the_frame_when_an_agent_is_removed_during_observe() -> void:
-	var messages: Array = []
 	var first := _agent(3, 3, PackedFloat32Array([1.0, 1.0, 1.0]))
 	var second := _agent(3, 3, PackedFloat32Array([2.0, 2.0, 2.0]))
 	var third := _agent(3, 3, PackedFloat32Array([3.0, 3.0, 3.0]))
-	var stepper: ScholaInferenceStepper = auto_free(ScholaInferenceStepper.new())
-	stepper.policy = _policy("box_scale.onnx")
-	stepper.enabled = false
-	stepper.inference_failed.connect(func(message: String) -> void: messages.append(message))
-	add_child(stepper)
+	var stepper := _stepper("box_scale.onnx")
+	var messages := _messages(stepper)
 	for agent in [first, second, third]:
 		assert_int(stepper.add_agent(agent)).is_equal(OK)
 
@@ -528,10 +482,7 @@ func test_stepper_skips_the_frame_when_an_agent_is_removed_during_observe() -> v
 
 func test_stepper_forgets_an_agent_that_leaves_the_tree() -> void:
 	var agent := _agent(3, 3, PackedFloat32Array([1.0, 2.0, 3.0]))
-	var stepper: ScholaInferenceStepper = auto_free(ScholaInferenceStepper.new())
-	stepper.policy = _policy("box_scale.onnx")
-	stepper.enabled = false
-	add_child(stepper)
+	var stepper := _stepper("box_scale.onnx")
 	assert_int(stepper.add_agent(agent)).is_equal(OK)
 	assert_int(stepper.step()).is_equal(OK)
 
@@ -546,7 +497,7 @@ func test_stepper_forgets_an_agent_that_leaves_the_tree() -> void:
 
 
 func test_stepper_checks_a_new_agent_against_an_initialized_policy() -> void:
-	var policy := _policy("box_scale.onnx")
+	var policy := Fixtures.policy("box_scale.onnx")
 	assert_int(policy.initialize(_agent(3, 3, null))).is_equal(OK)
 	# Same shapes, but narrower action bounds than the agent the policy was set up with
 	var narrow := _agent(3, 3, PackedFloat32Array([1.0, 2.0, 3.0]))
@@ -566,10 +517,7 @@ func test_stepper_forgets_a_reparented_agent() -> void:
 	var holder: Node = auto_free(Node.new())
 	add_child(holder)
 	var agent := _agent(3, 3, PackedFloat32Array([1.0, 2.0, 3.0]))
-	var stepper: ScholaInferenceStepper = auto_free(ScholaInferenceStepper.new())
-	stepper.policy = _policy("box_scale.onnx")
-	stepper.enabled = false
-	add_child(stepper)
+	var stepper := _stepper("box_scale.onnx")
 	assert_int(stepper.add_agent(agent)).is_equal(OK)
 	assert_int(stepper.step()).is_equal(OK)
 
@@ -583,9 +531,8 @@ func test_stepper_forgets_a_reparented_agent() -> void:
 
 
 func test_stepper_reports_errors_through_its_signal() -> void:
-	var messages: Array = []
 	var stepper: ScholaInferenceStepper = auto_free(ScholaInferenceStepper.new())
-	stepper.inference_failed.connect(func(message: String) -> void: messages.append(message))
+	var messages := _messages(stepper)
 	add_child(stepper)
 
 	assert_int(stepper.add_agent(_agent(3, 3, null))).is_equal(ERR_UNCONFIGURED)
@@ -607,8 +554,8 @@ func test_stepper_follows_edits_to_its_policy() -> void:
 	var policy := ScholaOnnxPolicy.new()
 	var changes := [0]
 	policy.changed.connect(func() -> void: changes[0] += 1)
-	policy.model_path = FIXTURES + "box_scale.onnx"
-	policy.model_path = FIXTURES + "box_scale.onnx"
+	policy.model_path = Fixtures.path("box_scale.onnx")
+	policy.model_path = Fixtures.path("box_scale.onnx")
 	assert_int(changes[0]).is_equal(1)
 
 	# The stepper listens to its current policy only, so its warnings refresh on edits
@@ -619,9 +566,6 @@ func test_stepper_follows_edits_to_its_policy() -> void:
 	assert_bool(_listeners(policy).has(stepper)).is_false()
 
 
-func _listeners(policy: ScholaOnnxPolicy) -> Array:
-	return policy.changed.get_connections().map(func(connection: Dictionary) -> Object: return connection["callable"].get_object())
-
 func test_stepper_uses_stacked_space_and_resets_observation_history() -> void:
 	var agent := _agent(1, 3, PackedFloat32Array([1.0]))
 	var stacker := ScholaStacker.new()
@@ -629,10 +573,7 @@ func test_stepper_uses_stacked_space_and_resets_observation_history() -> void:
 	stacker.add_new_dimension = false
 	agent.observation_adapters = [stacker]
 
-	var stepper: ScholaInferenceStepper = auto_free(ScholaInferenceStepper.new())
-	stepper.enabled = false
-	stepper.policy = _policy("box_scale.onnx")
-	add_child(stepper)
+	var stepper := _stepper("box_scale.onnx")
 	assert_int(stepper.add_agent(agent)).is_equal(OK)
 	assert_int(stepper.step()).is_equal(OK)
 	assert_array(_values(agent.actions.back())).contains_exactly([2.0, 0.0, 0.0])
@@ -647,17 +588,13 @@ func test_stepper_uses_stacked_space_and_resets_observation_history() -> void:
 
 
 func test_stepper_rejects_an_agent_it_already_has_and_keeps_its_history() -> void:
-	var messages: Array[String] = []
 	var agent := _agent(1, 3, PackedFloat32Array([1.0]))
 	var stacker := ScholaStacker.new()
 	stacker.stack_size = 3
 	stacker.add_new_dimension = false
 	agent.observation_adapters = [stacker]
-	var stepper: ScholaInferenceStepper = auto_free(ScholaInferenceStepper.new())
-	stepper.enabled = false
-	stepper.policy = _policy("box_scale.onnx")
-	stepper.inference_failed.connect(func(message: String) -> void: messages.append(message))
-	add_child(stepper)
+	var stepper := _stepper("box_scale.onnx")
+	var messages := _messages(stepper)
 	assert_int(stepper.add_agent(agent)).is_equal(OK)
 	assert_int(stepper.step()).is_equal(OK)
 	agent.observation = PackedFloat32Array([2.0])

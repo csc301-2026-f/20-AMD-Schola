@@ -2,6 +2,7 @@
 
 #include "core/policy/policy.h"
 #include "core/policy/policy_state.h"
+#include "support/test_points.h"
 #include "support/test_policy.h"
 
 #include <catch_amalgamated.hpp>
@@ -16,6 +17,7 @@ using schola::Point;
 using schola::PolicyState;
 using schola::Status;
 using schola::StatusCode;
+using schola::testing::box_value;
 using schola::testing::CounterState;
 using schola::testing::FakePolicy;
 
@@ -23,10 +25,6 @@ namespace {
 
 Point box(float p_value) {
 	return Point(BoxPoint{ { p_value } });
-}
-
-float box_value(const Point &p_point) {
-	return p_point.get_if<BoxPoint>()->values.at(0);
 }
 
 } // namespace

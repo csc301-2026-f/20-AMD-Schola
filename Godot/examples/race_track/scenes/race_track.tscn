@@ -46,6 +46,10 @@ reflected_light_source = 1
 [node name="Sky" type="WorldEnvironment" parent="."]
 environment = SubResource("Environment_blue")
 
+[node name="Sun" type="DirectionalLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.5, 0.866, 0, -0.866, 0.5, 0, 50, 0)
+shadow_enabled = true
+
 [node name="Ground" type="StaticBody3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 46.8, -0.5, 83.7)
 

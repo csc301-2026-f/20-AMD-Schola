@@ -1,6 +1,15 @@
 # Copyright (c) 2026 Advanced Micro Devices, Inc. All Rights Reserved.
 extends Node3D
 
+const AUTORESET_DISABLED := 2
+const STATUS_OK := 0
+const SMOKE_STEPS := 360
+const SMOKE_STEER_AFTER := 95
+const SMOKE_BRAKE_FROM := 105
+const SMOKE_BRAKE_UNTIL := 111
+const SMOKE_DRIFT_AFTER := 120
+const OBSERVATION_SIZES: Array[int] = [6, 3, 75, 3]
+
 @onready var host: ScholaTrainingHost = $TrainingHost
 @onready var agent: RaceTrackAgent = $RaceTrackEnvironment/Car/Agent
 @onready var car: ArcadeVehicle = $RaceTrackEnvironment/Car
@@ -18,6 +27,7 @@ var saw_drift_dust := false
 var saw_sustained_drift := false
 var action_key: String
 
+
 func _ready() -> void:
 	smoke = "--race-track-smoke" in OS.get_cmdline_user_args()
 	var canvas := CanvasLayer.new()
@@ -28,14 +38,15 @@ func _ready() -> void:
 	telemetry = Label.new()
 	panel.add_child(telemetry)
 	await get_tree().physics_frame
-	if not _accept(host.initialize_session()) or not _accept(host.set_autoreset_mode(2)) or not _accept(host.define()):
+	if not _accept(host.initialize_session()) or not _accept(host.set_autoreset_mode(AUTORESET_DISABLED)) or not _accept(host.define()):
 		return
 	action_key = agent.get_effective_action_space().spaces.keys()[0]
 	running = _accept(host.reset({}))
 	starting_forward = car.global_basis.z
 
+
 func _accept(result: Dictionary) -> bool:
-	if result.status.code == 0:
+	if result.status.code == STATUS_OK:
 		return true
 	running = false
 	telemetry.text = "Schola error: " + str(result.status.message)
@@ -43,6 +54,7 @@ func _accept(result: Dictionary) -> bool:
 	if smoke:
 		get_tree().quit(1)
 	return false
+
 
 func _physics_process(_delta: float) -> void:
 	if not running:
@@ -53,8 +65,8 @@ func _physics_process(_delta: float) -> void:
 	var steering := float(Input.is_physical_key_pressed(KEY_D)) - float(Input.is_physical_key_pressed(KEY_A))
 	var pedal := float(Input.is_physical_key_pressed(KEY_W)) - float(Input.is_physical_key_pressed(KEY_S))
 	if smoke:
-		pedal = -1.0 if steps >= 105 and steps < 111 else 1.0
-		steering = 0.6 if steps > 95 else 0.0
+		pedal = -1.0 if steps >= SMOKE_BRAKE_FROM and steps < SMOKE_BRAKE_UNTIL else 1.0
+		steering = 0.6 if steps > SMOKE_STEER_AFTER else 0.0
 	var result := host.step({"actions": [{agent.get_resolved_agent_id(): {action_key: PackedFloat32Array([steering, pedal])}}]})
 	if not _accept(result):
 		return
@@ -67,33 +79,52 @@ func _physics_process(_delta: float) -> void:
 	minimum_upright = minf(minimum_upright, car.global_basis.y.dot(Vector3.UP))
 	maximum_turn = maxf(maximum_turn, starting_forward.angle_to(car.global_basis.z))
 	saw_drift = saw_drift or car.drift_amount > 0.05
-	if smoke and steps > 120 and pedal > 0.0 and car.brake < 1.0 and car.drift_amount > 0.5:
+	if smoke and steps > SMOKE_DRIFT_AFTER and pedal > 0.0 and car.brake < 1.0 and car.drift_amount > 0.5:
 		saw_sustained_drift = true
 	for child in car.get_children():
 		if child is CPUParticles3D and child.emitting:
 			saw_drift_dust = true
 	steps += 1
-	telemetry.text = "RACE TRACK / COMPOSED SENSORS + ACTUATOR\nW: throttle  S: brake/drift  A/D: steer  R: reset\nKeyboard controller (no trained policy) → native host → components\nSteps: %d   Speed: %.1f m/s  Drift: %.0f%%\nTrack [offset / 5m, direction]: %s\nVelocity [forward, right, up] / 2m/s: %s\nControls [steering, pedal]: %s\nReward: %.3f" % [steps, car.linear_velocity.length(), car.drift_amount * 100.0, observation[keys[0]], velocity, Vector2(steering, pedal), state.reward]
+	telemetry.text = "\n".join([
+		"RACE TRACK / COMPOSED SENSORS + ACTUATOR",
+		"W: throttle  S: brake/drift  A/D: steer  R: reset",
+		"Keyboard controller (no trained policy) → native host → components",
+		"Steps: %d   Speed: %.1f m/s  Drift: %.0f%%" % [steps, car.linear_velocity.length(), car.drift_amount * 100.0],
+		"Track [offset / 5m, direction]: %s" % [observation[keys[0]]],
+		"Velocity [forward, right, up] / 2m/s: %s" % [velocity],
+		"Controls [steering, pedal]: %s" % [Vector2(steering, pedal)],
+		"Reward: %.3f" % state.reward,
+	])
 	if smoke and (state.terminated or state.truncated):
-		push_error("Keyboard demo unexpectedly ended the episode")
-		get_tree().quit(1)
+		_fail("Keyboard demo unexpectedly ended the episode")
 		return
 	if state.terminated or state.truncated:
 		running = _accept(host.reset({}))
-	if smoke and steps == 360:
+	if smoke and steps == SMOKE_STEPS:
 		if not saw_sustained_drift or not saw_drift_dust or not saw_drift or peak_speed < 5.0 or minimum_upright < 0.99 or maximum_turn < 0.1:
-			push_error("Arcade handling failed: peak speed %.2f, upright %.3f, turn %.3f" % [peak_speed, minimum_upright, maximum_turn])
-			get_tree().quit(1)
+			_fail("Arcade handling failed: peak speed %.2f, upright %.3f, turn %.3f" % [peak_speed, minimum_upright, maximum_turn])
 			return
-		if observation.size() != 4 or observation[keys[0]].size() != 6 or velocity.size() != 3 or observation[keys[2]].size() != 75 or observation[keys[3]].size() != 3 or not saw_velocity:
-			push_error("Race track smoke: missing composed observations or vehicle motion")
-			get_tree().quit(1)
+		if not _has_observation_sizes(observation, keys) or not saw_velocity:
+			_fail("Race track smoke: missing composed observations or vehicle motion")
 			return
 		if not _accept(host.reset({})):
 			return
 		if car.linear_velocity != Vector3.ZERO or car.engine_force != 0.0 or car.steering != 0.0 or car.brake != 0.0:
-			push_error("Race track smoke: reset did not clear physics and controls")
-			get_tree().quit(1)
+			_fail("Race track smoke: reset did not clear physics and controls")
 			return
-		print("RACE_TRACK_SMOKE_OK: 360 steps, peak %.2f m/s, upright %.3f, turn %.2f rad; brake drift and dust emission, native composition and reset verified" % [peak_speed, minimum_upright, maximum_turn])
+		print("RACE_TRACK_SMOKE_OK: %d steps, peak %.2f m/s, upright %.3f, turn %.2f rad; brake drift and dust emission, native composition and reset verified" % [SMOKE_STEPS, peak_speed, minimum_upright, maximum_turn])
 		get_tree().quit(0)
+
+
+func _has_observation_sizes(observation: Dictionary, keys: Array) -> bool:
+	if observation.size() != OBSERVATION_SIZES.size():
+		return false
+	for index in OBSERVATION_SIZES.size():
+		if observation[keys[index]].size() != OBSERVATION_SIZES[index]:
+			return false
+	return true
+
+
+func _fail(message: String) -> void:
+	push_error(message)
+	get_tree().quit(1)

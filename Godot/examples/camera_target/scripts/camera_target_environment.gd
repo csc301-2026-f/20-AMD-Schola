@@ -10,9 +10,7 @@ extends ScholaEnvironment
 @onready var ball: Node3D = $Ball
 
 
-func _reset_episode(episode_seed: Variant, _options: Dictionary) -> void:
-	if episode_seed is int:
-		get_rng().seed = episode_seed
+func _reset_episode(_seed: Variant, _options: Dictionary) -> void:
 	body.rotation = Vector3.ZERO
 	place_ball()
 
