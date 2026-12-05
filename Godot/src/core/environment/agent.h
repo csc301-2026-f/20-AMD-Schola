@@ -2,19 +2,8 @@
 
 #pragma once
 
-#include "core/environment/interaction_definition.h"
-
-// Dependency on US4
-#if !__has_include("core/common/status.h")
-#error "US1 needs the shared Status type from core/common/status.h"
-#endif
-
-// Dependency on US2
-#if !__has_include("core/spaces/point.h")
-#error "US1 needs the Point type from core/spaces/point.h"
-#endif
-
 #include "core/common/status.h"
+#include "core/environment/interaction_definition.h"
 #include "core/spaces/point.h"
 
 namespace schola {
@@ -66,7 +55,7 @@ public:
 	 * Does: fills r_observation in place with what the agent currently sees.
 	 *
 	 * Out: r_observation now holds the real values. Return is a Status
-	 * saying whether the read succeded.
+	 * saying whether the read succeeded.
 	 *
 	 */
 	virtual Status observe(Point &r_observation) = 0;
