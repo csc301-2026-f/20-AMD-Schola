@@ -2,11 +2,6 @@
 
 #pragma once
 
-// Dependency on the US3 gRPC/Protocol Buffers compatibility spike
-#if !__has_include(<grpcpp/grpcpp.h>)
-#error "US3 needs gRPC; its version is selected by the US3 compatibility spike"
-#endif
-
 #include "core/connector/connector.h"
 
 #include <grpcpp/grpcpp.h>

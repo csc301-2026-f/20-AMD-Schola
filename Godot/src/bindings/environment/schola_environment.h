@@ -53,8 +53,6 @@ public:
 	/** Defined in the .cpp, where GodotEnvironmentAdapter is a complete type. */
 	~ScholaEnvironment() override;
 
-	// === US1 Additions Below ===
-
 	/**
 	 * Override in GDScript: return the scene to a start state.
 	 *
@@ -102,8 +100,6 @@ public:
 	 * @return The same RandomNumberGenerator on every call; never null.
 	 */
 	godot::Ref<godot::RandomNumberGenerator> get_rng() const;
-
-	// === End US1 Additions ===
 
 	/**
 	 * Finds this environment's agents.
@@ -184,13 +180,9 @@ private:
 	std::vector<godot::Ref<godot::Script>> watched_scripts;
 	bool configuration_refresh_queued = false;
 
-	// === US1 Addition Below ===
-
 	// Created with the node so get_rng() is never null.
 	godot::Ref<godot::RandomNumberGenerator> rng;
 
 	// The adapter behind get_environment(), created on the first call.
 	std::unique_ptr<GodotEnvironmentAdapter> environment_adapter;
-
-	// === End US1 Addition ===
 };

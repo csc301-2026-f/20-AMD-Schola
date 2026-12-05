@@ -2,11 +2,6 @@
 
 #pragma once
 
-// Dependency on US4
-#if !__has_include("core/lifecycle/training_backend.h")
-#error "US3 needs TrainingBackend from core/lifecycle/training_backend.h"
-#endif
-
 #include "core/lifecycle/training_backend.h"
 
 #include <godot_cpp/classes/object.hpp>

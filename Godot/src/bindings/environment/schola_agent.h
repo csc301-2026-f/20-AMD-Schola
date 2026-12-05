@@ -63,8 +63,7 @@ public:
 	godot::String get_resolved_agent_type() const;
 	// US1 should copy the resolved type into InteractionDefinition::agent_type.
 
-	// observation and action spaces; these will be inspector resource fields
-	// note: we use godot::Ref<T> to allow multiple agents to point to the same resource
+	// Inspector properties. They hold Ref<T> so several agents can share one resource.
 	void set_observation_adapters(const godot::TypedArray<ScholaObservationAdapter> &p_adapters);
 	godot::TypedArray<ScholaObservationAdapter> get_observation_adapters() const;
 
@@ -77,7 +76,6 @@ public:
 	godot::Ref<ScholaSpace> get_effective_action_space() const;
 	void invalidate_interaction();
 	uint64_t get_interaction_revision() const;
-	// note: US5 does not duplicate Box, Discrete, bounds, points, validation logic from US2
 
 	/** Metadata queries include inherited hooks and never execute user code. */
 	bool has_code_defined_spaces() const;
@@ -94,8 +92,6 @@ public:
 	 */
 	GDVIRTUAL0R(godot::Ref<ScholaSpace>, _define_observation_space)
 	GDVIRTUAL0R(godot::Ref<ScholaSpace>, _define_action_space)
-
-	// === US1 Additions Below ===
 
 	/**
 	 * Override in GDScript: report what this agent currently sees.
@@ -122,8 +118,6 @@ public:
 	 * Out:  nothing.
 	 */
 	GDVIRTUAL1(_act, godot::Variant)
-
-	// === End US1 Additions ===
 
 	// returns the US1 core adapter while this node is in the scene tree
 	// (ScholaAgent is the godot wrapper, schola::Agent is abstraction owned by US1)

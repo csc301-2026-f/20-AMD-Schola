@@ -2,11 +2,6 @@
 
 #pragma once
 
-// Dependency on the US3 gRPC/Protocol Buffers compatibility spike
-#if !__has_include("GymConnector.pb.h")
-#error "US3 needs Protocol Buffer bindings generated into Godot/generated/proto/"
-#endif
-
 #include "core/connector/connector.h"
 
 #include "Definitions.pb.h"
