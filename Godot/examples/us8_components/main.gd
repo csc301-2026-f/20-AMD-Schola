@@ -36,7 +36,7 @@ func _ready() -> void:
 		ray_visuals.append(visual)
 	await get_tree().physics_frame
 	await get_tree().physics_frame
-	if not _accept(host.initialize_session()) or not _accept(host.set_autoreset_mode(2)) or not _accept(host.define()):
+	if not _accept(host.initialize_session()) or not _accept(host.set_autoreset_mode(ScholaTrainingHost.AUTORESET_DISABLED)) or not _accept(host.define()):
 		return
 	observation_key = agent.get_effective_observation_space().spaces.keys()[0]
 	action_key = agent.get_effective_action_space().spaces.keys()[0]

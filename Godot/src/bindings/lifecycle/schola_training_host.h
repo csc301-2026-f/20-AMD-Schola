@@ -5,6 +5,7 @@
 #include "core/common/status.h"
 #include "core/environment/environment.h"
 #include "core/lifecycle/environment_coordinator.h"
+#include "core/lifecycle/training_types.h"
 
 #include <godot_cpp/classes/node.hpp>
 #include <godot_cpp/core/object_id.hpp>
@@ -37,6 +38,13 @@ class ScholaTrainingHost : public godot::Node {
 	GDCLASS(ScholaTrainingHost, godot::Node)
 
 public:
+	/** Values accepted by set_autoreset_mode(). */
+	enum AutoResetMode {
+		AUTORESET_SAME_STEP = static_cast<int>(schola::AutoResetMode::SAME_STEP),
+		AUTORESET_NEXT_STEP = static_cast<int>(schola::AutoResetMode::NEXT_STEP),
+		AUTORESET_DISABLED = static_cast<int>(schola::AutoResetMode::DISABLED),
+	};
+
 	/**
 	 * @brief Discovers and validates the session's fixed environment set.
 	 * @return A Godot result dictionary containing status and a null value.
@@ -44,7 +52,7 @@ public:
 	godot::Dictionary initialize_session();
 	/**
 	 * @brief Sets the AutoResetMode before define() initializes the environments.
-	 * @param[in] p_mode Integer representation of the requested AutoResetMode.
+	 * @param[in] p_mode One of the AUTORESET_* constants exposed on ScholaTrainingHost.
 	 * @return A Godot result dictionary containing status and a null value.
 	 */
 	godot::Dictionary set_autoreset_mode(int64_t p_mode);

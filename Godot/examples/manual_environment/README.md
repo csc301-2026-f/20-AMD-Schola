@@ -70,7 +70,7 @@ if result["status"]["code"] != 0:
     push_error(result["status"]["message"])
     return
 # Check every subsequent result in the same way before reading value.
-result = host.set_autoreset_mode(2) # Disabled; set before define().
+result = host.set_autoreset_mode(ScholaTrainingHost.AUTORESET_DISABLED) # Set before define().
 result = host.define()             # Inspect value.environments for IDs/spaces.
 result = host.reset({0: {"seed": 42, "options": {"start": "random"}}})
 var initial: Dictionary = result["value"][0]["walker"]

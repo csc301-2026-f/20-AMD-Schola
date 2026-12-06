@@ -18,7 +18,6 @@ const LineEnvironment := preload("res://examples/multi_agent/line_environment.gd
 
 const STATUS_NOT_FOUND := 2
 const STATUS_FAILED_PRECONDITION := 5
-const AUTORESET_DISABLED := 2
 
 var _previous_scene: Node
 var _client: RefCounted
@@ -124,7 +123,7 @@ func test_backend_runs_a_whole_session_in_python_order() -> void:
 	var agent := _add_environment(root)
 	_client.use_host(_add_host(root))
 
-	_assert_ok(_client.start(AUTORESET_DISABLED))
+	_assert_ok(_client.start(ScholaTrainingHost.AUTORESET_DISABLED))
 
 	# The definition went host -> Dictionary -> dictionary_to_space() and back.
 	var definition: Dictionary = _client.define()
@@ -160,14 +159,14 @@ func test_a_fresh_host_can_train_the_same_agents_after_a_session_closes() -> voi
 	var environment := _add_two_agent_environment(root)
 	var first_host := _add_host(root)
 	_client.use_host(first_host)
-	_assert_ok(_client.start(AUTORESET_DISABLED))
+	_assert_ok(_client.start(ScholaTrainingHost.AUTORESET_DISABLED))
 	var first_definition: Dictionary = _client.define()
 	_assert_ok(first_definition)
 	_assert_ok(_client.close())
 	first_host.free()
 
 	_client.use_host(_add_host(root))
-	_assert_ok(_client.start(AUTORESET_DISABLED))
+	_assert_ok(_client.start(ScholaTrainingHost.AUTORESET_DISABLED))
 	var second_definition: Dictionary = _client.define()
 	_assert_ok(second_definition)
 	# Same agents, same order, same spaces as the first session.
@@ -189,7 +188,7 @@ func test_host_errors_reach_python_unchanged() -> void:
 	var root := _scene_root()
 	_client.use_host(_add_host(root))
 
-	var result: Dictionary = _client.start(AUTORESET_DISABLED)
+	var result: Dictionary = _client.start(ScholaTrainingHost.AUTORESET_DISABLED)
 
 	assert_bool(result.ok).is_false()
 	assert_int(result.code).is_equal(STATUS_NOT_FOUND)
@@ -200,7 +199,7 @@ func test_reset_and_step_need_a_definition_first() -> void:
 	var root := _scene_root()
 	_add_environment(root)
 	_client.use_host(_add_host(root))
-	_assert_ok(_client.start(AUTORESET_DISABLED))
+	_assert_ok(_client.start(ScholaTrainingHost.AUTORESET_DISABLED))
 
 	var reset: Dictionary = _client.reset({})
 
@@ -215,7 +214,7 @@ func test_a_freed_host_fails_cleanly_instead_of_crashing() -> void:
 	_client.use_host(host)
 	host.free()
 
-	var start: Dictionary = _client.start(AUTORESET_DISABLED)
+	var start: Dictionary = _client.start(ScholaTrainingHost.AUTORESET_DISABLED)
 
 	assert_int(start.code).is_equal(STATUS_FAILED_PRECONDITION)
 	assert_str(start.message).contains("was freed")

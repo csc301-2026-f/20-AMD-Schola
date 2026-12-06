@@ -106,7 +106,7 @@ func _host(agent: ScholaAgent, environment: ScholaEnvironment = null) -> ScholaT
 
 func _start(host: ScholaTrainingHost) -> Dictionary:
 	assert_int(host.initialize_session().status.code).is_equal(0)
-	assert_int(host.set_autoreset_mode(2).status.code).is_equal(0)
+	assert_int(host.set_autoreset_mode(ScholaTrainingHost.AUTORESET_DISABLED).status.code).is_equal(0)
 	var definition := host.define()
 	assert_int(definition.status.code).is_equal(0)
 	return definition
@@ -204,7 +204,7 @@ func test_inspector_mutation_after_session_initialization_does_not_block_host_de
 		assert_array(agent.get_configuration_errors()).is_not_empty()
 		assert_array(agent.get_parent().get_configuration_errors()).is_not_empty()
 		assert_array(_driver.call("get_agent_warnings", agent)).is_not_empty()
-		assert_int(host.set_autoreset_mode(2).status.code).is_equal(0)
+		assert_int(host.set_autoreset_mode(ScholaTrainingHost.AUTORESET_DISABLED).status.code).is_equal(0)
 		var definition := host.define()
 		assert_int(definition.status.code).override_failure_message(definition.status.message).is_equal(0)
 		if definition.status.code != 0:
@@ -374,7 +374,7 @@ func test_dynamic_training_resolves_detached_possible_agent_before_live_agent() 
 	assert_int(host.initialize_session().status.code).is_equal(0)
 	assert_int(prototype.definition_calls).is_equal(1)
 	assert_int(live.definition_calls).is_equal(0)
-	assert_int(host.set_autoreset_mode(2).status.code).is_equal(0)
+	assert_int(host.set_autoreset_mode(ScholaTrainingHost.AUTORESET_DISABLED).status.code).is_equal(0)
 	assert_int(host.define().status.code).is_equal(0)
 	assert_int(host.reset({}).status.code).is_equal(0)
 	assert_int(live.definition_calls).is_equal(1)
