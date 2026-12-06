@@ -1,6 +1,6 @@
 # AMD codebase map and maintenance guide
 
-This guide explains how to maintain the Godot port and integrate it into AMD Schola. The D4 handoff includes the source snapshot, runtime/editor packages, shared Python integration, production examples, trained RaceTrack policy, tests, and setup/usage documentation. Start from the tagged source for a reproducible release build or from `main` for ongoing development.
+This guide explains how to maintain the Godot port and integrate it into AMD Schola. The handoff includes the source repository, runtime/editor packages, shared Python integration, production examples, trained RaceTrack policy, tests, and setup/usage documentation. Start from the tagged source for a reproducible release build or from `main` for ongoing development.
 
 ## Where everything is
 

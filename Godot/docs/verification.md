@@ -90,7 +90,7 @@ godot --headless --path Godot --fixed-fps 60 -s res://examples/race_track/demo_c
 
 Runtime package loading, in-editor inference, and exported-game playback have separate coverage. Platform package loading passed in CI; [US7](user_stories/US7.md) records Windows debug/release game exports. This record adds current native playback and trainer checks. Camera learning benchmarks, broader rendered-platform coverage, and a trainer-produced sequence-dimension fixture are extension opportunities.
 
-## Coverage of the project specification and D4 handout
+## Coverage of the project specification and handoff requirements
 
 | Requirement | Submission documentation and evidence |
 | --- | --- |
@@ -108,4 +108,4 @@ Runtime package loading, in-editor inference, and exported-game playback have se
 | New-contributor setup and partner maintenance/handoff | [Developer setup](../README.md#build-and-run), [maintenance guide](maintenance.md), [contribution workflow](../../CONTRIBUTING.md) |
 | D3 process and resource discipline continue | Required PR/merge-queue gate, teammate reviews linked above, job timeouts, concurrency cancellation, cached native builds, and explicit dependency-rebuild workflows |
 
-The specification's optional headless work is supported for nonvisual training; real camera capture requires a rendering display. The native C++ GDExtension implementation is the agreed Godot port; the handout's C# preference does not describe the submitted architecture. The D4 presentation uses these documents for its technical walkthrough and partner-access references; its live delivery and Q&A are assessed separately from repository documentation.
+The specification's optional headless work is supported for nonvisual training; real camera capture requires a rendering display. The native C++ GDExtension implementation is the agreed Godot port; the handout's C# preference does not describe the submitted architecture.

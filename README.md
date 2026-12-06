@@ -171,10 +171,11 @@ Start with the [AMD codebase map](Godot/docs/maintenance.md): where the code, sh
 The handoff includes:
 
 - the source repository
-- the D4 tag and platform packages
+- the latest versioned release ([D4](https://github.com/csc301-2026-f/20-AMD-Schola/releases/tag/D4)) and its platform packages
 - the examples and the trained RaceTrack policy
 - the automated tests
 - these user and developer guides
+- a record of [what is complete and what remains](Godot/docs/user_stories/remaining.md)
 
 When extending either engine, keep the shared protocol and Python interfaces compatible.
 
