@@ -70,6 +70,36 @@ class BuildTargetTests(unittest.TestCase):
                 self.assertNotEqual(result.returncode, 0)
                 self.assertIn("gRPC is missing", result.stdout)
 
+    def test_core_targets_do_not_require_onnxruntime(self):
+        (self.root / "thirdparty/onnxruntime/include/onnxruntime_c_api.h").unlink()
+        (self.root / "thirdparty/onnxruntime/lib/libonnxruntime.so.1").unlink()
+        for targets in (
+            ("unit_tests",),
+            ("build/tests/schola_core_tests",),
+            ("unit_tests", "build/tests/schola_core_tests"),
+        ):
+            with self.subTest(targets=targets):
+                result = self.run_scons(*targets)
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+                self.assertNotIn("onnxruntime", result.stdout.lower())
+                self.assertNotIn("protoc", result.stdout)
+
+    def test_runtime_and_inference_targets_still_require_onnxruntime(self):
+        (self.root / "thirdparty/onnxruntime/include/onnxruntime_c_api.h").unlink()
+        for targets in (
+            ("schola",),
+            ("inference_tests",),
+            ("build/tests/schola_inference_tests",),
+            ("build/linux/libschola.linux.template_debug.x86_64.so",),
+            ("addons/schola/bin/linux/libschola.linux.template_debug.x86_64.so",),
+            ("unit_tests", "schola"),
+            ("unit_tests", "inference_tests"),
+        ):
+            with self.subTest(targets=targets):
+                result = self.run_scons(*targets)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("ONNX Runtime is missing", result.stdout)
+
 
 if __name__ == "__main__":
     unittest.main()
