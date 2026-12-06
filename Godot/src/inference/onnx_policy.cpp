@@ -481,6 +481,7 @@ struct OnnxPolicy::Impl {
 	}
 
 	Status read_sequence(const OrtModelMetadata *p_metadata, OrtAllocator *p_allocator, const TensorDescription &p_input, StateLayout &r_layout) const {
+		// Exporter metadata marks time at dimension 1 and gives its maximum length.
 		bool declared = false;
 		std::string has_seq_dim;
 		Status status = lookup(p_metadata, p_allocator, p_input.name + ".has_seq_dim", declared, has_seq_dim);
@@ -714,6 +715,7 @@ struct OnnxPolicy::Impl {
 
 		std::vector<size_t> state_inputs;
 		std::vector<size_t> state_outputs;
+		// Recurrent tensors use state_in*/state_out* names and pair in model order.
 		for (size_t i = 0; i < inputs.size(); ++i) {
 			if (starts_with(inputs[i].name, "state_in")) {
 				state_inputs.push_back(i);
