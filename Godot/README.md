@@ -424,7 +424,7 @@ python -m pip install -e "Resources/python[rllib]"
 
 The Python CLI workflow is documented for Windows/Linux; macOS runtime inference support does not establish Python CLI support. Follow the [multi-agent example](examples/multi_agent/README.md) for its full two-shell setup and command.
 
-Start the scene first. On its first physics frame, after every node's `_ready()`, the connector listens on `127.0.0.1:<port>` and waits for Python. Then start Python within `start_timeout_sec`. For the [two-agent number-line scene](examples/multi_agent/README.md), the following RLlib PPO command trains both policies. Windows verification completed 4,096 environment steps; the [verification record](docs/verification.md) includes the current run and the earlier 300-episode review. `editor` is the alias of the `external` simulator, which connects to an already running game instead of launching one:
+Start the scene first. On its first physics frame, after every node's `_ready()`, the connector listens on `127.0.0.1:<port>` and waits for Python. Then start Python within `start_timeout_sec`. For the [two-agent number-line scene](examples/multi_agent/README.md), the following RLlib PPO command trains both policies. Windows verification completed 4,096 environment steps; the [verification record](docs/verification.md) has the current run and a script that repeats it. `editor` is the alias of the `external` simulator, which connects to an already running game instead of launching one:
 
 ```sh
 schola rllib train ppo --timesteps 4000 editor --port 8000
@@ -516,6 +516,8 @@ func take_turn() -> void:
 See the [inference guide](docs/inference.md) for recurrent models, the model contract, and error handling.
 
 ## Dynamic training populations
+
+The [respawn example](examples/respawn/README.md) trains a population that changes during each episode with RLlib, and describes an RLlib limitation with same-step respawns.
 
 Training definitions declare all **possible agent IDs** and their spaces once.
 The active population may then change during an episode or between resets. By
@@ -646,7 +648,7 @@ Everything lives under `Godot/`:
 - `addons/` holds the packaged `schola` and `schola_training` add-ons that are copied into Godot projects.
 - `examples/` holds runnable scenes:
   - `race_track/` is the full example. It covers training, evaluation and playing back a trained ONNX policy.
-  - `camera_target/`, `multi_agent/`, `code_defined_spaces/` and `us8_components/` each show one feature: camera image observations, two agent types in one environment, spaces defined in GDScript, and sensors and actuators.
+  - `camera_target/`, `multi_agent/`, `respawn/`, `code_defined_spaces/` and `us8_components/` each show one feature: camera image observations, two agent types in one environment, agents joining and leaving during an episode, spaces defined in GDScript, and sensors and actuators.
   - `manual_environment/` steps an environment by hand for debugging, `ui_preview/` shows the monitor UI with fake data and `basic_environment/` checks that the library loads.
 - `tests/` holds four test suites:
   - `unit/`: Catch2 tests for the core, which run without Godot.
