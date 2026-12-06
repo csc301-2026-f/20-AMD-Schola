@@ -92,10 +92,11 @@ Use `platform=windows` on Windows. The packager uses `pip wheel --no-deps` to bu
 The [release workflow](../../.github/workflows/release.yml) publishes versioned releases. You need write access to the repository.
 
 1. Open [Publish release](https://github.com/csc301-2026-f/20-AMD-Schola/actions/workflows/release.yml) under Actions and choose **Run workflow**.
-2. Keep the branch on `main`. Enter a new tag, such as `D5` or `v1.0.0`, and optionally a title. The title defaults to the tag.
-3. The workflow builds and load-tests all three packages with `godot-packages.yml`, tags the current `main` commit, and attaches the three ZIPs to a new GitHub release. If a run fails partway, rerun it: the rerun uploads only the missing packages.
+2. Keep the branch on `main`. Enter a new tag, `D<n>` or `v<major>.<minor>.<patch>` such as `D5` or `v1.0.0`, and optionally a title. The title defaults to the tag.
+3. To check a release first, tick **dry_run**. The workflow then builds and load-tests the packages and checks the tag, but creates no tag or release; the run summary lists what it would publish.
+4. Run it again without **dry_run** to publish. The workflow builds and load-tests all three packages with `godot-packages.yml`, tags the current `main` commit, and attaches the three ZIPs to a new GitHub release. If a run fails partway, rerun it: the rerun uploads only the missing packages.
 
-The workflow refuses to move a tag that already points to another commit. Publish a new tag for each release, so users can roll back to an earlier one.
+Before building, the workflow rejects any other tag format, a tag that shares a name with a branch, and a tag that already points to another commit ([`release-tag.sh`](../../.github/scripts/release-tag.sh)). Publish a new tag for each release, so users can roll back to an earlier one.
 
 ## Troubleshooting
 

@@ -2,14 +2,17 @@
 extends SceneTree
 
 # Runs the respawn example so that its only walker times out on every step and
-# is replaced in that same step. RLlib's MultiAgentEpisode ends its episode when
-# every agent it already knows finishes, before it registers the newborn, so this
-# reproduces the limitation recorded in Godot/docs/verification.md.
+# is replaced in that same step. The example refuses such births, so this swaps
+# in unsafe_respawn_environment.gd, which allows them. RLlib's MultiAgentEpisode
+# ends its episode when every agent it already knows finishes, before it
+# registers the newborn, so this reproduces the limitation recorded in
+# Godot/docs/verification.md.
 # Used by check_trainers.py; pass --ScholaPort=<port> after "--".
 
 func _initialize() -> void:
 	var scene = load("res://examples/respawn/main.tscn").instantiate()
 	var environment = scene.get_node("Environment")
+	environment.set_script(load("res://tools/verification/unsafe_respawn_environment.gd"))
 	environment.initial_walkers = 1
 	environment.spawn_interval = 0
 	environment.respawn_on_finish = true

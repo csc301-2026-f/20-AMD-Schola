@@ -8,11 +8,14 @@
 # - Waves (default): a new walker joins every `spawn_interval` steps.
 # - `respawn_on_finish`: a walker joins in the same step another one finishes.
 #
+# A walker is born only in a step where a walker that was already playing keeps
+# going. If every walker finishes in that step, the birth is skipped and the
+# episode ends instead. RLlib needs this; see README.md.
+#
 # This is a dynamic training population. _get_possible_agents() declares every
 # ID the episode can use, and the episode ends once every walker that took part
 # has finished. All walkers share the "walker" agent type, so RLlib trains one
-# policy for all of them. See README.md for the RLlib limitation that affects
-# `respawn_on_finish`.
+# policy for all of them.
 extends ScholaEnvironment
 
 const Walker := preload("res://examples/respawn/walker.gd")
@@ -20,13 +23,25 @@ const GOAL_REWARD := 1.0
 const FALL_REWARD := -1.0
 const STEP_COST := 0.01
 
-@export var capacity := 6
-@export var initial_walkers := 1
+## Walker IDs the episode can use. Read when training starts; a change applies
+## to the next session.
+@export_range(1, 64) var capacity := 6:
+	set(value):
+		capacity = maxi(value, 1)
+## Walkers at reset. At least one, so the episode has someone to start waves.
+@export_range(1, 64) var initial_walkers := 1:
+	set(value):
+		initial_walkers = maxi(value, 1)
 ## Steps between new walkers. 0 turns waves off.
-@export var spawn_interval := 2
+@export_range(0, 100) var spawn_interval := 2:
+	set(value):
+		spawn_interval = maxi(value, 0)
 ## Replace each walker that finishes in the same step.
 @export var respawn_on_finish := false
-@export var max_age := 20
+## Actions before a walker times out.
+@export_range(1, 1000) var max_age := 20:
+	set(value):
+		max_age = maxi(value, 1)
 
 # Counted since the scene started, for checks and debugging.
 var births := 0
@@ -47,19 +62,19 @@ func _init() -> void:
 
 
 func _ready() -> void:
-	# Definition templates for every possible ID. They stay outside the tree,
-	# so they never take part in an episode.
-	for index in range(1, capacity + 1):
-		_templates.append(_make_walker(index))
+	_build_templates()
 
 
 func _exit_tree() -> void:
-	for template in _templates:
-		template.free()
-	_templates.clear()
+	_free_templates()
 
 
+# Definition templates for every possible ID. They stay outside the tree, so
+# they never take part in an episode. The host reads them when training starts;
+# they are rebuilt then if `capacity` changed since the scene loaded.
 func _get_possible_agents() -> Array[ScholaAgent]:
+	if _templates.size() != capacity:
+		_build_templates()
 	return _templates
 
 
@@ -92,7 +107,7 @@ func _get_step_result(agent: ScholaAgent) -> Dictionary:
 		# The result is already collected, so removing the node keeps it.
 		walker.queue_free()
 		if respawn_on_finish:
-			_spawn()
+			_spawn_if_safe()
 	return {
 		"reward": reward,
 		"terminated": fell or reached_goal,
@@ -107,18 +122,53 @@ func _spawn_wave() -> void:
 	if spawn_interval <= 0 or step == _last_wave_step or (step + 1) % spawn_interval != 0:
 		return
 	_last_wave_step = step
-	_spawn()
+	_spawn_if_safe()
+
+
+# Births happen only while a walker that was already playing survives this step.
+# RLlib ends its episode as soon as every agent it knows has finished, before it
+# registers agents that appear in the same step, so a birth in a step where every
+# known walker finishes would stop training.
+func _spawn_if_safe() -> void:
+	if _has_survivor():
+		_spawn()
+
+
+# True if a walker will still be playing after this step. Every walker acts
+# before any result is collected, so the outcome is already known. A walker born
+# earlier in this step never decides it: it was born only because a survivor
+# already existed.
+func _has_survivor() -> bool:
+	for agent in get_agents():
+		var walker := agent as Walker
+		if walker == null or walker.is_queued_for_deletion():
+			continue
+		if not walker.fell() and not walker.reached_goal() and walker.age < max_age:
+			return true
+	return false
 
 
 # Adds the walker with the next unused declared ID. A finished ID stays retired
 # until reset, so a new walker always takes a new one.
 func _spawn() -> void:
-	if _next_walker > capacity:
+	if _next_walker > _templates.size():
 		return
 	var walker := _make_walker(_next_walker)
 	_next_walker += 1
 	births += 1
 	add_child(walker)
+
+
+func _build_templates() -> void:
+	_free_templates()
+	for index in range(1, capacity + 1):
+		_templates.append(_make_walker(index))
+
+
+func _free_templates() -> void:
+	for template in _templates:
+		template.free()
+	_templates.clear()
 
 
 func _make_walker(index: int) -> ScholaAgent:

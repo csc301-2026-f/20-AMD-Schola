@@ -152,24 +152,75 @@ func test_reaching_the_goal_terminates_with_the_goal_reward() -> void:
 
 
 func test_running_out_of_time_truncates_and_respawns() -> void:
-	_use_respawn_on_finish()
+	# A wave every step gives the walkers different ages, so one times out
+	# while another keeps going and the replacement is allowed.
+	_environment.spawn_interval = 1
+	_environment.respawn_on_finish = true
 	_environment.max_age = 2
 	_start_episode()
-	await _step({"walker_1": STAY, "walker_2": STAY})
+	await _step({"walker_1": STAY})
 	var results := await _step({"walker_1": STAY, "walker_2": STAY})
-	for id in ["walker_1", "walker_2"]:
-		assert_bool(results[id].truncated).is_true()
-		assert_bool(results[id].terminated).is_false()
+	assert_bool(results.walker_1.truncated).is_true()
+	assert_bool(results.walker_1.terminated).is_false()
+	assert_bool(results.walker_2.truncated).is_false()
 	assert_array(results.keys()).contains(["walker_3", "walker_4"])
 
 
-func test_respawns_stop_at_capacity_and_reset_reuses_the_ids() -> void:
+# RLlib stops training if a walker is born in a step where every walker it
+# already knows finishes, so the example skips that birth and the episode ends.
+func test_no_walker_is_born_when_every_walker_finishes_at_once() -> void:
 	_use_respawn_on_finish()
-	_environment.max_age = 1
+	_start_episode()
+	await _step({"walker_1": BACK, "walker_2": BACK})
+	await _step({"walker_1": BACK, "walker_2": BACK})
+	var results := await _step({"walker_1": BACK, "walker_2": BACK})
+	assert_array(results.keys()).contains_exactly_in_any_order(["walker_1", "walker_2"])
+	assert_bool(results.walker_1.terminated).is_true()
+	assert_bool(results.walker_2.terminated).is_true()
+	assert_int(_environment.births).is_equal(2)
+	assert_int(_environment.get_agents().size()).is_equal(0)
+
+
+func test_a_wave_is_skipped_when_the_last_walker_finishes_as_it_arrives() -> void:
+	_environment.spawn_interval = 3
+	_start_episode()
+	await _step({"walker_1": FORWARD})
+	await _step({"walker_1": FORWARD})
+	var results := await _step({"walker_1": FORWARD})
+	assert_bool(results.walker_1.terminated).is_true()
+	assert_bool(results.has("walker_2")).is_false()
+	assert_int(_environment.births).is_equal(1)
+
+
+func test_settings_stay_in_range() -> void:
+	_environment.capacity = 0
+	_environment.initial_walkers = -1
+	_environment.spawn_interval = -2
+	_environment.max_age = 0
+	assert_int(_environment.capacity).is_equal(1)
+	assert_int(_environment.initial_walkers).is_equal(1)
+	assert_int(_environment.spawn_interval).is_equal(0)
+	assert_int(_environment.max_age).is_equal(1)
+
+
+func test_a_capacity_change_applies_to_the_next_session() -> void:
+	_environment.capacity = 8
+	_assert_ok(_client.start(AUTORESET_DISABLED))
+	var definition: Dictionary = _client.define()
+	_assert_ok(definition)
+	assert_int((definition.value[0] as Dictionary).size()).is_equal(8)
+	# Leaving the tree frees the templates, so the test leaves none behind.
+	_environment.get_parent().remove_child(_environment)
+	_environment.free()
+
+
+func test_respawns_stop_at_capacity_and_reset_reuses_the_ids() -> void:
+	# Two walkers stay put while a wave adds one more each step.
+	_environment.initial_walkers = 2
+	_environment.spawn_interval = 1
 	var live: Array = _start_episode().keys()
-	# Each step every live walker times out and is replaced, until all 6 IDs are used.
 	var seen := {}
-	for i in range(3):
+	for i in range(6):
 		var actions := {}
 		for id in live:
 			actions[id] = STAY
@@ -177,11 +228,10 @@ func test_respawns_stop_at_capacity_and_reset_reuses_the_ids() -> void:
 		live = []
 		for id in results:
 			seen[id] = true
-			if not results[id].truncated:
+			if not results[id].truncated and not results[id].terminated:
 				live.append(id)
 	assert_array(seen.keys()).contains_exactly_in_any_order(ALL_IDS)
 	assert_int(_environment.births).is_equal(6)
-	assert_int(_environment.get_agents().size()).is_equal(0)
 
 	var reset: Dictionary = _client.reset({})
 	_assert_ok(reset)

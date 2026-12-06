@@ -517,7 +517,7 @@ See the [inference guide](docs/inference.md) for recurrent models, the model con
 
 ## Dynamic training populations
 
-The [respawn example](examples/respawn/README.md) trains a population that changes during each episode with RLlib, and describes an RLlib limitation with same-step respawns.
+The [respawn example](examples/respawn/README.md) trains a population that changes during each episode with RLlib, and shows how to avoid an RLlib limitation with same-step respawns.
 
 Training definitions declare all **possible agent IDs** and their spaces once.
 The active population may then change during an episode or between resets. By
