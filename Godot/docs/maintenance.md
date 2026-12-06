@@ -20,7 +20,7 @@ This guide explains how to maintain the Godot port and integrate it into AMD Sch
 | `Godot/tools/`, `Godot/vendor/` | Dependency setup/verification, packaging, committed native packages, licenses, and provenance |
 | `Proto/`, `Resources/python/` | Shared Schola wire protocol and Python trainers/export tooling |
 | `Source/`, `Docs/Sphinx/` | Existing Unreal implementation and upstream documentation; not the Godot implementation |
-| `.github/workflows/` | Required validation, plugin packaging, D4 publication, and explicit dependency rebuilds |
+| `.github/workflows/` | Required validation, plugin packaging, and explicit dependency rebuilds |
 | `Godot/docs/user_stories/`, `deliverables/team/minutes/` | Scope, story ownership/evidence, remaining work, and partner decisions |
 | `deliverables/D1` through `D3`, `Godot/demo/` | Historical course submissions and demos; preserve submitted artifacts |
 

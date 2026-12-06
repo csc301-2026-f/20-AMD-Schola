@@ -37,11 +37,11 @@ Permission: Athena sample
 
 **Requires:** Godot 4.7.2.
 
-1. Download `Schola-Godot-<platform>-<arch>.zip` from the [D4 release](https://github.com/csc301-2026-f/20-AMD-Schola/releases/tag/D4). It contains the runtime and editor tools for Windows x86_64, Linux x86_64 and macOS arm64; it does not include training.
+1. Download `Schola-Godot-<platform>-<arch>.zip` from the [latest release](https://github.com/csc301-2026-f/20-AMD-Schola/releases/latest). Packages exist for Windows x86_64, Linux x86_64 and macOS arm64, and each contains the runtime and editor tools.
 2. Extract it and copy `addons/schola/` into your project's `addons/` folder.
 3. Enable **AMD Schola** under **Project Settings > Plugins**.
 
-**For training** (supported on Windows and Linux, Python 3.12), use a dev build or [build from source](#work-on-schola-itself). A dev build is the `schola-plugin-<platform>-<arch>` artifact of a successful `main` run of [Godot CI](https://github.com/csc301-2026-f/20-AMD-Schola/actions/workflows/godot.yml); its ZIP also contains the training add-on and the Schola Python wheel. See [Train from the Windows or Linux package](Godot/docs/distribution.md#train-from-the-windows-or-linux-package).
+**For training** (supported on Windows and Linux, Python 3.12), use a Windows or Linux package that also contains `addons/schola_training/` and the Schola Python wheel, or [build from source](#work-on-schola-itself). Releases after D4 and dev builds include both. A dev build is the `schola-plugin-<platform>-<arch>` artifact of a successful `main` run of [Godot CI](https://github.com/csc301-2026-f/20-AMD-Schola/actions/workflows/godot.yml). See [Train from the Windows or Linux package](Godot/docs/distribution.md#train-from-the-windows-or-linux-package).
 
 ### Work on Schola itself
 
@@ -157,7 +157,7 @@ Distribution channels:
 - **Dev:** Actions artifacts from each successful `main` build, tied to that commit.
 - **Release (prod):** versioned GitHub release assets.
 
-Both use the same packaging workflow. The [D4 release](https://github.com/csc301-2026-f/20-AMD-Schola/releases/tag/D4) is published by its [publisher workflow](.github/workflows/d4-release.yml), which validates each package before attaching it. See the [distribution guide](Godot/docs/distribution.md) for installing, updating, rolling back, and exporting.
+A release is published by hand from the packages of a successful `main` run, so both channels ship the same CI-validated ZIPs. See [Publish a release](Godot/docs/distribution.md#publish-a-release). See the [distribution guide](Godot/docs/distribution.md) for installing, updating, rolling back, and exporting.
 
 **Contributing:** keep PRs focused, get a teammate review, and pass all checks. Follow the course GitHub Actions Resource Policy: set job timeouts, avoid needless reruns, and don't rebuild dependencies from source. See [CONTRIBUTING.md](CONTRIBUTING.md) for the workflow and local test commands.
 
@@ -171,7 +171,7 @@ Start with the [AMD codebase map](Godot/docs/maintenance.md): where the code, sh
 The handoff includes:
 
 - the source repository
-- the latest versioned release ([D4](https://github.com/csc301-2026-f/20-AMD-Schola/releases/tag/D4)) and its platform packages
+- the [latest versioned release](https://github.com/csc301-2026-f/20-AMD-Schola/releases/latest) and its platform packages
 - the examples and the trained RaceTrack policy
 - the automated tests
 - these user and developer guides

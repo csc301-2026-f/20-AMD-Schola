@@ -7,9 +7,9 @@ Schola is a native plugin installed into a Godot project. Our dev and release/pr
 | Channel | Trigger | Destination | Revision |
 | --- | --- | --- | --- |
 | Dev | Push to `main`; required PR checks also build candidate packages | Successful [Godot Actions run](https://github.com/csc301-2026-f/20-AMD-Schola/actions/workflows/godot.yml), under Artifacts | The run's source commit, recorded in `BUILD.txt` |
-| Release/prod | Scheduled D4 publisher or manual dispatch from `main` | [D4 GitHub release](https://github.com/csc301-2026-f/20-AMD-Schola/releases/tag/D4) | The publisher's source commit, pinned by the D4 tag |
+| Release/prod | A maintainer [publishes a release](#publish-a-release) by hand from a successful `main` run | [GitHub releases](https://github.com/csc301-2026-f/20-AMD-Schola/releases) | The commit the release tag points to |
 
-The same reusable `godot-packages.yml` builds the packaged extensions in debug and release configurations, extracts the archive into a clean project, and verifies the native classes load with the pinned Godot editor. Upload occurs after this check succeeds. The D4 publisher waits for every packaging platform and refuses to move an existing D4 tag to another commit.
+The reusable `godot-packages.yml` builds the packaged extensions in debug and release configurations, extracts the archive into a clean project, and verifies the native classes load with the pinned Godot editor. Upload occurs after this check succeeds. Releases reuse these validated archives rather than rebuilding them.
 
 Archives are named:
 
@@ -87,6 +87,30 @@ python Godot/tools/package_plugin.py --platform linux --arch x86_64 --output God
 
 Use `platform=windows` on Windows. The packager uses `pip wheel --no-deps` to build the Python wheel on Linux and Windows. On macOS, skip gRPC setup, use `platform=macos arch=arm64`, and build `schola` alone. Match the packager arguments to the build. Inspect the resulting archive and install it into a separate clean project before distributing it. CI automates the native installation check for each package platform.
 
+## Publish a release
+
+Releases are published by hand with the [GitHub CLI](https://cli.github.com/) from a source commit on `main`. You need write access to the repository.
+
+1. Open the [Godot CI runs on `main`](https://github.com/csc301-2026-f/20-AMD-Schola/actions/workflows/godot.yml?query=branch%3Amain) and choose a successful run for the commit to release. Its Artifacts must include all three `schola-plugin-<platform>-<arch>` packages. If no such run exists, start one with **Run workflow** on `main`.
+2. Download the packages from that run into an empty directory:
+
+   ```sh
+   gh run download <run-id> --repo csc301-2026-f/20-AMD-Schola --pattern "schola-plugin-*" --dir release-assets
+   ```
+
+3. Create the tag and release on the run's commit, attaching the three ZIPs (one per `release-assets/schola-plugin-*/` directory):
+
+   ```sh
+   gh release create <tag> --repo csc301-2026-f/20-AMD-Schola --target <commit-sha> --title "<title>" --notes "<summary>" \
+     release-assets/schola-plugin-windows-x86_64/Schola-Godot-windows-x86_64.zip \
+     release-assets/schola-plugin-linux-x86_64/Schola-Godot-linux-x86_64.zip \
+     release-assets/schola-plugin-macos-arm64/Schola-Godot-macos-arm64.zip
+   ```
+
+4. Open the release page and confirm all three ZIPs are attached. Each ZIP's `BUILD.txt` should name the same commit as the tag.
+
+Do not move or reuse an existing tag. Publish a new tag for each release, so users can roll back to an earlier one.
+
 ## Troubleshooting
 
 - **Missing native classes:** check Godot version, platform/architecture, the extension descriptor, and that the complete `bin/<platform>/` directory was copied. Read the editor's first native-library error before investigating scene scripts.
@@ -95,4 +119,4 @@ Use `platform=windows` on Windows. The packager uses `pip wheel --no-deps` to bu
 - **Model does not load:** check that the file exists and matches the agent's effective observation/action spaces, including stacking and recurrent state. Read the model-loading diagnostic.
 - **Python cannot connect:** start the training scene first, use the same localhost port in Python and Godot, and connect within `start_timeout_sec`. See [training configuration](../README.md#train-with-python).
 - **Headless import crashes after completing:** the known Godot first-import shutdown issue can require a retry. CI retries the known crash codes up to three times and fails persistent errors.
-- **Actions artifact expired:** use the versioned D4 release package, or select a newer successful dev run. Keep the package's `BUILD.txt` when reporting an installation issue.
+- **Actions artifact expired:** use the [latest release](https://github.com/csc301-2026-f/20-AMD-Schola/releases/latest) package, or select a newer successful dev run. Keep the package's `BUILD.txt` when reporting an installation issue.
