@@ -92,7 +92,7 @@ func _remove_at(position: Vector2) -> void:
 
 
 func remove(body: StaticBody3D) -> void:
-	if body == null or not body.is_in_group("obstacle"):
+	if body == null or not body.is_in_group(RaceTrackPath.OBSTACLE_GROUP):
 		return
 	for item in dropped:
 		if item.body == body:

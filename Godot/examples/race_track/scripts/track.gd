@@ -28,6 +28,8 @@ const WALL_SEGMENT_LENGTH := 1.5
 const WALL_THICKNESS := 0.5
 const WALL_HEIGHT := 1.2
 const WALL_OVERLAP := 0.15
+const OBSTACLE_GROUP := &"obstacle"
+const WALL_GROUP := &"wall"
 const OFFSET_META := "track_offset"
 const SIDE_META := "track_side"
 
@@ -114,7 +116,7 @@ func _ready() -> void:
 func _build_walls() -> void:
 	var walls := StaticBody3D.new()
 	walls.name = "TrackWalls"
-	walls.add_to_group("wall")
+	walls.add_to_group(WALL_GROUP)
 	add_child(walls)
 	var length := curve.get_baked_length()
 	var segments := ceili(length / WALL_SEGMENT_LENGTH)
@@ -258,7 +260,7 @@ func _make_obstacle_parts() -> void:
 
 func _new_obstacle() -> StaticBody3D:
 	var body := StaticBody3D.new()
-	body.add_to_group("obstacle")
+	body.add_to_group(OBSTACLE_GROUP)
 	add_child(body)
 	var collision := CollisionShape3D.new()
 	collision.shape = _obstacle_shape

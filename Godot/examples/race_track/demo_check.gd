@@ -121,7 +121,7 @@ func _place(offset: float) -> void:
 
 func _touching() -> bool:
 	for body in _car.get_colliding_bodies():
-		if body.is_in_group("obstacle") or body.is_in_group("wall"):
+		if body.is_in_group(RaceTrackPath.OBSTACLE_GROUP) or body.is_in_group(RaceTrackPath.WALL_GROUP):
 			return true
 	return _track.distance_from_center(_car.global_position) >= OFF_TRACK_DISTANCE
 

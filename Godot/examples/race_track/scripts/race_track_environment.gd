@@ -88,8 +88,8 @@ func _get_step_result(stepped: ScholaAgent) -> Variant:
 	_stalled_steps[racer] = _stalled_steps[racer] + 1 if progress < MINIMUM_PROGRESS else 0
 	var stalled := maximum_stalled_steps > 0 and _stalled_steps[racer] >= maximum_stalled_steps
 	var touching: Array = vehicle.get_colliding_bodies() if vehicle.contact_monitor else []
-	var hit_obstacle := terminate_on_obstacle and _touches(touching, "obstacle")
-	var off_track := terminate_off_track and (distance_from_track >= maximum_track_distance or _touches(touching, "wall"))
+	var hit_obstacle := terminate_on_obstacle and _touches(touching, RaceTrackPath.OBSTACLE_GROUP)
+	var off_track := terminate_off_track and (distance_from_track >= maximum_track_distance or _touches(touching, RaceTrackPath.WALL_GROUP))
 	var flipped := terminate_on_tilt and tilted
 	var terminated := stalled or hit_obstacle or off_track or flipped
 	var drift := vehicle.drift_amount

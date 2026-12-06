@@ -27,7 +27,7 @@ func _observe() -> Variant:
 	var values := PackedFloat32Array()
 	values.resize(RaceTrackPath.LANES.size())
 	values.fill(1.0)
-	for node in get_tree().get_nodes_in_group("obstacle"):
+	for node in get_tree().get_nodes_in_group(RaceTrackPath.OBSTACLE_GROUP):
 		var body := node as CollisionObject3D
 		if body == null or body == car or not track.is_ancestor_of(body) or not body.visible or body.collision_layer == 0:
 			continue

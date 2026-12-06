@@ -80,7 +80,7 @@ func _is_clear(offset: float, others: Array[RaceTrackAgent]) -> bool:
 	var track := agent.track
 	if not track.is_clear(offset):
 		return false
-	for body in get_tree().get_nodes_in_group("obstacle"):
+	for body in get_tree().get_nodes_in_group(RaceTrackPath.OBSTACLE_GROUP):
 		if body.visible and track.is_near(body.get_meta(RaceTrackPath.OFFSET_META, 0.0), offset, CLEAR_AHEAD, CLEAR_BEHIND):
 			return false
 	for other in others:
