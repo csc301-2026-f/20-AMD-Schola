@@ -1,0 +1,99 @@
+name: Publish release
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to create on the current main commit, for example D5 or v1.0.0
+        required: true
+        type: string
+      title:
+        description: Release title (defaults to the tag)
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ inputs.tag }}
+  cancel-in-progress: false
+
+jobs:
+  guard:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 2
+    steps:
+      - name: Check branch and tag
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          if [[ "$GITHUB_REF" != refs/heads/main ]]; then
+            echo "Run this workflow from main."
+            exit 1
+          fi
+          if [[ ! "$TAG" =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ ]]; then
+            echo "Invalid tag: '$TAG'. Use letters, digits, '.', '_' or '-'."
+            exit 1
+          fi
+
+  packages:
+    needs: guard
+    uses: ./.github/workflows/godot-packages.yml
+
+  release:
+    needs: packages
+    runs-on: ubuntu-22.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ inputs.tag }}
+      TITLE: ${{ inputs.title }}
+    steps:
+      - name: Download validated packages
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          pattern: schola-plugin-*
+          path: release-assets
+          merge-multiple: true
+
+      - name: Publish packages
+        run: |
+          set -euo pipefail
+          TARGET=$GITHUB_SHA
+          assets=(
+            release-assets/Schola-Godot-windows-x86_64.zip
+            release-assets/Schola-Godot-linux-x86_64.zip
+            release-assets/Schola-Godot-macos-arm64.zip
+          )
+          for asset in "${assets[@]}"; do
+            [[ -s "$asset" ]] || { echo "Missing package: $asset"; exit 1; }
+          done
+
+          # Create the tag on this commit, or accept it only if it already points here.
+          repo="repos/$GITHUB_REPOSITORY"
+          existing=$(gh api "$repo/git/matching-refs/tags/$TAG" \
+            --jq ".[] | select(.ref == \"refs/tags/$TAG\") | .ref")
+          if [[ -z "$existing" ]]; then
+            gh api --method POST "$repo/git/refs" -f ref="refs/tags/$TAG" -f sha="$TARGET"
+          fi
+          tagged_sha=$(gh api "$repo/commits/$TAG" --jq .sha)
+          [[ "$tagged_sha" == "$TARGET" ]] || { echo "$TAG points to $tagged_sha. Expected $TARGET."; exit 1; }
+
+          # A rerun uploads only the packages a failed run left missing.
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            uploaded=$(gh api "$repo/releases/tags/$TAG" \
+              --jq '.assets[] | select(.state == "uploaded" and .size > 0) | .name')
+            for asset in "${assets[@]}"; do
+              if ! grep -Fxq -- "${asset##*/}" <<< "$uploaded"; then
+                gh release upload "$TAG" "$asset" --clobber --repo "$GITHUB_REPOSITORY"
+              fi
+            done
+          else
+            gh release create "$TAG" "${assets[@]}" --verify-tag --repo "$GITHUB_REPOSITORY" \
+              --title "${TITLE:-$TAG}" \
+              --notes "Schola for Godot packages built and load-tested at commit $TARGET. Windows and Linux include the training addon and Schola Python wheel. macOS includes the runtime and editor addon. See INSTALL.md in each ZIP for setup."
+          fi
+          echo "Release: https://github.com/$GITHUB_REPOSITORY/releases/tag/$TAG" >> "$GITHUB_STEP_SUMMARY"

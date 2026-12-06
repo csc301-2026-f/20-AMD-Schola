@@ -7,9 +7,9 @@ Schola is a native plugin installed into a Godot project. Our dev and release/pr
 | Channel | Trigger | Destination | Revision |
 | --- | --- | --- | --- |
 | Dev | Push to `main`; required PR checks also build candidate packages | Successful [Godot Actions run](https://github.com/csc301-2026-f/20-AMD-Schola/actions/workflows/godot.yml), under Artifacts | The run's source commit, recorded in `BUILD.txt` |
-| Release/prod | A maintainer [publishes a release](#publish-a-release) by hand from a successful `main` run | [GitHub releases](https://github.com/csc301-2026-f/20-AMD-Schola/releases) | The commit the release tag points to |
+| Release/prod | A maintainer runs the [release workflow](#publish-a-release) on `main` | [GitHub releases](https://github.com/csc301-2026-f/20-AMD-Schola/releases) | The commit the release tag points to |
 
-The reusable `godot-packages.yml` builds the packaged extensions in debug and release configurations, extracts the archive into a clean project, and verifies the native classes load with the pinned Godot editor. Upload occurs after this check succeeds. Releases reuse these validated archives rather than rebuilding them.
+The reusable `godot-packages.yml` builds the packaged extensions in debug and release configurations, extracts the archive into a clean project, and verifies the native classes load with the pinned Godot editor. Upload occurs after this check succeeds. The release workflow publishes only archives that passed this check.
 
 Archives are named:
 
@@ -89,27 +89,13 @@ Use `platform=windows` on Windows. The packager uses `pip wheel --no-deps` to bu
 
 ## Publish a release
 
-Releases are published by hand with the [GitHub CLI](https://cli.github.com/) from a source commit on `main`. You need write access to the repository.
+The [release workflow](../../.github/workflows/release.yml) publishes versioned releases. You need write access to the repository.
 
-1. Open the [Godot CI runs on `main`](https://github.com/csc301-2026-f/20-AMD-Schola/actions/workflows/godot.yml?query=branch%3Amain) and choose a successful run for the commit to release. Its Artifacts must include all three `schola-plugin-<platform>-<arch>` packages. If no such run exists, start one with **Run workflow** on `main`.
-2. Download the packages from that run into an empty directory:
+1. Open [Publish release](https://github.com/csc301-2026-f/20-AMD-Schola/actions/workflows/release.yml) under Actions and choose **Run workflow**.
+2. Keep the branch on `main`. Enter a new tag, such as `D5` or `v1.0.0`, and optionally a title. The title defaults to the tag.
+3. The workflow builds and load-tests all three packages with `godot-packages.yml`, tags the current `main` commit, and attaches the three ZIPs to a new GitHub release. If a run fails partway, rerun it: the rerun uploads only the missing packages.
 
-   ```sh
-   gh run download <run-id> --repo csc301-2026-f/20-AMD-Schola --pattern "schola-plugin-*" --dir release-assets
-   ```
-
-3. Create the tag and release on the run's commit, attaching the three ZIPs (one per `release-assets/schola-plugin-*/` directory):
-
-   ```sh
-   gh release create <tag> --repo csc301-2026-f/20-AMD-Schola --target <commit-sha> --title "<title>" --notes "<summary>" \
-     release-assets/schola-plugin-windows-x86_64/Schola-Godot-windows-x86_64.zip \
-     release-assets/schola-plugin-linux-x86_64/Schola-Godot-linux-x86_64.zip \
-     release-assets/schola-plugin-macos-arm64/Schola-Godot-macos-arm64.zip
-   ```
-
-4. Open the release page and confirm all three ZIPs are attached. Each ZIP's `BUILD.txt` should name the same commit as the tag.
-
-Do not move or reuse an existing tag. Publish a new tag for each release, so users can roll back to an earlier one.
+The workflow refuses to move a tag that already points to another commit. Publish a new tag for each release, so users can roll back to an earlier one.
 
 ## Troubleshooting
 

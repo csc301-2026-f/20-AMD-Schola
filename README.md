@@ -157,7 +157,7 @@ Distribution channels:
 - **Dev:** Actions artifacts from each successful `main` build, tied to that commit.
 - **Release (prod):** versioned GitHub release assets.
 
-A release is published by hand from the packages of a successful `main` run, so both channels ship the same CI-validated ZIPs. See [Publish a release](Godot/docs/distribution.md#publish-a-release). See the [distribution guide](Godot/docs/distribution.md) for installing, updating, rolling back, and exporting.
+Both use the same packaging workflow. Maintainers publish a release by running the [release workflow](.github/workflows/release.yml) on `main`. See the [distribution guide](Godot/docs/distribution.md) for installing, updating, rolling back, exporting, and [publishing a release](Godot/docs/distribution.md#publish-a-release).
 
 **Contributing:** keep PRs focused, get a teammate review, and pass all checks. Follow the course GitHub Actions Resource Policy: set job timeouts, avoid needless reruns, and don't rebuild dependencies from source. See [CONTRIBUTING.md](CONTRIBUTING.md) for the workflow and local test commands.
 
