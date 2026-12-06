@@ -31,6 +31,12 @@ flowchart LR
 
 The training extension only reaches the runtime through bound Godot methods, so an exported game can leave out `addons/schola_training/` entirely.
 
+### Connector interface and tests
+
+`Connector` (`Godot/src/core/connector/connector.h`) is Python's side of a session with the protocol removed: `open`, `wait_for_start`, `reply_start`, `publish_definition`, `wait_for_update`, `reply_reset`, `reply_step`, `fail` and `close`. `ConnectorLoop` drives it in the Python client's order and runs each update on a `TrainingBackend`. `GrpcConnector` is the only production implementation, so changing the transport would not change the session logic.
+
+The unit tests in `Godot/tests/unit/connector_loop_test.cpp` run `ConnectorLoop` without Python or Godot, using two stand-ins under `Godot/tests/unit/support/`: `FakeConnector` takes the place of `GrpcConnector`, and `FakeTrainingBackend` takes the place of the host reached through `HostTrainingBackend`. The transport tests under `Godot/tests/transport/` cover `GrpcConnector` itself against a real gRPC client.
+
 ## Session
 
 ```mermaid
