@@ -27,7 +27,7 @@ The initial packages were produced by [build run 42129354293](https://github.com
 Their manifests retain the original artifact hashes and record the pinned
 utf8_range license added during packaging. This changes package checksums without
 changing the compiled binaries. The macOS arm64 package was produced by
-[build run 47164661066](https://github.com/csc301-2026-f/20-AMD-Schola/actions/runs/47164661066).
+[build run 47693626613](https://github.com/csc301-2026-f/20-AMD-Schola/actions/runs/47693626613).
 
 Install the host package from the repository root:
 
