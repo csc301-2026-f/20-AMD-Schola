@@ -108,4 +108,4 @@ Runtime package loading, in-editor inference, and exported-game playback have se
 | New-contributor setup and partner maintenance/handoff | [Developer setup](../README.md#build-and-run), [maintenance guide](maintenance.md), [contribution workflow](../../CONTRIBUTING.md) |
 | D3 process and resource discipline continue | Required PR/merge-queue gate, teammate reviews linked above, job timeouts, concurrency cancellation, cached native builds, and explicit dependency-rebuild workflows |
 
-The specification's optional headless work is supported for nonvisual training; real camera capture requires a rendering display. The native C++ GDExtension implementation is the agreed Godot port; the handout's C# preference does not describe the submitted architecture.
+The specification's optional headless work is supported for nonvisual training; real camera capture requires a rendering display. The native C++ GDExtension implementation is the MVP agreed with AMD for the Godot port.

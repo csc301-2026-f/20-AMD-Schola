@@ -715,8 +715,8 @@ Use this table to find the main code for each user story.
 | US14: Recurrent state from ONNX metadata | `src/inference/` |
 | US15: Define spaces in code | `src/bindings/environment/schola_agent.*`, `src/bindings/environment/godot_agent_adapter.*`, and `examples/code_defined_spaces/` |
 
-For detailed acceptance criteria and the D1 planning scope, see
-[`deliverables/D1/planning.md`](../deliverables/D1/planning.md). For engineering
+For acceptance criteria and delivered behavior, see the
+[user stories](docs/user_stories/README.md). For engineering
 tasks, dependencies, assignees, and progress, see the team's [Trello
 board](https://trello.com/b/Ry0Qkx2R).
 
@@ -748,6 +748,6 @@ git ls-files ':(glob)Godot/**/*.cpp' ':(glob)Godot/**/*.h' | xargs clang-format 
 
 Run the check before opening a pull request. Format only team-owned source files. Repository workflow, testing expectations, generated-file rules, and review requirements are defined in [`CONTRIBUTING.md`](../CONTRIBUTING.md).
 
-## Deliverable 1 demo
+## Historical demos
 
 The original C#/.NET prototype and the D2-D3 milestone demos are archived in their [tagged snapshots](demo/README.md). They are no longer included on the current branch. Use the current projects under [`examples/`](examples/) with the native C++ GDExtension described above.
