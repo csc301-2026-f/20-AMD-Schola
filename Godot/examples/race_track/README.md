@@ -62,14 +62,14 @@ Pass any ONNX paths after `--` to score other policies; passing policies rank fi
 
 ## Train your own policy
 
-Training is supported on Windows and Linux and needs both native extensions.
+Training is supported on Windows x86_64, Linux x86_64 and macOS arm64, and needs both native extensions.
 
 ### Set up Python
 
 From the repository root, with Python 3.12:
 
 ```sh
-# Linux
+# Linux or macOS
 uv venv --python 3.12 Godot/.venv
 uv pip install --python Godot/.venv/bin/python -e 'Resources/python[sb3]'
 godot --headless --path Godot --import
