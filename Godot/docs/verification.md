@@ -1,6 +1,6 @@
 # Verification of the Godot plugin
 
-This record shows what the Godot port of Schola was checked to do, how to repeat each check, which edge cases the tests cover, and what remains unverified or unsupported. Rerun it before a release and after changes to the native extension, the training protocol, or the examples.
+What the Godot port of Schola was checked to do, how to repeat each check, and what is still unverified. Rerun these checks before a release and after changing the native extension, the training protocol, or the examples.
 
 Checked on December 6, 2026 at [`a92aa5a3`](https://github.com/csc301-2026-f/20-AMD-Schola/commit/a92aa5a32f71c3eddc7190f0d0fc334910264f90). The commit after it adds this record, the [respawn example](../examples/respawn/README.md) and its test suite, and the scripts under [`tools/verification/`](../tools/verification/). It does not change the plugin's C++ or add-on code. Local checks used Windows 11 x86_64, MSVC 2022 (14.44), Godot 4.7.2, Python 3.12, Ray 2.54.1, and the repository's pinned native dependencies.
 
@@ -11,14 +11,14 @@ Checked on December 6, 2026 at [`a92aa5a3`](https://github.com/csc301-2026-f/20-
 | Native C++ and Godot integration tests | All passed locally; the checked revision passed CI |
 | Camera capture with rendering | Passed on Compatibility, Mobile, and Forward+ renderers on Windows |
 | Training with RLlib and Stable-Baselines3 | Both trainers connected, trained, and exited cleanly, including 2 Godot processes in parallel |
-| Agents joining and leaving during an episode | Trained with RLlib; one RLlib limitation with same-step respawns, below |
-| Learning | RLlib and SB3 policies reach their goals; the committed RaceTrack policy passes its evaluator and the untrained baseline fails |
+| Agents joining and leaving during an episode | Trained with RLlib. Same-step respawns hit an RLlib bug, described under [Known limitations](#known-limitations) |
+| Learning | RLlib policies reach their goals. The committed RaceTrack policy passes its evaluator and the untrained baseline fails |
 | Policies running in the game without Python | RLlib and SB3 policies were trained, exported to ONNX, and played back natively |
 | Packaging | Windows x86_64, Linux x86_64, and macOS arm64 packages built and loaded in a clean project in CI |
 
 ## Partner requests
 
-AMD asked for these checks during the project. Each is covered below.
+AMD asked for these checks in partner meetings.
 
 | Request | Where it is verified |
 | --- | --- |
@@ -28,7 +28,7 @@ AMD asked for these checks during the project. Each is covered below.
 | Respawn edge cases in dynamic training populations | [Respawn example](../examples/respawn/README.md), host-level tests, RLlib training, and the reproduced RLlib limitation ([Edge cases](#edge-cases-covered-by-tests), [Known limitations](#known-limitations)) |
 | Explain what is covered, which edge cases are handled, and which workflows are verified, not only test counts | [Workflows](#workflows), [Edge cases](#edge-cases-covered-by-tests), and [Not covered](#not-covered-by-this-run) |
 
-No written specification of respawn scenarios was received, so the respawn example follows Unreal Schola's contract: declared possible IDs, births and departures during an episode, and IDs retired until reset.
+We did not receive a written list of respawn scenarios, so the respawn example follows Unreal Schola's contract: declared possible IDs, births and departures during an episode, and IDs retired until reset.
 
 ## Workflows
 
@@ -50,7 +50,7 @@ No written specification of respawn scenarios was received, so the respawn examp
 
 ## Automated tests
 
-The [CI run for the checked revision](https://github.com/csc301-2026-f/20-AMD-Schola/actions/runs/47679357978) passed its required gate. It ran the native and Godot integration suites on Windows, built the three platform packages, loaded each in a clean project, and uploaded them as artifacts. The respawn suite was added after that run and was run locally.
+The [CI run for the checked revision](https://github.com/csc301-2026-f/20-AMD-Schola/actions/runs/47679357978) passed its required gate. It ran the native and Godot integration suites on Windows, built the 3 platform packages, loaded each in a clean project, and uploaded them as artifacts. The respawn suite was added after that run and was run locally.
 
 | Local check | Result |
 | --- | --- |
@@ -88,14 +88,14 @@ The tests need a writable temporary directory, writable Godot user-data storage,
 
 ## Edge cases covered by tests
 
-Test counts alone do not show coverage, so these are the failure and boundary cases the suites check. Each item names where to find the tests.
+The suites check these failure and boundary cases. The files that test each group are in parentheses.
 
-- **Connection and session failures** (`tests/transport/grpc_connector_test.cpp`, `tests/unit/connector_loop_test.cpp`, `training_connector_test.gd`): Python never connecting, going quiet mid-session, or hanging up mid-call; observations larger than gRPC's 4 MB default; replies over the message limit; a port already in use; requests before start or during a running session; errors on either side reaching the other unchanged; reconnecting after a session closes; a freed host failing cleanly.
-- **Episode lifecycle** (`tests/unit/environment_lifecycle_test.cpp`, `environment_coordinator_test.cpp`, `environment_step_result_test.gd`): agents finishing on different steps; termination taking precedence over truncation; finished agents keeping their final result until reset; failed resets blocking steps; failures leaving no partial output; every auto-reset mode (disabled, same step, next step); seeded and unseeded resets.
-- **Dynamic populations** (`training_host_test.gd`, `environment_lifecycle_test.cpp`, `respawn_example_test.gd`, `Test/rllib/test_godot_dynamic_population.py`): births during observation and result callbacks; departures before and after results are collected; a departed ID never coming back in the same episode; IDs reused after reset with new nodes; an empty starting population; paused agents needing no actions and resuming without losing their ID; RLlib sampling paused and changed-roster episodes.
-- **Invalid configuration and input** (`space_*_test.gd`, `environment_warnings_test.gd`, `components_test.gd`, `tests/unit/spaces_test.cpp`): malformed spaces rejected with the failing field; Inspector warnings for each misconfigured agent; invalid actions rejected without side effects; invalid observations stopping the episode; out-of-range component parameters rejected; integer and float16 bounds checked.
-- **Inference** (`tests/inference/*.cpp`, `schola_inference_test.gd`, `schola_onnx_policy_test.gd`): exported SB3 and RLlib models, including an RLlib LSTM, matching Python's outputs; models that do not fit the agent's spaces or are not models at all; invalid sequence metadata; per-agent recurrent and stacked history, reset between episodes; one agent's failure not stopping the others; agents added or removed while the stepper runs.
-- **Observation stacking** (`tests/unit/stacker_test.cpp`): Box and Dict histories, defaults, inner-axis layouts, and rejecting bad input without consuming history.
+- Connection and session failures (`tests/transport/grpc_connector_test.cpp`, `tests/unit/connector_loop_test.cpp`, `training_connector_test.gd`): Python never connecting, going quiet mid-session, or hanging up mid-call; observations larger than gRPC's 4 MB default; replies over the message limit; a port already in use; requests before start or during a running session; errors on either side reaching the other unchanged; reconnecting after a session closes; a freed host failing cleanly.
+- Episode lifecycle (`tests/unit/environment_lifecycle_test.cpp`, `environment_coordinator_test.cpp`, `environment_step_result_test.gd`): agents finishing on different steps; termination taking precedence over truncation; finished agents keeping their final result until reset; failed resets blocking steps; failures leaving no partial output; every auto-reset mode (disabled, same step, next step); seeded and unseeded resets.
+- Dynamic populations (`training_host_test.gd`, `environment_lifecycle_test.cpp`, `respawn_example_test.gd`, `Test/rllib/test_godot_dynamic_population.py`): births during observation and result callbacks; departures before and after results are collected; a departed ID never coming back in the same episode; IDs reused after reset with new nodes; an empty starting population; paused agents needing no actions and resuming without losing their ID; RLlib sampling paused and changed-roster episodes.
+- Invalid configuration and input (`space_*_test.gd`, `environment_warnings_test.gd`, `components_test.gd`, `tests/unit/spaces_test.cpp`): malformed spaces rejected with the failing field; Inspector warnings for each misconfigured agent; invalid actions rejected without side effects; invalid observations stopping the episode; out-of-range component parameters rejected; integer and float16 bounds checked.
+- Inference (`tests/inference/*.cpp`, `schola_inference_test.gd`, `schola_onnx_policy_test.gd`): exported SB3 and RLlib models, including an RLlib LSTM, matching Python's outputs; models that do not fit the agent's spaces or are not models at all; invalid sequence metadata; per-agent recurrent and stacked history, reset between episodes; one agent's failure not stopping the others; agents added or removed while the stepper runs.
+- Observation stacking (`tests/unit/stacker_test.cpp`): Box and Dict histories, defaults, inner-axis layouts, and rejecting bad input without consuming history.
 
 ## Training with Python
 
@@ -117,7 +117,7 @@ python Godot/tools/verification/check_trainers.py --godot <path-to-godot-console
 | `race-track-parallel` | Same smoke and training across 2 Godot processes with `AsyncVecEnv`, as `train.py --envs 2` does | 6 episode endings; 2,048 PPO steps and export succeeded |
 | `sequence-export` | Exports an RLlib old-stack LSTM policy with Schola's exporter | Reproduces the known limitation below |
 
-Episode counts are RLlib's `num_episodes_lifetime` and vary between runs because training is stochastic. These runs show that each trainer connects, updates every policy, and handles episode boundaries; the number-line and respawn policies also learned their tasks. They are not a benchmark for larger tasks; the RaceTrack evaluation below is. To train a scene by hand, follow the [number-line example](../examples/multi_agent/README.md), the [respawn example](../examples/respawn/README.md), and the [RaceTrack checks](../examples/race_track/README.md#checks).
+Episode counts are RLlib's `num_episodes_lifetime` and vary between runs because training is stochastic. These runs show that each trainer connects, updates every policy, and handles episode boundaries, and the number-line and respawn policies learned their tasks. They are short runs on small tasks. The RaceTrack evaluation below is the learning benchmark. To train a scene by hand, follow the [number-line example](../examples/multi_agent/README.md), the [respawn example](../examples/respawn/README.md), and the [RaceTrack checks](../examples/race_track/README.md#checks).
 
 ## Learning and playback
 
@@ -138,20 +138,30 @@ godot --headless --path Godot --fixed-fps 60 -s res://examples/race_track/demo_c
 
 ## Not covered by this run
 
-- **Other operating systems.** Linux x86_64 and macOS arm64 were built and loaded in CI but not trained or played back locally. Python training is documented for Windows and Linux; macOS packages are runtime-only.
-- **Exported games.** Windows debug and release exports running a policy without Python or the training add-on were last checked in [US7](user_stories/US7.md).
-- **Installing from a release ZIP and training with its bundled Python wheel.** CI checks that each package loads; the full install-and-train path was not rerun.
-- **Release builds.** All local checks used `template_debug` extensions. CI packages also build `template_release`.
-- **Camera-based learning.** Camera capture and camera-driven inference are tested, but no camera policy has been trained to a learning benchmark.
-- **Editor UI appearance.** The monitor and dock are tested through their scene trees, not by screenshots.
+- Linux x86_64 and macOS arm64 packages were built and loaded in CI but not trained or played back locally. Python training is documented for Windows and Linux. macOS packages are runtime-only.
+- Exported Windows debug and release games, running a policy without Python or the training add-on, were last checked in [US7](user_stories/US7.md).
+- CI checks that each release package loads, but installing a release ZIP and training with its bundled Python wheel was not rerun.
+- All local checks used `template_debug` extensions. CI also builds the `template_release` packages.
+- Camera capture and camera-driven inference are tested, but no camera policy has been trained to a learning benchmark.
+- The monitor and dock are tested through their scene trees, not by screenshots.
 
 ## Known limitations
 
-- **RLlib ends an episode early on some same-step respawns.** RLlib's `MultiAgentEpisode` (Ray 2.54.1, the newest version Schola allows) ends its episode when every agent it already knows has finished, before it registers agents that appear for the first time in that step. If every live agent finishes in the step a replacement is born, RLlib starts a new episode while Godot's continues, sends no action for the newborn on the next step, and Godot stops the session with `missing action for unfinished agent <id>`. Godot reports these steps correctly: driving the same scene over raw gRPC completes every episode. The fix belongs in Schola's shared RLlib adapter or in RLlib, so Unreal Schola's dynamic populations are affected too. Until then, keep at least one agent that RLlib already knows alive in any step where an agent is born; the [respawn example](../examples/respawn/README.md#rllib-and-same-step-respawns) shows how. The `respawn-limitation` check fails once this is fixed, as a reminder to update this note.
-- **Camera capture needs a display.** Headless runs support training without cameras. Camera sensors read the last completed rendered frame, so an observation can come from before the latest action or from the previous episode. Synchronizing capture with steps is a possible future feature; see [US11](user_stories/US11.md).
-- **RLlib old-stack sequence policies cannot be exported to ONNX.** This is a limitation of Schola's shared Python exporter, not the Godot plugin. `Resources/python/schola/rllib/export.py` passes a Python list as `seq_lens` for old-stack policies, and RLlib fails reading `seq_lens.shape[0]` with `AttributeError: 'list' object has no attribute 'shape'`. Current PyTorch reports this inside a `TorchExportError`. The attention cases in `Test/rllib/test_export_to_onnx.py` remain disabled. The Godot side reads sequence-dimension models: its test fixture is exported with Schola's exporter and a small `ScholaModel` subclass rather than by a trainer, and a separate exported RLlib LSTM policy matches Python in the inference tests. See [US14](user_stories/US14.md). The `sequence-export` check fails once the export succeeds.
-- **SB3 needs a fixed population.** Use RLlib for scenes where agents join, leave, or pause.
-- **Implementation scope.** The plugin is a native C++ GDExtension with GDScript editor tooling and does not require Godot .NET.
+### RLlib ends an episode early on some same-step respawns
+
+RLlib's `MultiAgentEpisode` (Ray 2.54.1, the newest version Schola allows) ends its episode when every agent it already knows has finished, before it registers agents that appear for the first time in that step. If every live agent finishes in the step a replacement is born, RLlib starts a new episode while Godot's continues, sends no action for the newborn on the next step, and Godot stops the session with `missing action for unfinished agent <id>`. Godot reports these steps correctly: driving the same scene over raw gRPC completes every episode. The fix belongs in Schola's shared RLlib adapter or in RLlib, so Unreal Schola's dynamic populations are affected too. Until then, keep at least one agent that RLlib already knows alive in any step where an agent is born. The [respawn example](../examples/respawn/README.md#rllib-and-same-step-respawns) shows how. The `respawn-limitation` check fails once this is fixed, as a reminder to update this note.
+
+### Camera capture needs a display
+
+Headless runs support training without cameras. Camera sensors read the last completed rendered frame, so an observation can come from before the latest action or from the previous episode. Synchronizing capture with steps is a possible future feature; see [US11](user_stories/US11.md).
+
+### RLlib old-stack sequence policies cannot be exported to ONNX
+
+This is a limitation of Schola's shared Python exporter, not the Godot plugin. `Resources/python/schola/rllib/export.py` passes a Python list as `seq_lens` for old-stack policies, and RLlib fails reading `seq_lens.shape[0]` with `AttributeError: 'list' object has no attribute 'shape'`. Current PyTorch reports this inside a `TorchExportError`. The attention cases in `Test/rllib/test_export_to_onnx.py` remain disabled. The Godot side reads sequence-dimension models: its test fixture is exported with Schola's exporter and a small `ScholaModel` subclass rather than by a trainer, and a separate exported RLlib LSTM policy matches Python in the inference tests. See [US14](user_stories/US14.md). The `sequence-export` check fails once the export succeeds.
+
+### SB3 needs a fixed population
+
+Use RLlib for scenes where agents join, leave, or pause.
 
 ## Requirements and evidence
 
