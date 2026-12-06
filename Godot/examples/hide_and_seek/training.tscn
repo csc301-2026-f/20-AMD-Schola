@@ -1,0 +1,31 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="PackedScene" path="res://examples/hide_and_seek/main.tscn" id="1"]
+[ext_resource type="Script" path="res://examples/hide_and_seek/training_driver.gd" id="2"]
+[ext_resource type="Script" path="res://examples/hide_and_seek/training_environment.gd" id="3"]
+[ext_resource type="Script" path="res://examples/hide_and_seek/training_agent.gd" id="4"]
+
+[node name="HideAndSeekTraining" instance=ExtResource("1")]
+script = ExtResource("2")
+[node name="Environment" type="ScholaEnvironment" parent="."]
+script = ExtResource("3")
+[node name="Hider1" type="ScholaAgent" parent="Environment"]
+script = ExtResource("4")
+agent_id = "hider_0"
+agent_type = "hider"
+actor_index = 0
+[node name="Hider2" type="ScholaAgent" parent="Environment"]
+script = ExtResource("4")
+agent_id = "hider_1"
+agent_type = "hider"
+actor_index = 1
+[node name="Seeker1" type="ScholaAgent" parent="Environment"]
+script = ExtResource("4")
+agent_id = "seeker_0"
+agent_type = "seeker"
+actor_index = 2
+[node name="Seeker2" type="ScholaAgent" parent="Environment"]
+script = ExtResource("4")
+agent_id = "seeker_1"
+agent_type = "seeker"
+actor_index = 3

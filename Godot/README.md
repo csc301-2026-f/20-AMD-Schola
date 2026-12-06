@@ -132,6 +132,18 @@ executable path when needed. The [navigation evaluation guide](docs/runner_seeke
 records seeded layout benchmarks, blocked-time measurements, and the retained
 balanced baseline. Movable-object interaction remains future work.
 
+## Hide-and-seek mechanics preview
+
+Open [`examples/hide_and_seek/main.tscn`](examples/hide_and_seek/main.tscn)
+and press **F6** for a four-player arena with movable boxes, team locks,
+occluded directional sight, and a preparation phase. The
+[example guide](examples/hide_and_seek/README.md) covers keyboard controls,
+scene editing, and smoke checks. The separate training scene uses native
+Schola bindings and a fixed-step planar model. Follow the
+[training guide](docs/hide_and_seek_training.md) for headless PPO runs,
+checkpoint evaluation, and ONNX playback. Learned tool use remains a training
+objective; the keyboard preview uses manual control and scripted opponents.
+
 ## Code-defined spaces example
 
 The current [US15 example](examples/code_defined_spaces/README.md) demonstrates a

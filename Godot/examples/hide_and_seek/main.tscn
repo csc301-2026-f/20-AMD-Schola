@@ -1,0 +1,176 @@
+[gd_scene load_steps=15 format=3]
+
+[ext_resource type="Script" path="res://examples/hide_and_seek/main.gd" id="1"]
+[ext_resource type="PackedScene" path="res://examples/hide_and_seek/player.tscn" id="2"]
+[ext_resource type="PackedScene" path="res://examples/hide_and_seek/crate.tscn" id="3"]
+[ext_resource type="Script" path="res://examples/hide_and_seek/hud.gd" id="4"]
+[ext_resource type="Shader" path="res://examples/hide_and_seek/grid.gdshader" id="5"]
+
+[sub_resource type="BoxMesh" id="FloorMesh"]
+size = Vector3(22, 0.5, 20)
+[sub_resource type="BoxShape3D" id="FloorShape"]
+size = Vector3(22, 0.5, 20)
+[sub_resource type="ShaderMaterial" id="FloorMaterial"]
+shader = ExtResource("5")
+[sub_resource type="BoxMesh" id="WallMesh"]
+size = Vector3(1, 1, 1)
+[sub_resource type="BoxShape3D" id="WallShape"]
+size = Vector3(1, 1, 1)
+[sub_resource type="StandardMaterial3D" id="WallMaterial"]
+albedo_color = Color(0.78, 0.84, 0.87, 1)
+roughness = 0.8
+[sub_resource type="Environment" id="Environment"]
+background_mode = 1
+background_color = Color(0.065, 0.095, 0.13, 1)
+ambient_light_source = 3
+ambient_light_color = Color(0.85, 0.92, 1, 1)
+ambient_light_energy = 0.35
+[sub_resource type="StandardMaterial3D" id="ZoneBlue"]
+albedo_color = Color(0.18, 0.47, 0.59, 1)
+[sub_resource type="StandardMaterial3D" id="ZoneCoral"]
+albedo_color = Color(0.68, 0.34, 0.30, 1)
+
+[node name="HideAndSeek" type="Node3D"]
+process_mode = 3
+script = ExtResource("1")
+
+[node name="Arena" type="Node3D" parent="."]
+[node name="Floor" type="StaticBody3D" parent="Arena"]
+position = Vector3(0, -0.25, 0)
+[node name="Mesh" type="MeshInstance3D" parent="Arena/Floor"]
+mesh = SubResource("FloorMesh")
+material_override = SubResource("FloorMaterial")
+[node name="Collision" type="CollisionShape3D" parent="Arena/Floor"]
+shape = SubResource("FloorShape")
+
+[node name="Walls" type="Node3D" parent="Arena"]
+[node name="North" type="StaticBody3D" parent="Arena/Walls"]
+position = Vector3(0, 0.85, -9.8)
+scale = Vector3(22, 1.7, 0.4)
+[node name="Mesh" type="MeshInstance3D" parent="Arena/Walls/North"]
+mesh = SubResource("WallMesh")
+material_override = SubResource("WallMaterial")
+[node name="Collision" type="CollisionShape3D" parent="Arena/Walls/North"]
+shape = SubResource("WallShape")
+[node name="South" type="StaticBody3D" parent="Arena/Walls"]
+position = Vector3(0, 0.45, 9.8)
+scale = Vector3(22, 0.9, 0.4)
+[node name="Mesh" type="MeshInstance3D" parent="Arena/Walls/South"]
+mesh = SubResource("WallMesh")
+material_override = SubResource("WallMaterial")
+[node name="Collision" type="CollisionShape3D" parent="Arena/Walls/South"]
+shape = SubResource("WallShape")
+[node name="East" type="StaticBody3D" parent="Arena/Walls"]
+position = Vector3(10.8, 0.85, 0)
+scale = Vector3(0.4, 1.7, 20)
+[node name="Mesh" type="MeshInstance3D" parent="Arena/Walls/East"]
+mesh = SubResource("WallMesh")
+material_override = SubResource("WallMaterial")
+[node name="Collision" type="CollisionShape3D" parent="Arena/Walls/East"]
+shape = SubResource("WallShape")
+[node name="West" type="StaticBody3D" parent="Arena/Walls"]
+position = Vector3(-10.8, 0.85, 0)
+scale = Vector3(0.4, 1.7, 20)
+[node name="Mesh" type="MeshInstance3D" parent="Arena/Walls/West"]
+mesh = SubResource("WallMesh")
+material_override = SubResource("WallMaterial")
+[node name="Collision" type="CollisionShape3D" parent="Arena/Walls/West"]
+shape = SubResource("WallShape")
+
+[node name="ShelterSpine" type="StaticBody3D" parent="Arena/Walls"]
+position = Vector3(-3, 0.9, 0)
+scale = Vector3(0.4, 1.8, 8)
+[node name="Mesh" type="MeshInstance3D" parent="Arena/Walls/ShelterSpine"]
+mesh = SubResource("WallMesh")
+material_override = SubResource("WallMaterial")
+[node name="Collision" type="CollisionShape3D" parent="Arena/Walls/ShelterSpine"]
+shape = SubResource("WallShape")
+[node name="ShelterNorth" type="StaticBody3D" parent="Arena/Walls"]
+position = Vector3(-6.8, 0.9, -4)
+scale = Vector3(4, 1.8, 0.4)
+[node name="Mesh" type="MeshInstance3D" parent="Arena/Walls/ShelterNorth"]
+mesh = SubResource("WallMesh")
+material_override = SubResource("WallMaterial")
+[node name="Collision" type="CollisionShape3D" parent="Arena/Walls/ShelterNorth"]
+shape = SubResource("WallShape")
+[node name="ShelterSouth" type="StaticBody3D" parent="Arena/Walls"]
+position = Vector3(-6.8, 0.9, 4)
+scale = Vector3(4, 1.8, 0.4)
+[node name="Mesh" type="MeshInstance3D" parent="Arena/Walls/ShelterSouth"]
+mesh = SubResource("WallMesh")
+material_override = SubResource("WallMaterial")
+[node name="Collision" type="CollisionShape3D" parent="Arena/Walls/ShelterSouth"]
+shape = SubResource("WallShape")
+[node name="EastDivider" type="StaticBody3D" parent="Arena/Walls"]
+position = Vector3(4.0, 0.9, 0.8)
+scale = Vector3(5.0, 1.8, 0.4)
+[node name="Mesh" type="MeshInstance3D" parent="Arena/Walls/EastDivider"]
+mesh = SubResource("WallMesh")
+material_override = SubResource("WallMaterial")
+[node name="Collision" type="CollisionShape3D" parent="Arena/Walls/EastDivider"]
+shape = SubResource("WallShape")
+
+[node name="HiderZone" type="MeshInstance3D" parent="Arena"]
+position = Vector3(-8.4, 0.006, 0)
+scale = Vector3(0.06, 0.012, 5)
+mesh = SubResource("WallMesh")
+material_override = SubResource("ZoneBlue")
+[node name="SeekerZone" type="MeshInstance3D" parent="Arena"]
+position = Vector3(8.4, 0.006, 0)
+scale = Vector3(0.06, 0.012, 5)
+mesh = SubResource("WallMesh")
+material_override = SubResource("ZoneCoral")
+
+[node name="Players" type="Node3D" parent="."]
+[node name="Hider1" parent="Players" instance=ExtResource("2")]
+process_mode = 1
+position = Vector3(-5.8, 0.65, -1.5)
+rotation = Vector3(0, 1.5707963, 0)
+display_name = "Hider 1"
+[node name="Hider2" parent="Players" instance=ExtResource("2")]
+process_mode = 1
+position = Vector3(-5.8, 0.65, 1.5)
+rotation = Vector3(0, 1.5707963, 0)
+display_name = "Hider 2"
+[node name="Seeker1" parent="Players" instance=ExtResource("2")]
+process_mode = 1
+position = Vector3(7, 0.65, -3)
+rotation = Vector3(0, 1.5707963, 0)
+team = 1
+display_name = "Seeker 1"
+[node name="Seeker2" parent="Players" instance=ExtResource("2")]
+process_mode = 1
+position = Vector3(7, 0.65, 3)
+rotation = Vector3(0, 1.5707963, 0)
+team = 1
+display_name = "Seeker 2"
+
+[node name="Boxes" type="Node3D" parent="."]
+[node name="Box1" parent="Boxes" instance=ExtResource("3")]
+process_mode = 1
+position = Vector3(-7.5, 0.82, -1.5)
+[node name="Box2" parent="Boxes" instance=ExtResource("3")]
+process_mode = 1
+position = Vector3(-4.0, 0.82, 5.7)
+[node name="Box3" parent="Boxes" instance=ExtResource("3")]
+process_mode = 1
+position = Vector3(1.0, 0.82, -4.5)
+[node name="Box4" parent="Boxes" instance=ExtResource("3")]
+process_mode = 1
+position = Vector3(3.5, 0.82, 4.8)
+
+[node name="Camera" type="Camera3D" parent="."]
+position = Vector3(18, 25, 23)
+projection = 1
+size = 30.0
+current = true
+[node name="Sun" type="DirectionalLight3D" parent="."]
+rotation_degrees = Vector3(-58, -30, 0)
+light_color = Color(1, 0.95, 0.86, 1)
+light_energy = 0.8
+shadow_enabled = true
+directional_shadow_max_distance = 70.0
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment")
+[node name="HUD" type="CanvasLayer" parent="."]
+script = ExtResource("4")
