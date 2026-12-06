@@ -122,8 +122,9 @@ Made with AMD's feedback:
 
 - One step-result callback replaces separate reward and end-of-episode callbacks.
 - Each environment decides when to cut an episode short (truncation).
-- Training uses a simple blocking request-and-response loop.
+- Training uses a simple blocking request-and-response loop; see the [training protocol](Godot/docs/protocol.md).
 - A policy checks the agent's spaces when it starts.
+- Environments cannot be nested inside each other; see the [nesting decision](Godot/docs/decisions/environment-nesting.md).
 
 The training connector uses the same gRPC protocol and Python wrappers as Unreal Schola.
 
@@ -166,7 +167,7 @@ Both use the same packaging workflow. Maintainers publish a release by running t
 Start with the [AMD codebase map](Godot/docs/maintenance.md): where the code, shared protocol and Python interfaces, build inputs, tests, and docs live, and how to extend the plugin.
 
 - **User docs:** [installation guide](Godot/docs/distribution.md), [RaceTrack guide](Godot/examples/race_track/README.md), [inference guide](Godot/docs/inference.md)
-- **Developer docs:** [developer README](Godot/README.md) (toolchains, setup, builds, tests), [development contract](Godot/docs/development_contract.md), [CONTRIBUTING.md](CONTRIBUTING.md), [verification record](Godot/docs/verification.md)
+- **Developer docs:** [developer README](Godot/README.md) (toolchains, setup, builds, tests), [development contract](Godot/docs/development_contract.md), [training protocol](Godot/docs/protocol.md), [CONTRIBUTING.md](CONTRIBUTING.md), [verification record](Godot/docs/verification.md)
 
 The handoff includes:
 

@@ -21,7 +21,7 @@ This guide explains how to maintain the Godot port and integrate it into AMD Sch
 | `Proto/`, `Resources/python/` | Shared Schola wire protocol and Python trainers/export tooling |
 | `Source/`, `Docs/Sphinx/` | Existing Unreal implementation and upstream documentation; not the Godot implementation |
 | `.github/workflows/` | Required validation, plugin packaging, release publishing, and explicit dependency rebuilds |
-| `Godot/docs/user_stories/`, `deliverables/team/minutes/` | Scope, story ownership/evidence, remaining work, and partner decisions |
+| `Godot/docs/user_stories/`, `Godot/docs/decisions/`, `deliverables/team/minutes/` | Scope, story ownership/evidence, remaining work, recorded design decisions, and partner decisions |
 | `deliverables/D1` through `D3`, `Godot/demo/` | Historical course submissions and demos; preserve submitted artifacts |
 
 ## Set up and validate a checkout
@@ -44,7 +44,7 @@ The runtime/training split is intentional: exported games should not require Pyt
 
 ## Protocol and dependency changes
 
-`Proto/` is authoritative. SCons generates Godot bindings under ignored `Godot/generated/proto/`; do not hand-edit generated code. Python/Unreal generation and compatibility requirements are explained in CONTRIBUTING. Validate both ends when changing shared messages.
+`Proto/` is authoritative. The [training protocol](protocol.md) describes how Godot serves it. SCons generates Godot bindings under ignored `Godot/generated/proto/`; do not hand-edit generated code. Python/Unreal generation and compatibility requirements are explained in CONTRIBUTING. Validate both ends when changing shared messages.
 
 Update dependency versions centrally in the lock, acquisition scripts, manifests, and CI together. Preserve package provenance, checksums, and license notices. Normal builds install committed ONNX Runtime and gRPC packages; source rebuilding gRPC is an explicit maintenance operation, not a routine PR step. New platform support requires matching native dependencies, extension descriptors, package checks, and documented toolchain support.
 

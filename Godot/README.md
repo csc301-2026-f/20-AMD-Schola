@@ -440,7 +440,7 @@ When Python closes a session normally, the connector keeps the port and waits fo
 - `start_timeout_sec` (default 45 s) matches the Python client's `environment_start_timeout`. `step_timeout_sec` defaults to 60 s. Set either to 0 to wait forever.
 - `is_training()` is true while a session is running. `session_closed()` is emitted each time Python closes a session normally. `training_finished(error: String)` is emitted once, when training ends: with an empty string when Python finished normally, otherwise with the reason, which is also pushed as an error.
 
-The connector does nothing in the editor. Keep it in a training-only scene: exported games normally exclude `addons/schola_training/`.
+The connector does nothing in the editor. Keep it in a training-only scene: exported games normally exclude `addons/schola_training/`. For the gRPC calls, error codes, and session states, see the [training protocol](docs/protocol.md).
 
 ### Multiple agents
 
