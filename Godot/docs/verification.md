@@ -63,6 +63,28 @@ scene.get_node("Environment/Runner").observation_adapters = [stacker]
 
 Local runner scripts and logs were kept under ignored `Godot/build/`; the committed policy was preserved. The RaceTrack smoke used the existing `train.py` connection helpers, `schola.sb3.VecEnv`, `VecMergeDictActionWrapper`, PPO settings, and Schola ONNX exporter, with its output redirected to that temporary directory. The newly exported model was assigned to the production inference scene's `ScholaOnnxPolicy` for playback. For the maintained end-user training/export command, follow [RaceTrack checks](../examples/race_track/README.md#checks).
 
+## Real Python trainers on macOS arm64
+
+CI builds the macOS arm64 package and loads it in a clean project, but it does not train on it. These runs were checked locally on December 6, 2026, at [`b904c4d`](https://github.com/csc301-2026-f/20-AMD-Schola/commit/b904c4d405321b885c55750f727c20b429f313df) of `Sanjay/macos-arm64-support`. They used an Apple M3 Pro on macOS 15.5, Godot 4.7.2, Python 3.12, PyTorch 2.14.0, Stable-Baselines3 2.9.0, and Ray 2.54.1. Both extensions were built with `tools/build.sh` (`platform=macos arch=arm64`) against the committed gRPC package from [rebuild run 47693626613](https://github.com/csc301-2026-f/20-AMD-Schola/actions/runs/47693626613). Every native library reports a minimum of macOS 14.0.
+
+| Workflow | Result |
+| --- | --- |
+| Number-line example, RLlib PPO, 2 heterogeneous agents | 4,096 environment steps over 16 iterations, 313 completed environment episodes, mean episode length 9.3 steps; both policies trained and exported `runner.onnx` and `hopper.onnx`; successful exit |
+| RaceTrack, `train.py` (Schola SB3 wrapper, production connector) | 2,048 PPO steps on the CPU, then the 5-layout test drive (score 28.2, 34.4 m) and the Dynamo ONNX export; successful exit |
+| Newly exported RaceTrack policy in native inference | 600 frames of `race_track_inference.tscn` with no errors, after the Python training process exited |
+
+The RLlib run used the default `--url localhost`. macOS resolves `localhost` to `::1` first, while the connector listens on `127.0.0.1`, so the run also shows that the client falls back to IPv4. Episode counts come from `env_runners.num_episodes_lifetime`, as in the Windows run.
+
+```sh
+godot --headless --path Godot res://examples/multi_agent/main.tscn -- -ScholaPort=8200
+schola rllib train ppo --timesteps 4000 --export-onnx --save-final-policy editor --port 8200
+python Godot/examples/race_track/train.py --godot godot --headless --steps 2048 --port 8100
+```
+
+The native suites were run on the same Mac and revision. Catch2 core passed 138 cases and 1,762 assertions, and Catch2 transport passed 23 cases and 241 assertions. GdUnit4 integration ran 382 cases: 373 executed, 9 skipped for the reasons given above, with no failures, errors or orphans. Catch2 inference passed all 43 cases and 780 assertions, but the process then aborts during shutdown (`recursive_mutex lock failed`, exit 134). The abort also occurs without the macOS deployment-target pin and is not caused by any test. CI does not see it because it runs these suites on Windows.
+
+Ray cannot start its workers when the Python executable's path contains a space, for example a checkout under `3rd Year/`. This is a Ray limitation, not a platform one, so the RLlib run used a virtual environment at a path without spaces. The RaceTrack run replaced the committed policy, which was restored with `git restore` afterwards.
+
 ## Learning and playback
 
 The committed policy and untrained baseline were rerun through `demo_check.gd`, without Python:

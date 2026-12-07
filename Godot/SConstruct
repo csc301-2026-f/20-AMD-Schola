@@ -73,6 +73,16 @@ if not godot_cpp_dir.is_dir() or not any(godot_cpp_dir.iterdir()):
     print("godot-cpp is missing. Run: git submodule update --init --recursive")
     sys.exit(1)
 
+# godot-cpp otherwise targets the build host's macOS. Use the pinned minimum,
+# which tools/setup_grpc.py also passes to CMake, unless the command line sets one.
+if ARGUMENTS.get("platform", "macos" if sys.platform == "darwin" else "") == "macos":
+    ARGUMENTS.setdefault(
+        "macos_deployment_target",
+        json.loads(Path("dependencies.lock.json").read_text(encoding="utf-8"))[
+            "godot_cpp"
+        ]["macos_deployment_target"],
+    )
+
 environment = SConscript(
     "godot-cpp/SConstruct",
     {

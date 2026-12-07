@@ -8,7 +8,7 @@ Repository workflow and contribution requirements are defined in [`CONTRIBUTING.
 
 Start with the [root README](../README.md) for the current user workflows. To install runtime/editor packages, follow [the distribution guide](docs/distribution.md). To find implementation code, tests, and shared interfaces, use [the AMD codebase map](docs/maintenance.md).
 
-[Godot CI](../.github/workflows/godot.yml) checks formatting and dependencies, then runs native unit, inference, and transport suites and headless Godot integration tests on Windows with MSVC. Linux also runs a dependency smoke check. [Plugin packaging](../.github/workflows/godot-packages.yml) builds debug/release runtime libraries for Windows x86_64, Linux x86_64, and macOS arm64. Windows and Linux packages also include debug/release training libraries and the matching Schola Python wheel. CI checks the extracted native addons in a clean project. Successful main runs distribute dev artifacts, and the [D4 publisher](../.github/workflows/d4-release.yml) publishes versioned release assets using the same packaging workflow. CI no longer trains or exports historical course demos.
+[Godot CI](../.github/workflows/godot.yml) checks formatting and dependencies, then runs native unit, inference, and transport suites and headless Godot integration tests on Windows with MSVC. Linux and macOS also run a dependency smoke check. [Plugin packaging](../.github/workflows/godot-packages.yml) builds debug/release runtime libraries for Windows x86_64, Linux x86_64, and macOS arm64. Each package also includes debug/release training libraries and the matching Schola Python wheel. CI checks the extracted native addons in a clean project. Successful main runs distribute dev artifacts, and the [D4 publisher](../.github/workflows/d4-release.yml) publishes versioned release assets using the same packaging workflow. CI no longer trains or exports historical course demos.
 
 Runner jobs have timeouts, and SCons caches save time on the CI. The optional 90-minute gRPC source rebuild runs separately from normal checks.
 
@@ -28,7 +28,7 @@ You can find the pinned dependencies in [`dependencies.lock.json`](dependencies.
 
 Note that only the runtime extension has ONNX Runtime linked. ONNX Runtime has no universal macOS package, so macOS builds use `arch=arm64`.
 
-gRPC 1.80.0 and the Protocol Buffers 31.1 release it bundles are pinned to the same versions as Unreal Schola, pending AMD confirmation. Godot-specific Windows/Linux x86_64 prebuilt packages are committed under [`vendor/grpc/`](vendor/grpc/), including headers, static libraries, matching generators, licenses, and build provenance. Run `uv run --no-project --python 3.12 python Godot/tools/setup_grpc.py` locally to verify and unpack the host package into the git-ignored `thirdparty/grpc/`; normal installation never compiles or downloads gRPC. CI uses the same installer with its existing Python setup. Missing or incompatible packages fail clearly. See the [package and rebuild guide](vendor/grpc/README.md) for explicit source builds and other platforms. SCons generates GymService bindings from the shared `Proto/` directory into `generated/proto/`. Only the training extension links gRPC and protobuf; Unreal's binaries are not reused.
+gRPC 1.80.0 and the Protocol Buffers 31.1 release it bundles are pinned to the same versions as Unreal Schola, pending AMD confirmation. Godot-specific prebuilt packages for Windows x86_64, Linux x86_64, and macOS arm64 are committed under [`vendor/grpc/`](vendor/grpc/), including headers, static libraries, matching generators, licenses, and build provenance. Run `uv run --no-project --python 3.12 python Godot/tools/setup_grpc.py` locally to verify and unpack the host package into the git-ignored `thirdparty/grpc/`; normal installation never compiles or downloads gRPC. CI uses the same installer with its existing Python setup. Missing or incompatible packages fail clearly. See the [package and rebuild guide](vendor/grpc/README.md) for explicit source builds and other platforms. SCons generates GymService bindings from the shared `Proto/` directory into `generated/proto/`. Only the training extension links gRPC and protobuf; Unreal's binaries are not reused.
 
 For an explicit source rebuild on Windows, install the Visual Studio C++ Build Tools and Windows SDK, then run setup from an **x64 Native Tools Command Prompt for VS 2022** or an x64 Visual Studio Developer PowerShell. For Ninja builds, select MSVC explicitly before running setup:
 
@@ -134,7 +134,7 @@ scons -C Godot platform=windows target=template_debug
 godot --editor --path Godot
 ```
 
-Use Python 3.12 for the virtual environment. `godot` denotes the Godot 4.7.2 executable on PATH; on Windows the console executable is useful for logs. For a runtime-only macOS build, use the Linux setup sequence but skip gRPC setup, add the `schola` target, use `platform=macos arch=arm64`, and replace `$(nproc)` with `$(sysctl -n hw.logicalcpu)`. The committed gRPC training packages support Windows/Linux x86_64. Windows unit tests run from `Godot\build\tests\schola_core_tests.exe`. Build products are copied into the matching `Godot/addons/*/bin/<platform>/` directory and are not committed.
+Use Python 3.12 for the virtual environment. `godot` denotes the Godot 4.7.2 executable on PATH; on Windows the console executable is useful for logs. On macOS, use the Linux setup sequence with `platform=macos arch=arm64`, and replace `$(nproc)` with `$(sysctl -n hw.logicalcpu)`. `tools/build.sh` and `tools/test.sh` pick these arguments for you. macOS builds target macOS 14 or newer, the `macos_deployment_target` in `dependencies.lock.json`. The committed gRPC training packages support Windows/Linux x86_64 and macOS arm64. Windows unit tests run from `Godot\build\tests\schola_core_tests.exe`. Build products are copied into the matching `Godot/addons/*/bin/<platform>/` directory and are not committed.
 
 After building, open `examples/race_track/scenes/race_track_inference.tscn` and press F6 to watch the committed policy. Follow the [RaceTrack guide](examples/race_track/README.md) to install the Python training extras, train, export, and evaluate your own policy. The project's default scene is a small extension-loading probe.
 
@@ -405,7 +405,7 @@ policy that turns an agent toward a ball it sees through `ScholaCameraSensor`.
 
 ## Train with Python
 
-Add one `ScholaTrainingConnector` node to the scene you want to train, as with Unreal Schola's `AGymConnectorManager`. It trains every `ScholaEnvironment` in the current scene and creates its own `ScholaTrainingHost` as an internal child. On Windows and Linux x86_64, you can [install the training extension and Python client from the ZIP](docs/distribution.md#train-from-the-windows-or-linux-package) and continue with running the scene below. To build from source, install the committed gRPC package and build both extensions:
+Add one `ScholaTrainingConnector` node to the scene you want to train, as with Unreal Schola's `AGymConnectorManager`. It trains every `ScholaEnvironment` in the current scene and creates its own `ScholaTrainingHost` as an internal child. On Windows x86_64, Linux x86_64, and macOS arm64, you can [install the training extension and Python client from the ZIP](docs/distribution.md#train-from-a-package) and continue with running the scene below. To build from source, install the committed gRPC package and build both extensions:
 
 ```sh
 python Godot/tools/setup_grpc.py
@@ -422,7 +422,7 @@ python -m pip install -e "Resources/python[sb3]"
 python -m pip install -e "Resources/python[rllib]"
 ```
 
-The Python CLI workflow is documented for Windows/Linux; macOS runtime inference support does not establish Python CLI support. Follow the [multi-agent example](examples/multi_agent/README.md) for its full two-shell setup and command.
+The Python CLI commands are the same on Windows, Linux, and macOS arm64. Follow the [multi-agent example](examples/multi_agent/README.md) for its full two-shell setup and command.
 
 Start the scene first. On its first physics frame, after every node's `_ready()`, the connector listens on `127.0.0.1:<port>` and waits for Python. Then start Python within `start_timeout_sec`. For the [two-agent number-line scene](examples/multi_agent/README.md), the following RLlib PPO command trains both policies. Windows verification completed 4,096 environment steps; the [verification record](docs/verification.md) includes the current run and the earlier 300-episode review. `editor` is the alias of the `external` simulator, which connects to an already running game instead of launching one:
 

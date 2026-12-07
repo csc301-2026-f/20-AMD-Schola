@@ -232,6 +232,12 @@ def checkout(grpc, protobuf, source_directory):
         )
 
 
+def macos_deployment_target():
+    """The minimum macOS that SConstruct also passes to godot-cpp."""
+    lock = json.loads(LOCK_FILE.read_text(encoding="utf-8"))
+    return lock["godot_cpp"]["macos_deployment_target"]
+
+
 def configure_arguments(
     system, machine, source_directory, build_directory, install_directory
 ):
@@ -283,7 +289,12 @@ def configure_arguments(
         "-DSKIP_INSTALL_LIBRARIES=ON",
     ]
     if system == "macos":
-        arguments.append(f"-DCMAKE_OSX_ARCHITECTURES={machine}")
+        arguments += [
+            f"-DCMAKE_OSX_ARCHITECTURES={machine}",
+            # Without a pin, CMake targets the build host's macOS, and every
+            # library linked against these archives inherits that minimum.
+            f"-DCMAKE_OSX_DEPLOYMENT_TARGET={macos_deployment_target()}",
+        ]
     elif system == "windows":
         arguments += [
             # godot-cpp links the static MSVC runtime (/MT) by default.

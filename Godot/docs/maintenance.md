@@ -50,7 +50,7 @@ Update dependency versions centrally in the lock, acquisition scripts, manifests
 
 ## Known boundaries and evidence
 
-- Runtime archives target Windows/Linux x86_64 and macOS arm64. Committed training dependencies and the documented Python CLI workflow target Windows/Linux.
+- Runtime archives, committed training dependencies, and the documented Python CLI workflow target Windows/Linux x86_64 and macOS arm64.
 - Real camera capture depends on a compatible renderer/viewport; a deterministic fake camera test does not prove every rendered export works.
 - Training defaults to trusted localhost use. Remote authentication/TLS deployment is not supplied by these instructions.
 - Story records distinguish merged code, synthetic fixtures, real-trainer checks, and remaining upstream limitations. Consult [the story index](user_stories/README.md) and [remaining work](user_stories/remaining.md) before expanding scope.
