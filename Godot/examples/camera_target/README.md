@@ -6,7 +6,7 @@ No trained policy is committed, so train one before running the inference scene.
 
 ## Requirements
 
-- Both native extensions, built as in the [Godot README](../../README.md#build-and-run). Training is supported on Windows and Linux.
+- Both native extensions, built as in the [Godot README](../../README.md#build-and-run). Training is supported on Windows x86_64, Linux x86_64 and macOS arm64.
 - The Python environment from RaceTrack's [Set up Python](../race_track/README.md#set-up-python).
 - A visible Godot window. In headless mode the camera reports a configuration error, and a minimized window draws no frames, so the image stays black.
 

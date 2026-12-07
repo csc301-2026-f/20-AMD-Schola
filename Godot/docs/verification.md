@@ -1,28 +1,74 @@
-# Verification of the Godot workflows
+# Verification of the Godot plugin
 
-Checked on November 26, 2026 against main at [`090ef506f4a16c0e92c328743dfb5264f997903b`](https://github.com/csc301-2026-f/20-AMD-Schola/commit/090ef506f4a16c0e92c328743dfb5264f997903b). Local checks used Windows x86_64, MSVC, Godot 4.7.2, Python 3.12, and the repository's pinned native dependencies.
+What the Godot port of Schola was checked to do, how to repeat each check, and what is still unverified. Rerun these checks before a release and after changing the native extension, the training protocol, or the examples.
 
-## Automated build, tests, and installation
+Checked on December 6, 2026 at [`a92aa5a3`](https://github.com/csc301-2026-f/20-AMD-Schola/commit/a92aa5a32f71c3eddc7190f0d0fc334910264f90). The commit after it adds this record, the [respawn example](../examples/respawn/README.md) and its test suite, and the scripts under [`tools/verification/`](../tools/verification/). It does not change the plugin's C++ or add-on code. Local checks used Windows 11 x86_64, MSVC 2022 (14.44), Godot 4.7.2, Python 3.12, Ray 2.54.1, and the repository's pinned native dependencies.
 
-The [main CI run](https://github.com/csc301-2026-f/20-AMD-Schola/actions/runs/45760521033) passed its required gate. The build/test job ran core, inference, transport, and Godot integration suites. Separate Linux x86_64, Windows x86_64, and macOS arm64 jobs built the runtime packages, loaded each extracted package in a clean project, and uploaded the 3 dev artifacts.
+## Summary
+
+| Area | Result |
+| --- | --- |
+| Native C++ and Godot integration tests | All passed locally; the checked revision passed CI |
+| Camera capture with rendering | Passed on Compatibility, Mobile, and Forward+ renderers on Windows |
+| Training with RLlib and Stable-Baselines3 | Both trainers connected, trained, and exited cleanly, including 2 Godot processes in parallel |
+| Agents joining and leaving during an episode | Trained with RLlib. The respawn example avoids an RLlib bug with same-step respawns, described under [Known limitations](#known-limitations) |
+| Learning | RLlib policies reach their goals. The committed RaceTrack policy passes its evaluator and the untrained baseline fails |
+| Policies running in the game without Python | RLlib and SB3 policies were trained, exported to ONNX, and played back natively |
+| Packaging | Windows x86_64, Linux x86_64, and macOS arm64 packages built and loaded in a clean project in CI |
+
+## Partner requests
+
+AMD asked for these checks in partner meetings.
+
+| Request | Where it is verified |
+| --- | --- |
+| Run CI on Windows, not only Linux, because gRPC behaves differently per OS | CI runs every suite on Windows; Linux and macOS build and load packages ([Automated tests](#automated-tests)) |
+| A round trip that trains, exports, and runs an agent | RLlib (number line) and SB3 (RaceTrack) policies trained, exported to ONNX, and run in Godot without Python ([Training with Python](#training-with-python)) |
+| A simple forward/backward reward test before the full racetrack | The number-line example rewards each step forward and penalizes each step back; its exported policies walk straight to the goal |
+| Respawn edge cases in dynamic training populations | [Respawn example](../examples/respawn/README.md), host-level tests, RLlib training, and the reproduced RLlib limitation ([Edge cases](#edge-cases-covered-by-tests), [Known limitations](#known-limitations)) |
+| Explain what is covered, which edge cases are handled, and which workflows are verified, not only test counts | [Workflows](#workflows), [Edge cases](#edge-cases-covered-by-tests), and [Not covered](#not-covered-by-this-run) |
+
+We did not receive a written list of respawn scenarios, so the respawn example follows Unreal Schola's contract: declared possible IDs, births and departures during an episode, and IDs retired until reset.
+
+## Workflows
+
+| Workflow | How it is verified |
+| --- | --- |
+| Configure environments, agents, and spaces in the Inspector | Integration tests for space resources, configuration warnings, and agent identity; CI |
+| Define spaces and episode logic in GDScript | Code-defined spaces example and its integration tests; smoke run below |
+| Build observations and actions from reusable sensors and actuators | Component integration tests, including camera, ray, and vehicle components |
+| Step an environment by hand without Python | Manual environment example and its integration tests (keyboard stepping, seeds, invalid input) |
+| Watch training in the editor monitor | Monitor and dock UI integration tests; no rendered screenshot check |
+| Train one agent with SB3 | RaceTrack trainer check |
+| Train in parallel Godot processes | RaceTrack trainer check with 2 processes |
+| Train several agent types with RLlib | Number-line trainer check, with and without observation stacking |
+| Train a population that changes during the episode | Respawn trainer check and the dynamic-population sampler test |
+| Export a trained policy and run it in the game | RLlib and SB3 export and playback checks; RaceTrack evaluator |
+| Run a camera-driven policy | Rendered camera inference test |
+| Ship a game without Python or the training add-on | Last checked in [US7](user_stories/US7.md); not rerun here |
+| Install from a release ZIP | CI loads every package in a clean project; installing the bundled Python wheel and training from it was not rerun here |
+
+## Automated tests
+
+The [CI run for the checked revision](https://github.com/csc301-2026-f/20-AMD-Schola/actions/runs/47679357978) passed its required gate. It ran the native and Godot integration suites on Windows, built the 3 platform packages, loaded each in a clean project, and uploaded them as artifacts. The respawn suite was added after that run and was run locally.
 
 | Local check | Result |
 | --- | --- |
-| Runtime and training debug extensions, `integration_tests=yes` | Both rebuilt successfully |
-| Catch2 core | 135 cases, 1,632 assertions passed |
-| Catch2 inference | 43 cases, 775 assertions passed |
+| Runtime and training debug extensions, `integration_tests=yes` | Both built |
+| Catch2 core | 139 cases, 1,780 assertions passed |
+| Catch2 inference | 43 cases, 780 assertions passed |
 | Catch2 transport | 23 cases, 241 assertions passed |
-| GdUnit4 integration | 380 cases across 28 suites: 371 executed, 9 skipped, 0 failures/errors/orphans |
-| Dependency installer/build-target Python tests | 21 tests passed |
+| GdUnit4 integration, headless | 391 cases across 29 suites: 382 passed, 9 skipped, no failures, errors, or orphans |
+| GdUnit4 camera suites, rendered | 10 of 10 passed on each of `gl_compatibility`, `mobile`, and `forward_plus` |
+| Dependency installer and build-target Python tests | 21 tests passed |
 | Code-defined spaces example | 2 episodes, 6 actions, each space hook called once |
 
-The 9 skipped integration cases require a rendering display: 7 camera-capture cases, 1 native camera-render case, and 1 real-camera inference case. The headless camera configuration, image-format, fake-camera, and inference checks ran. Rendered Windows Compatibility/Mobile results are recorded separately in [US11](user_stories/US11.md). A headless pass does not establish renderer coverage.
-
-Run the native checks from a Visual Studio developer shell at the repository root:
+The 9 headless skips need a rendering display: 7 camera-capture cases, 1 native color/depth render case, and 1 camera-driven inference case. The rendered run covers them. Run the checks from a Visual Studio developer shell at the repository root, with `godot` set to the Godot 4.7.2 console executable:
 
 ```powershell
-scons -C Godot platform=windows target=template_debug integration_tests=yes -j4
-scons -C Godot unit_tests inference_tests transport_tests platform=windows target=template_debug integration_tests=yes -j4
+python Godot/tools/setup_grpc.py
+scons -C Godot platform=windows target=template_debug integration_tests=yes -j8
+scons -C Godot unit_tests inference_tests transport_tests platform=windows target=template_debug integration_tests=yes -j8
 ./Godot/build/tests/schola_core_tests.exe
 ./Godot/build/tests/schola_inference_tests.exe
 ./Godot/build/tests/schola_transport_tests.exe
@@ -32,80 +78,128 @@ godot --headless --path Godot -s res://addons/gdUnit4/bin/GdUnitCmdTool.gd --ign
 godot --headless --path Godot res://examples/code_defined_spaces/main.tscn -- --us15-smoke-test
 ```
 
-Test prerequisites are a writable temporary directory, writable Godot user-data storage, and localhost socket access for gRPC tests.
+Run the rendered camera suites without `--headless`, once per renderer (`gl_compatibility`, `mobile`, `forward_plus`):
 
-## Real Python trainers
+```powershell
+godot --path Godot --rendering-method gl_compatibility -s res://addons/gdUnit4/bin/GdUnitCmdTool.gd -a res://tests/integration/camera_capture_test.gd -a res://tests/integration/camera_render_test.gd -a res://tests/integration/camera_target_inference_test.gd
+```
 
-| Workflow | Result on the checked main revision |
+The tests need a writable temporary directory, writable Godot user-data storage, and localhost sockets for the gRPC tests.
+
+## Edge cases covered by tests
+
+The suites check these failure and boundary cases. The files that test each group are in parentheses.
+
+- Connection and session failures (`tests/transport/grpc_connector_test.cpp`, `tests/unit/connector_loop_test.cpp`, `training_connector_test.gd`): Python never connecting, going quiet mid-session, or hanging up mid-call; observations larger than gRPC's 4 MB default; replies over the message limit; a port already in use; requests before start or during a running session; errors on either side reaching the other unchanged; reconnecting after a session closes; a freed host failing cleanly.
+- Episode lifecycle (`tests/unit/environment_lifecycle_test.cpp`, `environment_coordinator_test.cpp`, `environment_step_result_test.gd`): agents finishing on different steps; termination taking precedence over truncation; finished agents keeping their final result until reset; failed resets blocking steps; failures leaving no partial output; every auto-reset mode (disabled, same step, next step); seeded and unseeded resets.
+- Dynamic populations (`training_host_test.gd`, `environment_lifecycle_test.cpp`, `respawn_example_test.gd`, `Test/rllib/test_godot_dynamic_population.py`): births during observation and result callbacks; departures before and after results are collected; a departed ID never coming back in the same episode; IDs reused after reset with new nodes; an empty starting population; paused agents needing no actions and resuming without losing their ID; RLlib sampling paused and changed-roster episodes.
+- Invalid configuration and input (`space_*_test.gd`, `environment_warnings_test.gd`, `components_test.gd`, `tests/unit/spaces_test.cpp`): malformed spaces rejected with the failing field; Inspector warnings for each misconfigured agent; invalid actions rejected without side effects; invalid observations stopping the episode; out-of-range component parameters rejected; integer and float16 bounds checked.
+- Inference (`tests/inference/*.cpp`, `schola_inference_test.gd`, `schola_onnx_policy_test.gd`): exported SB3 and RLlib models, including an RLlib LSTM, matching Python's outputs; models that do not fit the agent's spaces or are not models at all; invalid sequence metadata; per-agent recurrent and stacked history, reset between episodes; one agent's failure not stopping the others; agents added or removed while the stepper runs.
+- Observation stacking (`tests/unit/stacker_test.cpp`): Box and Dict histories, defaults, inner-axis layouts, and rejecting bad input without consuming history.
+
+## Training with Python
+
+[`check_trainers.py`](../tools/verification/check_trainers.py) runs each example headlessly, connects Schola's Python package over gRPC, and exits with an error if a check fails. Logs, RLlib results, and exported models go to the ignored `Godot/build/verification/`. Build the training extension first, then install both trainers in a Python 3.12 environment. The `dynamic-sampler` check also needs the Python test dependencies listed in the `test` group of `Resources/python/pyproject.toml`.
+
+```powershell
+python -m pip install -e "Resources/python[sb3,rllib]"
+python Godot/tools/verification/check_trainers.py --godot <path-to-godot-console-exe> all
+```
+
+| Check | What it does | Result |
+| --- | --- | --- |
+| `rllib` | Number-line example, RLlib PPO with separate `runner` and `hopper` policies through `schola rllib train ppo --timesteps 4000 --export-onnx`, then both ONNX policies played back in Godot ([script](../tools/verification/number_line_playback.gd)) | 4,096 steps, 287 episodes, both policies trained; in playback both agents reached the goal on frame 9, the fewest steps possible |
+| `rllib-stacked` | Same training with a native 3-observation `ScholaStacker` on `runner` ([script](../tools/verification/stacked_number_line.gd)) | Runner observation grew from `Box(2)` to `Box(6)` over gRPC; 4,096 steps, 279 episodes, both policies trained |
+| `respawn` | [Respawn example](../examples/respawn/README.md): one shared `walker` policy while walkers 2 to 6 join mid-episode and others fall, finish, or time out | 4,096 steps, 274 episodes; every walker ID acted (1,288 to 1,518 steps each); mean return 1.27 per walker, the maximum, reached by walking straight to the goal |
+| `respawn-limitation` | Respawn example with its safety rule turned off, so its only walker is replaced in the step it finishes ([script](../tools/verification/respawn_last_walker.gd)) | Reproduces the RLlib limitation below |
+| `dynamic-sampler` | `Test/rllib/test_godot_dynamic_population.py`: RLlib's sampler against a Godot scene that pauses and resumes agents and changes the roster at reset | Passed |
+| `race-track` | RaceTrack with the Schola SB3 wrapper: 600 smoke steps, 1,024 PPO steps, ONNX export, then 120 physics frames of native playback with Python stopped ([script](../tools/verification/race_track_playback.gd)) | 3 episode endings, finite observations and rewards; export and playback succeeded with no inference failures |
+| `race-track-parallel` | Same smoke and training across 2 Godot processes with `AsyncVecEnv`, as `train.py --envs 2` does | 6 episode endings; 2,048 PPO steps and export succeeded |
+| `sequence-export` | Exports an RLlib old-stack LSTM policy with Schola's exporter | Reproduces the known limitation below |
+
+Episode counts are RLlib's `num_episodes_lifetime` and vary between runs because training is stochastic. These runs show that each trainer connects, updates every policy, and handles episode boundaries, and the number-line and respawn policies learned their tasks. They are short runs on small tasks. The RaceTrack evaluation below is the learning benchmark. To train a scene by hand, follow the [number-line example](../examples/multi_agent/README.md), the [respawn example](../examples/respawn/README.md), and the [RaceTrack checks](../examples/race_track/README.md#checks).
+
+## Real Python trainers on macOS arm64
+
+CI builds the macOS arm64 package and loads it in a clean project, but it does not train on it. These runs were checked locally on December 6, 2026, at [`b904c4d`](https://github.com/csc301-2026-f/20-AMD-Schola/commit/b904c4d405321b885c55750f727c20b429f313df) of `Sanjay/macos-arm64-support`. They used an Apple M3 Pro on macOS 15.5, Godot 4.7.2, Python 3.12, PyTorch 2.14.0, Stable-Baselines3 2.9.0, and Ray 2.54.1. Both extensions were built with `tools/build.sh` (`platform=macos arch=arm64`) against the committed gRPC package from [rebuild run 47693626613](https://github.com/csc301-2026-f/20-AMD-Schola/actions/runs/47693626613). Every native library reports a minimum of macOS 14.0.
+
+| Workflow | Result |
 | --- | --- |
-| Number-line example, RLlib PPO, 2 heterogeneous agents | 4,096 environment steps, 299 completed environment episodes, both policies trained, successful exit |
-| Same scene with a native 3-observation Box stack on `runner` | 4,096 environment steps, 288 completed environment episodes, both policies trained, successful exit |
-| RaceTrack, Schola SB3 wrapper and production connector | 600 smoke steps, 5 episode endings, finite observations/rewards; then 1,024 PPO training steps and ONNX export |
-| Newly exported RaceTrack policy in native inference | 120 physics frames with no inference failures, after the Python training process exited |
+| Number-line example, RLlib PPO, 2 heterogeneous agents | 4,096 environment steps over 16 iterations, 313 completed environment episodes, mean episode length 9.3 steps; both policies trained and exported `runner.onnx` and `hopper.onnx`; successful exit |
+| RaceTrack, `train.py` (Schola SB3 wrapper, production connector) | 2,048 PPO steps on the CPU, then the 5-layout test drive (score 28.2, 34.4 m) and the Dynamo ONNX export; successful exit |
+| Newly exported RaceTrack policy in native inference | 600 frames of `race_track_inference.tscn` with no errors, after the Python training process exited |
 
-The RLlib episode counts come from `env_runners.num_episodes_lifetime` in the final result, not the number of agent trajectories. PPO collected 4,096 steps for the requested 4,000-step budget. The unstacked run's final mean episode length was 9.77 steps; the stacked run's was 10.2. Short runs establish that training updates and episode handling work; they are not substitutes for the production example's learning benchmark.
-
-The unstacked command is documented in the [number-line example](../examples/multi_agent/README.md):
+The RLlib run used the default `--url localhost`. macOS resolves `localhost` to `::1` first, while the connector listens on `127.0.0.1`, so the run also shows that the client falls back to IPv4. Episode counts come from `env_runners.num_episodes_lifetime`, as in the Windows run.
 
 ```sh
-schola rllib train ppo --timesteps 4000 editor --port 8000
+godot --headless --path Godot res://examples/multi_agent/main.tscn -- -ScholaPort=8200
+schola rllib train ppo --timesteps 4000 --export-onnx --save-final-policy editor --port 8200
+python Godot/examples/race_track/train.py --godot godot --headless --steps 2048 --port 8100
 ```
 
-For the stacked check, the same scene and command were used with this configuration applied before the scene entered the tree. The runner's effective Box changed from 2 values to 6; the hopper retained its Discrete observation and MultiDiscrete action. The stack was native Godot preprocessing, not a Python frame-stack wrapper.
+The native suites were run on the same Mac and revision. Catch2 core passed 138 cases and 1,762 assertions, and Catch2 transport passed 23 cases and 241 assertions. GdUnit4 integration ran 382 cases: 373 executed, 9 skipped for the reasons given above, with no failures, errors or orphans. Catch2 inference passed all 43 cases and 780 assertions, but the process then aborts during shutdown (`recursive_mutex lock failed`, exit 134). The abort also occurs without the macOS deployment-target pin and is not caused by any test. CI does not see it because it runs these suites on Windows.
 
-```gdscript
-var scene = load("res://examples/multi_agent/main.tscn").instantiate()
-var stacker := ScholaStacker.new()
-stacker.stack_size = 3
-stacker.add_new_dimension = false
-scene.get_node("Environment/Runner").observation_adapters = [stacker]
-```
-
-Local runner scripts and logs were kept under ignored `Godot/build/`; the committed policy was preserved. The RaceTrack smoke used the existing `train.py` connection helpers, `schola.sb3.VecEnv`, `VecMergeDictActionWrapper`, PPO settings, and Schola ONNX exporter, with its output redirected to that temporary directory. The newly exported model was assigned to the production inference scene's `ScholaOnnxPolicy` for playback. For the maintained end-user training/export command, follow [RaceTrack checks](../examples/race_track/README.md#checks).
+Ray cannot start its workers when the Python executable's path contains a space, for example a checkout under `3rd Year/`. This is a Ray limitation, not a platform one, so the RLlib run used a virtual environment at a path without spaces. The RaceTrack run replaced the committed policy, which was restored with `git restore` afterwards.
 
 ## Learning and playback
 
-The committed policy and untrained baseline were rerun through `demo_check.gd`, without Python:
+The committed RaceTrack policy and an untrained baseline were run through the example's evaluator without Python:
 
-| Policy | Demo map | Average speed | Dropped obstacles | Random layouts |
+| Policy | Demo map | Average speed | Obstacles avoided after drop | Random layouts completed |
 | --- | --- | --- | --- | --- |
 | Untrained | 61 m, 0 laps, 0 contacts | 2 km/h | 0/30 | 0/10 |
 | Committed trained policy | 1,811 m, 2 laps, 0 contacts | 58 km/h | 30/30 | 10/10 |
 
-The trained run passed the evaluator's thresholds and recorded 67.9 seconds of drifting. The untrained car failed all run-ups before the obstacle appeared; its lack of contacts is not successful driving. The checked run agrees with the documented learning outcome. Fixed-step evaluation makes comparisons repeatable under the same setup; exact floating-point/physics measurements can differ across builds and platforms.
+The trained policy passed every evaluator threshold and drifted for 67.9 seconds. The untrained car never reached an obstacle, so its lack of contacts does not mean it drove well. The evaluator uses a fixed physics step, so results repeat on the same build and platform; exact floating-point values can differ elsewhere.
 
-```sh
+```powershell
 godot --headless --path Godot --fixed-fps 60 -s res://examples/race_track/demo_check.gd -- res://examples/race_track/policies/race_track_untrained.onnx res://examples/race_track/policies/race_track.onnx
 ```
 
-[US13](user_stories/US13.md) also preserves the earlier seed-7/seed-42 training comparison. Those 100,352-step runs improved over the baseline but did not complete a lap; they are separate from the longer-trained committed policy.
+[US13](user_stories/US13.md) records how the committed policy was trained and an earlier seed comparison.
 
-## Review evidence and bounded limitations
+## Not covered by this run
 
-- [PR #50](https://github.com/csc301-2026-f/20-AMD-Schola/pull/50) merged RaceTrack. Its early PR body describes an initial draft; the merged scenes, scripts, component registrations, model files, and evaluation are the current implementation.
-- [PR #61 review](https://github.com/csc301-2026-f/20-AMD-Schola/pull/61#issuecomment-7080933005) already recorded Windows RLlib training over 4,096 steps and 300 episodes. The [follow-up approval](https://github.com/csc301-2026-f/20-AMD-Schola/pull/61#pullrequestreview-6014638956) followed the reconnect test's Windows timeout correction. The current rerun above independently confirms training on main; its episode count differs because training is stochastic.
-- [PR #60 review](https://github.com/csc301-2026-f/20-AMD-Schola/pull/60#pullrequestreview-6068493049) approved the visible-viewport and image-format fixes. Camera capture uses the latest completed rendered frame, including potentially pre-action or previous-episode images. Render synchronization is a future feature, not an unfinished part of that contract.
-- [PR #93](https://github.com/csc301-2026-f/20-AMD-Schola/pull/93) merged the independent space hooks. PRs #97, #98, and #100 merged the unpublished-agent ID reuse fixes; #99 applied the host error-message contract. They are included in the checked revision.
-- [PR #67 review](https://github.com/csc301-2026-f/20-AMD-Schola/pull/67#pullrequestreview-6012913875) distinguishes the delivered metadata reader from the shared RLlib export limitation. Current `Resources/python/schola/rllib/export.py` still supplies a Python list as `seq_lens` in the old-policy path; the attention export cases remain disabled in `Test/rllib/test_export_to_onnx.py`. A direct export check using RLlib's old-stack `PPOTorchPolicy` with LSTM reproduced `AttributeError: 'list' object has no attribute 'shape'` when RLlib read `seq_lens.shape[0]`. The sequence-dimension fixture uses Schola's exporter with a small `ScholaModel` subclass. This does not establish a trainer-exported attention/sequence policy; see [US14](user_stories/US14.md).
+- Linux x86_64 packages were built and loaded in CI but not trained or played back locally. macOS arm64 training was checked separately, at a revision of its own branch; see [Real Python trainers on macOS arm64](#real-python-trainers-on-macos-arm64).
+- Exported Windows debug and release games, running a policy without Python or the training add-on, were last checked in [US7](user_stories/US7.md).
+- CI checks that each release package loads, but installing a release ZIP and training with its bundled Python wheel was not rerun.
+- All local checks used `template_debug` extensions. CI also builds the `template_release` packages.
+- Camera capture and camera-driven inference are tested, but no camera policy has been trained to a learning benchmark.
+- The monitor and dock are tested through their scene trees, not by screenshots.
 
-Runtime package loading, in-editor inference, and exported-game playback have separate coverage. Platform package loading passed in CI; [US7](user_stories/US7.md) records Windows debug/release game exports. This record adds current native playback and trainer checks. Camera learning benchmarks, broader rendered-platform coverage, and a trainer-produced sequence-dimension fixture are extension opportunities.
+## Known limitations
 
-## Coverage of the project specification and D4 handout
+### RLlib ends an episode early on some same-step respawns
 
-| Requirement | Submission documentation and evidence |
+RLlib's `MultiAgentEpisode` (Ray 2.54.1, the newest version Schola allows) ends its episode when every agent it already knows has finished, before it registers agents that appear for the first time in that step. If every live agent finishes in the step a replacement is born, RLlib starts a new episode while Godot's continues, sends no action for the newborn on the next step, and Godot stops the session with `missing action for unfinished agent <id>`. Godot reports these steps correctly: driving the same scene over raw gRPC completes every episode. The fix belongs in Schola's shared RLlib adapter or in RLlib, so Unreal Schola's dynamic populations are affected too. Until then, keep at least one agent that RLlib already knows alive in any step where an agent is born. The [respawn example](../examples/respawn/README.md#rllib-and-same-step-respawns) enforces this for every setting: it skips a birth when no walker that was already playing survives the step, and the episode ends instead. The `respawn-limitation` check fails once this is fixed, as a reminder to update this note.
+
+### Camera capture needs a display
+
+Headless runs support training without cameras. Camera sensors read the last completed rendered frame, so an observation can come from before the latest action or from the previous episode. Synchronizing capture with steps is a possible future feature; see [US11](user_stories/US11.md).
+
+### RLlib old-stack sequence policies cannot be exported to ONNX
+
+This is a limitation of Schola's shared Python exporter, not the Godot plugin. `Resources/python/schola/rllib/export.py` passes a Python list as `seq_lens` for old-stack policies, and RLlib fails reading `seq_lens.shape[0]` with `AttributeError: 'list' object has no attribute 'shape'`. Current PyTorch reports this inside a `TorchExportError`. The attention cases in `Test/rllib/test_export_to_onnx.py` remain disabled. The Godot side reads sequence-dimension models: its test fixture is exported with Schola's exporter and a small `ScholaModel` subclass rather than by a trainer, and a separate exported RLlib LSTM policy matches Python in the inference tests. See [US14](user_stories/US14.md). The `sequence-export` check fails once the export succeeds.
+
+### SB3 needs a fixed population
+
+Use RLlib for scenes where agents join, leave, or pause.
+
+## Requirements and evidence
+
+| Requirement | Where to find it |
 | --- | --- |
-| Separate the existing AMD product from the team's Godot contribution | [Root README: scope and architecture](../../README.md#scope); [module map](maintenance.md) |
-| Define environments and agents with engine-native tools | [Node/resource configuration](../README.md#inspect-the-schola-ui), [US1](user_stories/US1.md), [US5](user_stories/US5.md), and [code-defined spaces](../examples/code_defined_spaces/README.md) |
-| Modular observations/actions and the step/reset loop | [Component guide](../README.md#reusable-sensors-and-actuators), [US4](user_stories/US4.md), and host/component integration suites |
-| Reuse the shared Schola protocol and Python trainers | [Training setup](../README.md#train-with-python), SB3 and RLlib runs above, [US3](user_stories/US3.md) |
-| Simultaneous agents and independent/shared rewards | [Number-line example](../examples/multi_agent/README.md), [US12](user_stories/US12.md), heterogeneous-policy trainer results above |
-| A production example demonstrates successful learning | [RaceTrack](../examples/race_track/README.md), trained/untrained evaluation above, [US13](user_stories/US13.md) |
-| Run trained policies inside gameplay without Python | [Inference and export guide](inference.md), current ONNX playback above, [US7](user_stories/US7.md) |
-| Current workflows, installation, and user access | [Root README](../../README.md), [D4 release](https://github.com/csc301-2026-f/20-AMD-Schola/releases/tag/D4), [installation/update/rollback guide](distribution.md) |
-| Automatic dev and release/prod distribution | [Distribution channels](distribution.md#channels-and-package-contents), [required CI](../../.github/workflows/godot.yml), [platform packaging](../../.github/workflows/godot-packages.yml), [D4 publisher](../../.github/workflows/d4-release.yml) |
-| Reliable automated core and frontend-facing tests | Native suites plus Godot scene, Inspector-warning, dock/monitor, and integration tests; [passing CI](https://github.com/csc301-2026-f/20-AMD-Schola/actions/runs/45760521033) |
-| Software quality, NFR evidence, and architecture decisions | [README NFR section](../../README.md#non-functional-requirements), [development contract](development_contract.md), [architecture and decisions](../../README.md#architecture) |
-| New-contributor setup and partner maintenance/handoff | [Developer setup](../README.md#build-and-run), [maintenance guide](maintenance.md), [contribution workflow](../../CONTRIBUTING.md) |
-| D3 process and resource discipline continue | Required PR/merge-queue gate, teammate reviews linked above, job timeouts, concurrency cancellation, cached native builds, and explicit dependency-rebuild workflows |
-
-The specification's optional headless work is supported for nonvisual training; real camera capture requires a rendering display. The native C++ GDExtension implementation is the agreed Godot port; the handout's C# preference does not describe the submitted architecture. The D4 presentation uses these documents for its technical walkthrough and partner-access references; its live delivery and Q&A are assessed separately from repository documentation.
+| Godot work is separate from the existing Unreal plugin | [Root README: scope](../../README.md#scope), [module map](maintenance.md) |
+| Define environments and agents with Godot nodes and resources | [Configuring Schola in the editor](../README.md#inspect-the-schola-ui), [US1](user_stories/US1.md), [US5](user_stories/US5.md), [code-defined spaces](../examples/code_defined_spaces/README.md) |
+| Modular observations, actions, and the step/reset loop | [Component guide](../README.md#reusable-sensors-and-actuators), [US4](user_stories/US4.md), host and component integration suites |
+| Uses Schola's shared protocol and Python trainers | [Training setup](../README.md#train-with-python), [protocol](protocol.md), trainer checks above, [US3](user_stories/US3.md) |
+| Multiple simultaneous agents with separate policies and rewards | [Number-line example](../examples/multi_agent/README.md), [US12](user_stories/US12.md), RLlib checks above |
+| Agents that join and leave during training | [Dynamic training populations](../README.md#dynamic-training-populations), [respawn example](../examples/respawn/README.md), respawn checks above |
+| A production example that learns | [RaceTrack](../examples/race_track/README.md), evaluation above, [US13](user_stories/US13.md) |
+| Trained policies run in the game without Python | [Inference and export guide](inference.md), playback checks above, [US7](user_stories/US7.md) |
+| Installation, updates, and rollback | [Root README](../../README.md), [latest release](https://github.com/csc301-2026-f/20-AMD-Schola/releases/latest), [distribution guide](distribution.md) |
+| Development and release packages | [Distribution channels](distribution.md#channels-and-package-contents), [required CI](../../.github/workflows/godot.yml), [platform packaging](../../.github/workflows/godot-packages.yml), [release workflow](../../.github/workflows/release.yml) |
+| Automated core and editor-facing tests | [Edge cases](#edge-cases-covered-by-tests) above; [CI run](https://github.com/csc301-2026-f/20-AMD-Schola/actions/runs/47679357978) |
+| Quality requirements and architecture decisions | [Non-functional requirements](../../README.md#non-functional-requirements), [development contract](development_contract.md), [architecture](../../README.md#architecture) |
+| Setup for new contributors and maintainers | [Developer setup](../README.md#build-and-run), [maintenance guide](maintenance.md), [contribution workflow](../../CONTRIBUTING.md) |
+| Engineering process | Required pull-request and merge-queue gate, job timeouts, cancellation of superseded runs, cached native builds, and separate workflows for rebuilding dependencies |

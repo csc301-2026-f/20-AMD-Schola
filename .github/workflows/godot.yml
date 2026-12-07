@@ -38,7 +38,7 @@ jobs:
               --jq '.[].filename' > changed-files.txt
             while IFS= read -r path; do
               case "$path" in
-                .github/workflows/godot.yml|.github/workflows/godot-packages.yml|.github/workflows/d4-release.yml|.gitmodules|Godot/*|Proto/*|Resources/python/*)
+                .github/workflows/godot.yml|.github/workflows/godot-packages.yml|.github/workflows/release.yml|.gitmodules|Godot/*|Proto/*|Resources/python/*)
                   relevant=true
                   break
                   ;;
@@ -252,15 +252,46 @@ jobs:
       - name: Verify gRPC generators and static libraries
         run: python Godot/tools/verify_grpc_package.py
 
+  prebuilt-macos:
+    name: Godot / macOS prebuilt dependency
+    needs: changes
+    if: needs.changes.outputs.godot == 'true'
+    runs-on: macos-15
+    timeout-minutes: 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          lfs: true
+        env:
+          GIT_CONFIG_COUNT: "1"
+          GIT_CONFIG_KEY_0: lfs.fetchinclude
+          GIT_CONFIG_VALUE_0: Godot/vendor/grpc/macos-arm64.zip
+
+      - name: Set up Python
+        uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: "3.12"
+
+      - name: Test installer
+        run: python -m unittest discover -s Godot/tools -p test_setup_grpc.py -v
+
+      - name: Install committed gRPC and protobuf
+        run: python Godot/tools/setup_grpc.py
+
+      - name: Verify gRPC generators and static libraries
+        run: python Godot/tools/verify_grpc_package.py
+
   packages:
     name: Godot / plugin packages
-    needs: [changes, format, build, prebuilt-linux]
+    needs: [changes, format, build, prebuilt-linux, prebuilt-macos]
     if: needs.changes.outputs.godot == 'true'
     uses: ./.github/workflows/godot-packages.yml
 
   required:
     name: Godot / required
-    needs: [changes, format, build, prebuilt-linux, packages]
+    needs: [changes, format, build, prebuilt-linux, prebuilt-macos, packages]
     if: always()
     runs-on: ubuntu-22.04
     timeout-minutes: 1
@@ -272,6 +303,7 @@ jobs:
           FORMAT_RESULT: ${{ needs.format.result }}
           BUILD_RESULT: ${{ needs.build.result }}
           LINUX_RESULT: ${{ needs.prebuilt-linux.result }}
+          MACOS_RESULT: ${{ needs.prebuilt-macos.result }}
           PACKAGES_RESULT: ${{ needs.packages.result }}
         run: |
           if [ "$CHANGES_RESULT" != "success" ]; then
@@ -289,6 +321,7 @@ jobs:
             "format:$FORMAT_RESULT" \
             "build:$BUILD_RESULT" \
             "linux-prebuilt:$LINUX_RESULT" \
+            "macos-prebuilt:$MACOS_RESULT" \
             "packages:$PACKAGES_RESULT"; do
             name=${result%%:*}
             status=${result#*:}

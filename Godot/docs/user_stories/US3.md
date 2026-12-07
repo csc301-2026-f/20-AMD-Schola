@@ -25,7 +25,7 @@ Python drives the shared `StartGymConnector`, `RequestTrainingDefinition`, and `
 
 Training uses the blocking request/response loop agreed with AMD. A physics frame waits for Python's next request; configured start/step timeouts bound waits. Normal CLOSE permits a fresh session on the same port, including RLlib's discovery-then-training sequence. Unexpected disconnects, host failures, malformed data, and oversized replies fail the session with contextual errors. PRs #77 and #79 cover infinite timeout configuration and reply-size failures; #91 reduces reply copying. Messages up to 100 MB are supported.
 
-Windows/Linux x86_64 gRPC packages are committed with checksums, licenses, and provenance. Setup verifies and installs them without compiling or downloading; `--from-source` is an explicit rebuild operation. The versions match Unreal Schola and await AMD confirmation. SCons generates bindings from the shared `Proto/` definitions.
+Windows/Linux x86_64 and macOS arm64 gRPC packages are committed with checksums, licenses, and provenance. Setup verifies and installs them without compiling or downloading; `--from-source` is an explicit rebuild operation. The versions match Unreal Schola and await AMD confirmation. SCons generates bindings from the shared `Proto/` definitions.
 
 ## Trainer and test evidence
 

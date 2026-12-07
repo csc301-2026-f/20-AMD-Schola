@@ -35,4 +35,23 @@ else
 	JOBS=4
 fi
 
-exec scons -C "${GODOT_DIR}" platform=linux target=template_debug -j"${JOBS}" "$@"
+# Build for the host. On macOS, name the architecture: godot-cpp defaults to a
+# universal build, but the committed gRPC package is arm64 only.
+case "$(uname -s)" in
+Linux)
+	HOST_ARGS=(platform=linux)
+	;;
+Darwin)
+	case "$(uname -m)" in
+	arm64) HOST_ARGS=(platform=macos arch=arm64) ;;
+	*) HOST_ARGS=(platform=macos arch="$(uname -m)") ;;
+	esac
+	;;
+*)
+	echo "build.sh supports Linux and macOS hosts. On Windows, run scons with platform=windows from a Visual Studio developer shell." >&2
+	exit 1
+	;;
+esac
+
+# Arguments after the defaults win, so callers can still pass target=, arch=, etc.
+exec scons -C "${GODOT_DIR}" "${HOST_ARGS[@]}" target=template_debug -j"${JOBS}" "$@"
