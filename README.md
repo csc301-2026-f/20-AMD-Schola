@@ -37,11 +37,11 @@ Permission: Athena sample
 
 **Requires:** Godot 4.7.2.
 
-1. Download `Schola-Godot-<platform>-<arch>.zip` from the [D4 release](https://github.com/csc301-2026-f/20-AMD-Schola/releases/tag/D4). It contains the runtime and editor tools for Windows x86_64, Linux x86_64 and macOS arm64; it does not include training.
+1. Download `Schola-Godot-<platform>-<arch>.zip` from the [latest release](https://github.com/csc301-2026-f/20-AMD-Schola/releases/latest). Packages exist for Windows x86_64, Linux x86_64 and macOS arm64, and each contains the runtime and editor tools.
 2. Extract it and copy `addons/schola/` into your project's `addons/` folder.
 3. Enable **AMD Schola** under **Project Settings > Plugins**.
 
-**For training** (supported on Windows x86_64, Linux x86_64, and macOS arm64, Python 3.12), use a dev build or [build from source](#work-on-schola-itself). A dev build is the `schola-plugin-<platform>-<arch>` artifact of a successful `main` run of [Godot CI](https://github.com/csc301-2026-f/20-AMD-Schola/actions/workflows/godot.yml); its ZIP also contains the training add-on and the Schola Python wheel. See [Train from a package](Godot/docs/distribution.md#train-from-a-package). On macOS, also clear the download quarantine as described in [macOS: Gatekeeper and quarantine](Godot/docs/distribution.md#macos-gatekeeper-and-quarantine).
+**For training** (supported on Windows x86_64, Linux x86_64, and macOS arm64, Python 3.12), use a package that also contains `addons/schola_training/` and the Schola Python wheel, or [build from source](#work-on-schola-itself). Releases after D4 and dev builds include both on every platform. A dev build is the `schola-plugin-<platform>-<arch>` artifact of a successful `main` run of [Godot CI](https://github.com/csc301-2026-f/20-AMD-Schola/actions/workflows/godot.yml). See [Train from a package](Godot/docs/distribution.md#train-from-a-package). On macOS, also clear the download quarantine as described in [macOS: Gatekeeper and quarantine](Godot/docs/distribution.md#macos-gatekeeper-and-quarantine).
 
 ### Work on Schola itself
 
@@ -122,8 +122,9 @@ Made with AMD's feedback:
 
 - One step-result callback replaces separate reward and end-of-episode callbacks.
 - Each environment decides when to cut an episode short (truncation).
-- Training uses a simple blocking request-and-response loop.
+- Training uses a simple blocking request-and-response loop; see the [training protocol](Godot/docs/protocol.md).
 - A policy checks the agent's spaces when it starts.
+- Environments cannot be nested inside each other; see the [nesting decision](Godot/docs/decisions/environment-nesting.md).
 
 The training connector uses the same gRPC protocol and Python wrappers as Unreal Schola.
 
@@ -157,7 +158,7 @@ Distribution channels:
 - **Dev:** Actions artifacts from each successful `main` build, tied to that commit.
 - **Release (prod):** versioned GitHub release assets.
 
-Both use the same packaging workflow. The [D4 release](https://github.com/csc301-2026-f/20-AMD-Schola/releases/tag/D4) is published by its [publisher workflow](.github/workflows/d4-release.yml), which validates each package before attaching it. See the [distribution guide](Godot/docs/distribution.md) for installing, updating, rolling back, and exporting.
+Both use the same packaging workflow. Maintainers publish a release by running the [release workflow](.github/workflows/release.yml) on `main`. See the [distribution guide](Godot/docs/distribution.md) for installing, updating, rolling back, exporting, and [publishing a release](Godot/docs/distribution.md#publish-a-release).
 
 **Contributing:** keep PRs focused, get a teammate review, and pass all checks. Follow the course GitHub Actions Resource Policy: set job timeouts, avoid needless reruns, and don't rebuild dependencies from source. See [CONTRIBUTING.md](CONTRIBUTING.md) for the workflow and local test commands.
 
@@ -166,15 +167,16 @@ Both use the same packaging workflow. The [D4 release](https://github.com/csc301
 Start with the [AMD codebase map](Godot/docs/maintenance.md): where the code, shared protocol and Python interfaces, build inputs, tests, and docs live, and how to extend the plugin.
 
 - **User docs:** [installation guide](Godot/docs/distribution.md), [RaceTrack guide](Godot/examples/race_track/README.md), [inference guide](Godot/docs/inference.md)
-- **Developer docs:** [developer README](Godot/README.md) (toolchains, setup, builds, tests), [development contract](Godot/docs/development_contract.md), [CONTRIBUTING.md](CONTRIBUTING.md), [verification record](Godot/docs/verification.md)
+- **Developer docs:** [developer README](Godot/README.md) (toolchains, setup, builds, tests), [development contract](Godot/docs/development_contract.md), [training protocol](Godot/docs/protocol.md), [CONTRIBUTING.md](CONTRIBUTING.md), [verification record](Godot/docs/verification.md)
 
 The handoff includes:
 
 - the source repository
-- the D4 tag and platform packages
+- the [latest versioned release](https://github.com/csc301-2026-f/20-AMD-Schola/releases/latest) and its platform packages
 - the examples and the trained RaceTrack policy
 - the automated tests
 - these user and developer guides
+- a record of [what is complete and what remains](Godot/docs/user_stories/remaining.md)
 
 When extending either engine, keep the shared protocol and Python interfaces compatible.
 

@@ -1,10 +1,8 @@
 # Implementation scope
 
-`Godot/demo/d1/` is the frozen Deliverable 1 C# prototype. It MUST NOT be counted as current production implementation, working functionality, or evidence that a feature exists in the current Schola Godot plugin.
+The D1-D3 milestone demos (the D1 C# prototype and the D2 and D3 demos) are no longer on the current branch. They exist only at their tags, as listed in `Godot/demo/README.md`. Code at those tags, and the reports under `deliverables/`, MUST NOT be counted as current production implementation, working functionality, or evidence that a feature exists in the current Schola Godot plugin. Do not reuse that code unless the user explicitly asks to work on a historical demo.
 
-Exclude that folder when assessing implemented features or answering questions about available nodes, UI bindings, APIs, and runtime behavior. Do not reuse its code unless the user explicitly asks to work on the D1 demo.
-
-Verify current features against the active C++ GDExtension registrations, build configuration, and current scenes before claiming they are available. The historical C# prototype is self-contained under `Godot/demo/d1/`.
+Verify current features against the active C++ GDExtension registrations, build configuration, current scenes under `Godot/examples/`, and tests before claiming they are available.
 
 # Repository guidance
 
@@ -30,7 +28,7 @@ Past course deliverables are immutable historical artifacts.
 
 - Inspect the repository tags to determine which deliverables have already been submitted.
 - Never edit a submitted `deliverables/Dx/` directory unless the user explicitly asks to amend that deliverable.
-- Demos associated with submitted deliverables are also frozen. For example, after D1 and D2 are tagged, `Godot/demo/d1/` and `Godot/demo/d2/` must not be modified.
+- Demos associated with submitted deliverables are also frozen. They now live only at their deliverable tags; do not restore them to the current branch or move their tags.
 - Do not update frozen deliverables or demos to reflect the current implementation, fix their wording, replace links, or keep them synchronized with living documentation.
 - Store current plans, user stories, and implementation status in living documentation under `Godot/docs/`.
 - New meeting records may be added under `deliverables/team/minutes/`. Do not rewrite existing minutes unless explicitly requested.

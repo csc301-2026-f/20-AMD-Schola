@@ -1,6 +1,6 @@
 # AMD codebase map and maintenance guide
 
-This guide explains how to maintain the Godot port and integrate it into AMD Schola. The D4 handoff includes the source snapshot, runtime/editor packages, shared Python integration, production examples, trained RaceTrack policy, tests, and setup/usage documentation. Start from the tagged source for a reproducible release build or from `main` for ongoing development.
+This guide explains how to maintain the Godot port and integrate it into AMD Schola. The handoff includes the source repository, runtime/editor packages, shared Python integration, production examples, trained RaceTrack policy, tests, and setup/usage documentation. Start from the tagged source for a reproducible release build or from `main` for ongoing development.
 
 ## Where everything is
 
@@ -20,17 +20,17 @@ This guide explains how to maintain the Godot port and integrate it into AMD Sch
 | `Godot/tools/`, `Godot/vendor/` | Dependency setup/verification, packaging, committed native packages, licenses, and provenance |
 | `Proto/`, `Resources/python/` | Shared Schola wire protocol and Python trainers/export tooling |
 | `Source/`, `Docs/Sphinx/` | Existing Unreal implementation and upstream documentation; not the Godot implementation |
-| `.github/workflows/` | Required validation, plugin packaging, D4 publication, and explicit dependency rebuilds |
-| `Godot/docs/user_stories/`, `deliverables/team/minutes/` | Scope, story ownership/evidence, remaining work, and partner decisions |
+| `.github/workflows/` | Required validation, plugin packaging, release publishing, and explicit dependency rebuilds |
+| `Godot/docs/user_stories/`, `Godot/docs/decisions/`, `deliverables/team/minutes/` | Scope, story ownership/evidence, remaining work, recorded design decisions, and partner decisions |
 | `deliverables/D1` through `D3`, `Godot/demo/` | Historical course submissions and demos; preserve submitted artifacts |
 
 ## Set up and validate a checkout
 
-Follow [the developer README](../README.md#build-and-run), including Git LFS, pinned submodules, Python 3.12, the supported C++ compiler, Godot 4.7.2, and native dependency installers. Build the runtime and training extensions on Windows or Linux. For inference-only use, the `schola` target needs ONNX Runtime but no gRPC installation.
+Follow [the developer README](../README.md#build-and-run), including Git LFS, pinned submodules, Python 3.12, the supported C++ compiler, Godot 4.7.2, and native dependency installers. Build the runtime and training extensions on Windows, Linux or macOS arm64. For inference-only use, the `schola` target needs ONNX Runtime but no gRPC installation.
 
 Run Catch2 unit, inference, and transport suites plus GdUnit4 integration tests using [the documented commands](../README.md#supported-toolchain). Build with `integration_tests=yes` to include the native test helpers used by the training integration suites, as CI does. These tests exercise protocol/lifecycle behavior; also follow the production example's story record for real training, learning evidence, export, and playback validation.
 
-For distributions, use [the package guide](distribution.md). Record the source commit and platform when reporting failures. The Windows and Linux ZIPs include the prebuilt training addon and Python wheel. Use a source checkout to build or modify Schola itself.
+For distributions, use [the package guide](distribution.md). Record the source commit and platform when reporting failures. Every platform ZIP includes the prebuilt training addon and Python wheel. Use a source checkout to build or modify Schola itself.
 
 ## Make a change
 
@@ -44,7 +44,7 @@ The runtime/training split is intentional: exported games should not require Pyt
 
 ## Protocol and dependency changes
 
-`Proto/` is authoritative. SCons generates Godot bindings under ignored `Godot/generated/proto/`; do not hand-edit generated code. Python/Unreal generation and compatibility requirements are explained in CONTRIBUTING. Validate both ends when changing shared messages.
+`Proto/` is authoritative. The [training protocol](protocol.md) describes how Godot serves it. SCons generates Godot bindings under ignored `Godot/generated/proto/`; do not hand-edit generated code. Python/Unreal generation and compatibility requirements are explained in CONTRIBUTING. Validate both ends when changing shared messages.
 
 Update dependency versions centrally in the lock, acquisition scripts, manifests, and CI together. Preserve package provenance, checksums, and license notices. Normal builds install committed ONNX Runtime and gRPC packages; source rebuilding gRPC is an explicit maintenance operation, not a routine PR step. New platform support requires matching native dependencies, extension descriptors, package checks, and documented toolchain support.
 

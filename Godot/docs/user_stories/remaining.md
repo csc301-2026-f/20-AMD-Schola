@@ -2,6 +2,27 @@
 
 This document records work that is not represented as a separate active user story. Items here are not commitments. They should become stories only when a concrete user outcome, AMD priority, and maintainable cross-engine design justify the additional scope.
 
+## Handoff status
+
+**Complete:** every approved story (US1-US5 and US7-US15) is merged on `main`; see the [story index](README.md) for owners and evidence. A Godot developer can:
+
+- build environments and agents from nodes, Inspector resources, or code hooks
+- use the built-in sensors and actuators
+- train one or many agents with Stable-Baselines3 or RLlib over the shared Schola gRPC protocol
+- stack observation history and use camera observations
+- export the trained policy to ONNX and run it in the game without Python
+
+RaceTrack demonstrates the full train, export, and play loop with a committed trained policy. CI covers every change, and the platform packages are published as dev artifacts and versioned releases.
+
+**Known limits:**
+
+- Camera capture needs a rendering display. Headless training works only with non-visual sensors or the fake camera.
+- Training is supported on Windows x86_64, Linux x86_64 and macOS arm64 (macOS 14 or newer). The macOS package is not notarized, so users clear its quarantine flag after downloading it. CI does not train on any platform, and runs the native suites only on Windows.
+- No trainer-exported attention or sequence-dimension policy exists yet, because of a shared RLlib export limitation ([US14](US14.md)).
+- The training connector has no authentication or TLS, so train only on trusted local machines.
+
+**Remaining:** nothing is required to use the delivered workflows. The sections below list maintenance duties and optional extensions.
+
 ## Maintenance of the delivered workflows
 
 RaceTrack, the camera pipeline, the Python connector, and simultaneous-agent training are merged. Existing story verification is recorded in the [story index](README.md) and [verification record](../verification.md). Future maintenance should:

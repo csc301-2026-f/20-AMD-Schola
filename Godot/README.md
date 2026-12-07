@@ -8,7 +8,7 @@ Repository workflow and contribution requirements are defined in [`CONTRIBUTING.
 
 Start with the [root README](../README.md) for the current user workflows. To install runtime/editor packages, follow [the distribution guide](docs/distribution.md). To find implementation code, tests, and shared interfaces, use [the AMD codebase map](docs/maintenance.md).
 
-[Godot CI](../.github/workflows/godot.yml) checks formatting and dependencies, then runs native unit, inference, and transport suites and headless Godot integration tests on Windows with MSVC. Linux and macOS also run a dependency smoke check. [Plugin packaging](../.github/workflows/godot-packages.yml) builds debug/release runtime libraries for Windows x86_64, Linux x86_64, and macOS arm64. Each package also includes debug/release training libraries and the matching Schola Python wheel. CI checks the extracted native addons in a clean project. Successful main runs distribute dev artifacts, and the [D4 publisher](../.github/workflows/d4-release.yml) publishes versioned release assets using the same packaging workflow. CI no longer trains or exports historical course demos.
+[Godot CI](../.github/workflows/godot.yml) checks formatting and dependencies, then runs native unit, inference, and transport suites and headless Godot integration tests on Windows with MSVC. Linux and macOS also run a dependency smoke check. [Plugin packaging](../.github/workflows/godot-packages.yml) builds debug/release runtime libraries for Windows x86_64, Linux x86_64, and macOS arm64. Each package also includes debug/release training libraries and the matching Schola Python wheel. CI checks the extracted native addons in a clean project. Successful main runs distribute dev artifacts, and the [release workflow](../.github/workflows/release.yml) publishes versioned releases with the same packaging workflow ([steps](docs/distribution.md#publish-a-release)). CI no longer trains or exports historical course demos.
 
 Runner jobs have timeouts, and SCons caches save time on the CI. The optional 90-minute gRPC source rebuild runs separately from normal checks.
 
@@ -424,7 +424,7 @@ python -m pip install -e "Resources/python[rllib]"
 
 The Python CLI commands are the same on Windows, Linux, and macOS arm64. Follow the [multi-agent example](examples/multi_agent/README.md) for its full two-shell setup and command.
 
-Start the scene first. On its first physics frame, after every node's `_ready()`, the connector listens on `127.0.0.1:<port>` and waits for Python. Then start Python within `start_timeout_sec`. For the [two-agent number-line scene](examples/multi_agent/README.md), the following RLlib PPO command trains both policies. Windows verification completed 4,096 environment steps; the [verification record](docs/verification.md) includes the current run and the earlier 300-episode review. `editor` is the alias of the `external` simulator, which connects to an already running game instead of launching one:
+Start the scene first. On its first physics frame, after every node's `_ready()`, the connector listens on `127.0.0.1:<port>` and waits for Python. Then start Python within `start_timeout_sec`. For the [two-agent number-line scene](examples/multi_agent/README.md), the following RLlib PPO command trains both policies. Windows verification completed 4,096 environment steps; the [verification record](docs/verification.md) has the current run and a script that repeats it. `editor` is the alias of the `external` simulator, which connects to an already running game instead of launching one:
 
 ```sh
 schola rllib train ppo --timesteps 4000 editor --port 8000
@@ -440,7 +440,7 @@ When Python closes a session normally, the connector keeps the port and waits fo
 - `start_timeout_sec` (default 45 s) matches the Python client's `environment_start_timeout`. `step_timeout_sec` defaults to 60 s. Set either to 0 to wait forever.
 - `is_training()` is true while a session is running. `session_closed()` is emitted each time Python closes a session normally. `training_finished(error: String)` is emitted once, when training ends: with an empty string when Python finished normally, otherwise with the reason, which is also pushed as an error.
 
-The connector does nothing in the editor. Keep it in a training-only scene: exported games normally exclude `addons/schola_training/`.
+The connector does nothing in the editor. Keep it in a training-only scene: exported games normally exclude `addons/schola_training/`. For the gRPC calls, error codes, and session states, see the [training protocol](docs/protocol.md).
 
 ### Multiple agents
 
@@ -516,6 +516,8 @@ func take_turn() -> void:
 See the [inference guide](docs/inference.md) for recurrent models, the model contract, and error handling.
 
 ## Dynamic training populations
+
+The [respawn example](examples/respawn/README.md) trains a population that changes during each episode with RLlib, and shows how to avoid an RLlib limitation with same-step respawns.
 
 Training definitions declare all **possible agent IDs** and their spaces once.
 The active population may then change during an episode or between resets. By
@@ -646,7 +648,7 @@ Everything lives under `Godot/`:
 - `addons/` holds the packaged `schola` and `schola_training` add-ons that are copied into Godot projects.
 - `examples/` holds runnable scenes:
   - `race_track/` is the full example. It covers training, evaluation and playing back a trained ONNX policy.
-  - `camera_target/`, `multi_agent/`, `code_defined_spaces/` and `us8_components/` each show one feature: camera image observations, two agent types in one environment, spaces defined in GDScript, and sensors and actuators.
+  - `camera_target/`, `multi_agent/`, `respawn/`, `code_defined_spaces/` and `us8_components/` each show one feature: camera image observations, two agent types in one environment, agents joining and leaving during an episode, spaces defined in GDScript, and sensors and actuators.
   - `manual_environment/` steps an environment by hand for debugging, `ui_preview/` shows the monitor UI with fake data and `basic_environment/` checks that the library loads.
 - `tests/` holds four test suites:
   - `unit/`: Catch2 tests for the core, which run without Godot.
@@ -715,8 +717,8 @@ Use this table to find the main code for each user story.
 | US14: Recurrent state from ONNX metadata | `src/inference/` |
 | US15: Define spaces in code | `src/bindings/environment/schola_agent.*`, `src/bindings/environment/godot_agent_adapter.*`, and `examples/code_defined_spaces/` |
 
-For detailed acceptance criteria and the D1 planning scope, see
-[`deliverables/D1/planning.md`](../deliverables/D1/planning.md). For engineering
+For acceptance criteria and delivered behavior, see the
+[user stories](docs/user_stories/README.md). For engineering
 tasks, dependencies, assignees, and progress, see the team's [Trello
 board](https://trello.com/b/Ry0Qkx2R).
 
@@ -748,6 +750,6 @@ git ls-files ':(glob)Godot/**/*.cpp' ':(glob)Godot/**/*.h' | xargs clang-format 
 
 Run the check before opening a pull request. Format only team-owned source files. Repository workflow, testing expectations, generated-file rules, and review requirements are defined in [`CONTRIBUTING.md`](../CONTRIBUTING.md).
 
-## Deliverable 1 demo
+## Historical demos
 
 The original C#/.NET prototype and the D2-D3 milestone demos are archived in their [tagged snapshots](demo/README.md). They are no longer included on the current branch. Use the current projects under [`examples/`](examples/) with the native C++ GDExtension described above.
