@@ -327,16 +327,20 @@ class TestImportOnUnsupportedHost:
 
         import schola.core.utils.ubt as ubt
 
-        with patch("platform.system", return_value="Darwin"):
-            reloaded = importlib.reload(ubt)
-            with pytest.raises(ValueError, match="Unsupported platform"):
-                _ = reloaded.UBTCommand(
-                    ubt_path="/path/to/ubt", project_file="/path/to/project.uproject"
+        try:
+            with patch("platform.system", return_value="Darwin"):
+                reloaded = importlib.reload(ubt)
+                with pytest.raises(ValueError, match="Unsupported platform"):
+                    _ = reloaded.UBTCommand(
+                        ubt_path="/path/to/ubt",
+                        project_file="/path/to/project.uproject",
+                    )
+                command = reloaded.UBTCommand(
+                    ubt_path="/path/to/ubt",
+                    project_file="/path/to/project.uproject",
+                    target_platform="Linux",
                 )
-            command = reloaded.UBTCommand(
-                ubt_path="/path/to/ubt",
-                project_file="/path/to/project.uproject",
-                target_platform="Linux",
-            )
-            assert "-platform=Linux" in command.build_args()
-        importlib.reload(ubt)
+                assert "-platform=Linux" in command.build_args()
+        finally:
+            # Restore the module for later tests even if an assertion failed.
+            importlib.reload(ubt)
