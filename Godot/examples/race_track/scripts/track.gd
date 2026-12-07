@@ -68,6 +68,7 @@ func direction_at(offset: float) -> Vector3:
 	return (center_at(start + 1.0) - center_at(start)).normalized()
 
 
+## Returns the signed shortest distance, wrapping across the start/finish line.
 func offset_between(from_offset: float, to_offset: float) -> float:
 	var length := curve.get_baked_length()
 	return wrapf(to_offset - from_offset, -length * 0.5, length * 0.5)
@@ -98,6 +99,7 @@ func is_clear(offset: float) -> bool:
 	return true
 
 
+## Checks an ahead/behind window while wrapping across the start/finish line.
 func is_near(point: float, offset: float, ahead: float, behind: float) -> bool:
 	var length := curve.get_baked_length()
 	var gap := fposmod(point - offset, length)
