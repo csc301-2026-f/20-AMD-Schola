@@ -13,6 +13,11 @@ const STATUS_INVALID_DATA := 3
 const STATUS_FAILED_PRECONDITION := 5
 const STATUS_CLOSED := 7
 
+const AUTORESET_SAME_STEP := ScholaTrainingHost.AUTORESET_SAME_STEP
+const AUTORESET_NEXT_STEP := ScholaTrainingHost.AUTORESET_NEXT_STEP
+const AUTORESET_DISABLED := ScholaTrainingHost.AUTORESET_DISABLED
+
+
 class StepCountEnvironment extends TestEnvironment:
 	var reset_steps: Array[int] = []
 
@@ -138,7 +143,7 @@ func _status_message(result: Dictionary) -> String:
 	return result["status"]["message"]
 
 
-func _start(host: ScholaTrainingHost, autoreset_mode := ScholaTrainingHost.AUTORESET_DISABLED) -> Dictionary:
+func _start(host: ScholaTrainingHost, autoreset_mode := AUTORESET_DISABLED) -> Dictionary:
 	assert_int(_status_code(host.initialize_session())).is_equal(STATUS_OK)
 	assert_int(_status_code(host.set_autoreset_mode(autoreset_mode))).is_equal(STATUS_OK)
 	return host.define()
@@ -146,7 +151,7 @@ func _start(host: ScholaTrainingHost, autoreset_mode := ScholaTrainingHost.AUTOR
 
 func test_reset_callbacks_and_initial_observations_see_zero_completed_steps(
 	autoreset_mode: int,
-	_test_parameters := [[ScholaTrainingHost.AUTORESET_DISABLED], [ScholaTrainingHost.AUTORESET_SAME_STEP], [ScholaTrainingHost.AUTORESET_NEXT_STEP]]
+	_test_parameters := [[AUTORESET_DISABLED], [AUTORESET_SAME_STEP], [AUTORESET_NEXT_STEP]]
 ) -> void:
 	var root := _test_root()
 	var environment := StepCountEnvironment.new()
@@ -165,11 +170,11 @@ func test_reset_callbacks_and_initial_observations_see_zero_completed_steps(
 	assert_int(_status_code(terminal)).is_equal(STATUS_OK)
 
 	var observation: Variant
-	if autoreset_mode == ScholaTrainingHost.AUTORESET_DISABLED:
+	if autoreset_mode == AUTORESET_DISABLED:
 		var reset := host.reset({})
 		assert_int(_status_code(reset)).is_equal(STATUS_OK)
 		observation = reset.value[0]["clock"].observation
-	elif autoreset_mode == ScholaTrainingHost.AUTORESET_SAME_STEP:
+	elif autoreset_mode == AUTORESET_SAME_STEP:
 		observation = terminal.value.initial_state[0]["clock"].observation
 	else:
 		var reset_step := host.step(action)
@@ -245,7 +250,7 @@ func test_nesting_during_a_session_is_rejected_before_publishing_results() -> vo
 		var second := _add_environment(root, "Second", "second")
 		var host := _add_host(root)
 		assert_int(_status_code(host.initialize_session())).is_equal(STATUS_OK)
-		assert_int(_status_code(host.set_autoreset_mode(ScholaTrainingHost.AUTORESET_DISABLED))).is_equal(STATUS_OK)
+		assert_int(_status_code(host.set_autoreset_mode(AUTORESET_DISABLED))).is_equal(STATUS_OK)
 		var result: Dictionary
 		if phase == "define":
 			second.reparent(first)
@@ -356,7 +361,7 @@ func test_failures_name_the_host_method_that_failed() -> void:
 	var mode := host.set_autoreset_mode(1 << 40)
 	assert_int(_status_code(mode)).is_equal(STATUS_INVALID_ARGUMENT)
 	assert_str(_status_message(mode)).is_equal("ScholaTrainingHost.set_autoreset_mode: unknown autoreset mode")
-	assert_str(_status_message(host.set_autoreset_mode(ScholaTrainingHost.AUTORESET_DISABLED))).is_empty()
+	assert_str(_status_message(host.set_autoreset_mode(AUTORESET_DISABLED))).is_empty()
 	assert_str(_status_message(host.define())).is_empty()
 	assert_int(_status_code(host.close())).is_equal(STATUS_OK)
 	assert_str(_status_message(host.close())).is_empty()
@@ -370,7 +375,7 @@ func test_freed_environment_fails_and_closes_session() -> void:
 	assert_bool(host.is_session_active()).is_true()
 	environment.free()
 
-	var result := host.set_autoreset_mode(ScholaTrainingHost.AUTORESET_DISABLED)
+	var result := host.set_autoreset_mode(AUTORESET_DISABLED)
 
 	assert_int(_status_code(result)).is_equal(STATUS_FAILED_PRECONDITION)
 	assert_str(_status_message(result)).contains("was freed")
@@ -534,7 +539,7 @@ func test_partial_definition_failure_does_not_leave_a_usable_session() -> void:
 	var invalid := _add_environment(root, "InvalidEnvironment", "duplicate")
 	var host := _add_host(root)
 	assert_int(_status_code(host.initialize_session())).is_equal(STATUS_OK)
-	assert_int(_status_code(host.set_autoreset_mode(ScholaTrainingHost.AUTORESET_DISABLED))).is_equal(STATUS_OK)
+	assert_int(_status_code(host.set_autoreset_mode(AUTORESET_DISABLED))).is_equal(STATUS_OK)
 	# Introduce the conflict after preflight to exercise cleanup during define().
 	_add_agent(invalid, "SecondDuplicate", "duplicate")
 
@@ -630,7 +635,7 @@ func test_multiple_environments_run_repeated_episodes_without_state_leakage() ->
 	var first := _add_environment(root, "FirstEnvironment", "first_agent") as TestEnvironment
 	var second := _add_environment(root, "SecondEnvironment", "second_agent") as TestEnvironment
 	var host := _add_host(root)
-	assert_int(_status_code(_start(host, ScholaTrainingHost.AUTORESET_SAME_STEP))).is_equal(STATUS_OK)
+	assert_int(_status_code(_start(host, AUTORESET_SAME_STEP))).is_equal(STATUS_OK)
 	assert_int(_status_code(host.reset({}))).is_equal(STATUS_OK)
 
 	var actions := {"actions": [{"first_agent": 1}, {"second_agent": 2}]}
@@ -677,7 +682,7 @@ func test_next_step_autoreset_consumes_the_following_step() -> void:
 	var environment := _add_environment(root, "Environment", "agent") as TestEnvironment
 	environment.episode_length = 1
 	var host := _add_host(root)
-	assert_int(_status_code(_start(host, ScholaTrainingHost.AUTORESET_NEXT_STEP))).is_equal(STATUS_OK)
+	assert_int(_status_code(_start(host, AUTORESET_NEXT_STEP))).is_equal(STATUS_OK)
 	assert_int(_status_code(host.reset({}))).is_equal(STATUS_OK)
 	var actions := {"actions": [{"agent": 2}]}
 
@@ -696,7 +701,7 @@ func test_disabled_autoreset_preserves_terminal_state() -> void:
 	var environment := _add_environment(root, "Environment", "agent") as TestEnvironment
 	environment.episode_length = 1
 	var host := _add_host(root)
-	assert_int(_status_code(_start(host, ScholaTrainingHost.AUTORESET_DISABLED))).is_equal(STATUS_OK)
+	assert_int(_status_code(_start(host, AUTORESET_DISABLED))).is_equal(STATUS_OK)
 	assert_int(_status_code(host.reset({}))).is_equal(STATUS_OK)
 	var actions := {"actions": [{"agent": 1}]}
 
@@ -1208,7 +1213,7 @@ func test_empty_initial_population_can_discover_a_later_birth() -> void:
 
 
 func test_dynamic_population_completion_obeys_all_autoreset_modes() -> void:
-	for mode in [ScholaTrainingHost.AUTORESET_DISABLED, ScholaTrainingHost.AUTORESET_SAME_STEP, ScholaTrainingHost.AUTORESET_NEXT_STEP]:
+	for mode in [AUTORESET_DISABLED, AUTORESET_SAME_STEP, AUTORESET_NEXT_STEP]:
 		var root := _test_root()
 		var environment := _dynamic_environment(root)
 		var original = environment.get_agents()[0]
@@ -1223,12 +1228,12 @@ func test_dynamic_population_completion_obeys_all_autoreset_modes() -> void:
 		var terminal := host.step({"actions": [{"b": 2}]})
 		assert_int(_status_code(terminal)).is_equal(STATUS_OK)
 		assert_bool(terminal["value"]["state"][0]["b"]["terminated"]).is_true()
-		if mode == ScholaTrainingHost.AUTORESET_SAME_STEP:
+		if mode == AUTORESET_SAME_STEP:
 			assert_array(terminal["value"]["initial_state"][0].keys()).contains_exactly(["b"])
 		else:
 			var following := host.step({"actions": [{}]})
 			assert_int(_status_code(following)).is_equal(STATUS_OK)
-			if mode == ScholaTrainingHost.AUTORESET_NEXT_STEP:
+			if mode == AUTORESET_NEXT_STEP:
 				assert_array(following["value"]["state"][0].keys()).contains_exactly(["b"])
 				assert_bool(following["value"]["state"][0]["b"]["terminated"]).is_false()
 			else:
@@ -1273,7 +1278,7 @@ func test_training_pause_preserves_identity_and_resumes_without_an_action() -> v
 
 
 func test_paused_agents_prevent_completion_and_removal_still_terminates() -> void:
-	for mode in [ScholaTrainingHost.AUTORESET_DISABLED, ScholaTrainingHost.AUTORESET_SAME_STEP, ScholaTrainingHost.AUTORESET_NEXT_STEP]:
+	for mode in [AUTORESET_DISABLED, AUTORESET_SAME_STEP, AUTORESET_NEXT_STEP]:
 		var root := _test_root()
 		var environment := _dynamic_environment(root)
 		var second = _add_agent(environment, "b", "b")
@@ -1440,7 +1445,7 @@ func test_autoreset_mode_rejects_values_that_would_wrap() -> void:
 	assert_int(_status_code(host.set_autoreset_mode(4294967296))).is_equal(STATUS_INVALID_ARGUMENT)
 	assert_int(_status_code(host.set_autoreset_mode(4294967298))).is_equal(STATUS_INVALID_ARGUMENT)
 	# Nothing was configured, so the real mode is still accepted
-	assert_int(_status_code(host.set_autoreset_mode(ScholaTrainingHost.AUTORESET_DISABLED))).is_equal(STATUS_OK)
+	assert_int(_status_code(host.set_autoreset_mode(AUTORESET_DISABLED))).is_equal(STATUS_OK)
 
 
 func test_birth_leaving_in_its_first_step_frees_its_id() -> void:
