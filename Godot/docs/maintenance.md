@@ -4,25 +4,25 @@ This guide explains how to maintain the Godot port and integrate it into AMD Sch
 
 ## Where everything is
 
-| Location | Responsibility |
-| --- | --- |
-| `Godot/src/core/` | Engine-independent environments, agents, spaces, lifecycle, connector loop, policy state, and stepper contracts |
-| `Godot/src/bindings/` | Godot nodes/resources, scene adapters, spaces, lifecycle, components, and inference bindings |
-| `Godot/src/inference/` | ONNX Runtime loading, input/output conversion, policy execution, and recurrent state |
-| `Godot/src/transport/grpc/` | gRPC server and shared protocol conversions |
-| `Godot/src/training/` | Training extension entry point, connector node, and backend connecting transport to the runtime host |
-| `Godot/src/interop/` | Conversion of spaces and points at extension boundaries |
-| `Godot/addons/schola/` | Runtime descriptor, editor dock/Inspector/monitor, reusable GDScript components, and generated platform binaries |
-| `Godot/addons/schola_training/` | Separate training extension descriptor and generated binaries |
-| `Godot/examples/` | Current RaceTrack, camera, component, manual environment, multi-agent, and space-definition examples |
-| `Godot/tests/` | Catch2 unit/inference/transport tests and GdUnit4 integration suites |
-| `Godot/SConstruct`, `dependencies.lock.json`, `requirements*.txt` | Build targets, dependency/toolchain pins, and formatting tools |
-| `Godot/tools/`, `Godot/vendor/` | Dependency setup/verification, packaging, committed native packages, licenses, and provenance |
-| `Proto/`, `Resources/python/` | Shared Schola wire protocol and Python trainers/export tooling |
-| `Source/`, `Docs/Sphinx/` | Existing Unreal implementation and upstream documentation; not the Godot implementation |
-| `.github/workflows/` | Required validation, plugin packaging, release publishing, and explicit dependency rebuilds |
-| `Godot/docs/user_stories/`, `Godot/docs/decisions/`, `deliverables/team/minutes/` | Scope, story ownership/evidence, remaining work, recorded design decisions, and partner decisions |
-| `deliverables/D1` through `D3`, `Godot/demo/` | Historical course submissions and demos; preserve submitted artifacts |
+| Location                                                                          | Responsibility                                                                                                   |
+| --------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `Godot/src/core/`                                                                 | Engine-independent environments, agents, spaces, lifecycle, connector loop, policy state, and stepper contracts  |
+| `Godot/src/bindings/`                                                             | Godot nodes/resources, scene adapters, spaces, lifecycle, components, and inference bindings                     |
+| `Godot/src/inference/`                                                            | ONNX Runtime loading, input/output conversion, policy execution, and recurrent state                             |
+| `Godot/src/transport/grpc/`                                                       | gRPC server and shared protocol conversions                                                                      |
+| `Godot/src/training/`                                                             | Training extension entry point, connector node, and backend connecting transport to the runtime host             |
+| `Godot/src/interop/`                                                              | Conversion of spaces and points at extension boundaries                                                          |
+| `Godot/addons/schola/`                                                            | Runtime descriptor, editor dock/Inspector/monitor, reusable GDScript components, and generated platform binaries |
+| `Godot/addons/schola_training/`                                                   | Separate training extension descriptor and generated binaries                                                    |
+| `Godot/examples/`                                                                 | Current RaceTrack, camera, component, manual environment, multi-agent, and space-definition examples             |
+| `Godot/tests/`                                                                    | Catch2 unit/inference/transport tests and GdUnit4 integration suites                                             |
+| `Godot/SConstruct`, `dependencies.lock.json`, `requirements*.txt`                 | Build targets, dependency/toolchain pins, and formatting tools                                                   |
+| `Godot/tools/`, `Godot/vendor/`                                                   | Dependency setup/verification, packaging, committed native packages, licenses, and provenance                    |
+| `Proto/`, `Resources/python/`                                                     | Shared Schola wire protocol and Python trainers/export tooling                                                   |
+| `Source/`, `Docs/Sphinx/`                                                         | Existing Unreal implementation and upstream documentation; not the Godot implementation                          |
+| `.github/workflows/`                                                              | Required validation, plugin packaging, release publishing, and explicit dependency rebuilds                      |
+| `Godot/docs/user_stories/`, `Godot/docs/decisions/`, `deliverables/team/minutes/` | Scope, story ownership/evidence, remaining work, recorded design decisions, and partner decisions                |
+| `deliverables/D1` through `D3`, `Godot/demo/`                                     | Historical course submissions and demos; preserve submitted artifacts                                            |
 
 ## Set up and validate a checkout
 

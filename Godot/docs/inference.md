@@ -110,15 +110,15 @@ Errors never stop the game:
 - If one agent's `_observe()` or `_act()` fails, the other agents still act. An agent whose `_observe()` failed reuses its last observation.
 - The Inspector warns about a stepper without a policy, with an empty `model_path`, or with an agent path that is not a `ScholaAgent`.
 
-| Error | Meaning |
-|---|---|
-| `ERR_FILE_NOT_FOUND` | The file at `model_path` does not exist |
-| `ERR_FILE_CANT_OPEN` | `model_path` is empty or cannot be opened, such as a folder |
-| `ERR_FILE_CORRUPT` | The file at `model_path` is empty |
-| `ERR_INVALID_DATA` | The file is not a valid model, the model does not fit the agent's spaces, or an agent's spaces differ from the other agents in the stepper |
-| `ERR_INVALID_PARAMETER` | A value does not match its space, or a state does not fit the model |
-| `ERR_UNCONFIGURED` | A required step was skipped, such as `initialize()` before `infer()` |
-| `FAILED` | The model failed to run |
+| Error                   | Meaning                                                                                                                                    |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `ERR_FILE_NOT_FOUND`    | The file at `model_path` does not exist                                                                                                    |
+| `ERR_FILE_CANT_OPEN`    | `model_path` is empty or cannot be opened, such as a folder                                                                                |
+| `ERR_FILE_CORRUPT`      | The file at `model_path` is empty                                                                                                          |
+| `ERR_INVALID_DATA`      | The file is not a valid model, the model does not fit the agent's spaces, or an agent's spaces differ from the other agents in the stepper |
+| `ERR_INVALID_PARAMETER` | A value does not match its space, or a state does not fit the model                                                                        |
+| `ERR_UNCONFIGURED`      | A required step was skipped, such as `initialize()` before `infer()`                                                                       |
+| `FAILED`                | The model failed to run                                                                                                                    |
 
 ## Reference
 
@@ -138,12 +138,12 @@ If a state input has a sequence dimension right after the batch dimension, the s
 
 Models must use the layout produced by Schola's Python exporter. Dimension 0 is a dynamic batch dimension.
 
-| Space | Tensor name | Input element type | Output element type | Shape |
-|---|---|---|---|---|
-| Box | `obs` / `action`, or the Dict key | Any numeric type | `float` or `double` | `[batch, *shape]` |
-| Discrete | `obs` / `action`, or the Dict key | `int64` or `int32` | `int64` or `int32` | `[batch]` |
-| MultiDiscrete | `obs` / `action`, or the Dict key | `int64` or `int32` | `int64` or `int32` | `[batch, n]` |
-| MultiBinary | `obs` / `action`, or the Dict key | `int8`, `uint8`, or `bool` | `bool`, `int8`, or `uint8` | `[batch, n]` |
+| Space         | Tensor name                       | Input element type         | Output element type        | Shape             |
+| ------------- | --------------------------------- | -------------------------- | -------------------------- | ----------------- |
+| Box           | `obs` / `action`, or the Dict key | Any numeric type           | `float` or `double`        | `[batch, *shape]` |
+| Discrete      | `obs` / `action`, or the Dict key | `int64` or `int32`         | `int64` or `int32`         | `[batch]`         |
+| MultiDiscrete | `obs` / `action`, or the Dict key | `int64` or `int32`         | `int64` or `int32`         | `[batch, n]`      |
+| MultiBinary   | `obs` / `action`, or the Dict key | `int8`, `uint8`, or `bool` | `bool`, `int8`, or `uint8` | `[batch, n]`      |
 
 Every non-state input and output must match a space, and every space must match a tensor. Otherwise `initialize()` fails and names the mismatched tensor.
 

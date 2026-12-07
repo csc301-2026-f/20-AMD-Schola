@@ -2,12 +2,12 @@
 
 Walkers start in the middle of a line from 0 to 6, with a pit at 0 and a goal at 6. New walkers join the episode while others leave, so the set of training agents changes during the episode. This is a [dynamic training population](../../README.md#dynamic-training-populations).
 
-| | |
-|---|---|
-| Observation | `Discrete(7)`: the walker's position |
-| Action | `Discrete(3)`: back, stay, forward |
-| Reward | 0.1 per step forward, -0.1 per step back, -0.01 per step, +1 at the goal, -1 for falling |
-| Ends | `terminated` at the goal or in the pit; `truncated` after `max_age` actions (20) |
+|             |                                                                                          |
+| ----------- | ---------------------------------------------------------------------------------------- |
+| Observation | `Discrete(7)`: the walker's position                                                     |
+| Action      | `Discrete(3)`: back, stay, forward                                                       |
+| Reward      | 0.1 per step forward, -0.1 per step back, -0.01 per step, +1 at the goal, -1 for falling |
+| Ends        | `terminated` at the goal or in the pit; `truncated` after `max_age` actions (20)         |
 
 `_get_possible_agents()` declares `walker_1` to `walker_6`. The episode starts with `walker_1`, and every 2 steps the next ID joins (`spawn_interval`), up to `capacity`. A walker that finishes is removed with `queue_free()`; its ID stays retired until reset, so later walkers always take new IDs. The episode ends once every walker that took part has finished. All walkers share the agent type `walker`, so RLlib trains one policy for all of them.
 

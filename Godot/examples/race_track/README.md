@@ -14,15 +14,15 @@ The car drives with the committed policy, `policies/race_track.onnx` (stored wit
 
 ![The inference scene in the Godot editor, with one ScholaInferenceStepper per policy](media/godot.png)
 
-| Input | Action |
-|---|---|
-| 1, 2, 3, 4 | Switch all cars to the untrained, 350,000-step, 650,000-step or committed 800,000-step policy. While you drive, these choose the policy of the added cars. |
-| R | Put the car back at the start, line the added cars up ahead of it, clear dropped obstacles and bring back removed map obstacles |
-| H | Show or hide the rays |
-| + / - | Add an AI car at least 50 m ahead, at the first spot clear of obstacles and cars / remove the last one added (your car stays) |
-| M | Drive yourself with W, A, S, D (S brakes, then reverses); press M again to hand back to the AI |
-| Left-click the left, middle or right third of the screen | Drop an obstacle in that lane 50 m ahead of the car |
-| Right-click / Delete | Remove any obstacle, including map ones / remove the last dropped obstacle |
+| Input                                                    | Action                                                                                                                                                     |
+| -------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1, 2, 3, 4                                               | Switch all cars to the untrained, 350,000-step, 650,000-step or committed 800,000-step policy. While you drive, these choose the policy of the added cars. |
+| R                                                        | Put the car back at the start, line the added cars up ahead of it, clear dropped obstacles and bring back removed map obstacles                            |
+| H                                                        | Show or hide the rays                                                                                                                                      |
+| + / -                                                    | Add an AI car at least 50 m ahead, at the first spot clear of obstacles and cars / remove the last one added (your car stays)                              |
+| M                                                        | Drive yourself with W, A, S, D (S brakes, then reverses); press M again to hand back to the AI                                                             |
+| Left-click the left, middle or right third of the screen | Drop an obstacle in that lane 50 m ahead of the car                                                                                                        |
+| Right-click / Delete                                     | Remove any obstacle, including map ones / remove the last dropped obstacle                                                                                 |
 
 ![Manual driving after pressing M; the label at the top right shows the mode](media/manual_mode.png)
 
@@ -36,17 +36,17 @@ The car drives with the committed policy, `policies/race_track.onnx` (stored wit
 
 A policy passes with a clean demo map (two laps, no contact, at least 50 km/h), at least 27 of 30 dodges and at least 8 of 10 layouts.
 
-| Key | Policy | Demo map | Average speed | Drifting | Dodged | Layouts | Result |
-|---|---|---|---|---|---|---|---|
-| 1 | `policies/race_track_untrained.onnx` | 61 m, no lap | 2 km/h | 0 s | 0 of 30 | 0 of 10 | Fail |
-| 2 | `policies/race_track_350k_steps.onnx` | 2 laps, 20 contacts | 78 km/h | 0 s | 16 of 30 | 0 of 10 | Fail |
-| 3 | `policies/race_track_650k_steps.onnx` | 2 laps, no contact | 81 km/h | 18 s | 18 of 30 | 0 of 10 | Fail |
-| 4 | `policies/race_track.onnx` (committed) | 2 laps, no contact | 58 km/h | 69 s | 30 of 30 | 10 of 10 | Pass |
+| Key | Policy                                 | Demo map            | Average speed | Drifting | Dodged   | Layouts  | Result |
+| --- | -------------------------------------- | ------------------- | ------------- | -------- | -------- | -------- | ------ |
+| 1   | `policies/race_track_untrained.onnx`   | 61 m, no lap        | 2 km/h        | 0 s      | 0 of 30  | 0 of 10  | Fail   |
+| 2   | `policies/race_track_350k_steps.onnx`  | 2 laps, 20 contacts | 78 km/h       | 0 s      | 16 of 30 | 0 of 10  | Fail   |
+| 3   | `policies/race_track_650k_steps.onnx`  | 2 laps, no contact  | 81 km/h       | 18 s     | 18 of 30 | 0 of 10  | Fail   |
+| 4   | `policies/race_track.onnx` (committed) | 2 laps, no contact  | 58 km/h       | 69 s     | 30 of 30 | 10 of 10 | Pass   |
 
 The untrained policy barely moves, so it never reaches the drop points.
 
-| Key 1: untrained | Key 3: 650,000 steps | Key 4: committed policy |
-|---|---|---|
+| Key 1: untrained                                                         | Key 3: 650,000 steps                                                 | Key 4: committed policy                                                           |
+| ------------------------------------------------------------------------ | -------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
 | ![The untrained policy at 7 km/h with 1% gas](media/untrained_model.png) | ![The 650,000-step policy at 84 km/h on a bend](media/inference.png) | ![The committed policy steering around an obstacle](media/avoiding_obstacles.png) |
 
 - **Committed policy:** a bigger network than keys 1-3 (two hidden layers of 256 units instead of 64) that reads all 25 rays and the RoadAhead sensor. It is the only one that passes, and it also passes every trial and layout of the held-out set.
@@ -158,24 +158,24 @@ The integration tests `race_track_inference_test.gd`, `race_track_training_scene
 
 ## Troubleshooting
 
-| Symptom | Fix |
-|---|---|
+| Symptom                                                                                       | Fix                                                                                                                                                                                                                                           |
+| --------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `Cannot get class 'ScholaTrainingConnector'` or `'ScholaInferenceStepper'` when a scene opens | The native extensions are missing or out of date. Rebuild both with the default SCons target in the [Godot README](../../README.md#build-and-run). `ScholaTrainingConnector` comes from the training extension, which needs the gRPC package. |
-| `train.py` cannot find Godot | Pass `--godot` with the full path. On Windows, use the `_console.exe` build so Godot's output appears in the terminal. |
-| `train.py` cannot connect, or the port is in use | Another process holds port 8000 or 8001. Pass `--port` with a free port; test drives use the next one. |
-| `ScholaTrainingConnector: ...` error after 45 seconds | Godot waited `start_timeout_sec` (45 s by default) for Python. Start the scene through `train.py`, or press F6 on `race_track_train.tscn` and check the Output panel for Python errors. |
-| The policy cannot load, and `policies/race_track.onnx` is a small text file | The Git LFS file was not downloaded. Run `git lfs install` and `git lfs pull` from the repository root. |
-| The inference scene reports `inference_failed`, or the spaces do not match | The model was trained for a different layout. Renaming, reordering or reconfiguring the Track, Velocity, Rays or Controls components, or changing the look-ahead distance, needs a newly trained policy. |
-| `--resume` cannot find `race_track.zip` | Only the ONNX model is committed. Train once without `--resume` first. |
+| `train.py` cannot find Godot                                                                  | Pass `--godot` with the full path. On Windows, use the `_console.exe` build so Godot's output appears in the terminal.                                                                                                                        |
+| `train.py` cannot connect, or the port is in use                                              | Another process holds port 8000 or 8001. Pass `--port` with a free port; test drives use the next one.                                                                                                                                        |
+| `ScholaTrainingConnector: ...` error after 45 seconds                                         | Godot waited `start_timeout_sec` (45 s by default) for Python. Start the scene through `train.py`, or press F6 on `race_track_train.tscn` and check the Output panel for Python errors.                                                       |
+| The policy cannot load, and `policies/race_track.onnx` is a small text file                   | The Git LFS file was not downloaded. Run `git lfs install` and `git lfs pull` from the repository root.                                                                                                                                       |
+| The inference scene reports `inference_failed`, or the spaces do not match                    | The model was trained for a different layout. Renaming, reordering or reconfiguring the Track, Velocity, Rays or Controls components, or changing the look-ahead distance, needs a newly trained policy.                                      |
+| `--resume` cannot find `race_track.zip`                                                       | Only the ONNX model is committed. Train once without `--resume` first.                                                                                                                                                                        |
 
 ## Reference
 
 ### Spaces
 
-| | Space |
-|---|---|
+|             | Space                                                                                                                   |
+| ----------- | ----------------------------------------------------------------------------------------------------------------------- |
 | Observation | Dict: `00000000:Track` → Box(6), `00000001:Velocity` → Box(3), `00000002:Rays` → Box(75), `00000003:RoadAhead` → Box(3) |
-| Action | Dict: `00000000:Controls` → Box(2), bounded [-1, 1] |
+| Action      | Dict: `00000000:Controls` → Box(2), bounded [-1, 1]                                                                     |
 
 **Observation**, in the car's own frame, ordered forward, right, up:
 
@@ -235,31 +235,31 @@ The training and inference scenes show the agent's latest action in the bottom-l
 
 ### Files
 
-| File | Contents | AMD's equivalent |
-|---|---|---|
-| `scenes/race_track.tscn` | Ground, sky and sun, track curve, road, embankment and obstacle positions | The track and road in each map |
-| `scenes/car.tscn` | The car, its wheels and camera, and its `ScholaAgent` | `RaceTrackAgent`, a `SportsCar` |
-| `scenes/race_track_train.tscn` | Track, a `ScholaEnvironment` with the car, and `ScholaTrainingConnector` | `Maps/RaceTrackTrain` |
-| `scenes/race_track_inference.tscn` | Track, car and `ScholaInferenceStepper` | `Maps/RaceTrackInference` |
-| `scenes/race_track_multi_agent_train.tscn`, `scenes/race_track_multi_agent_pretrained.tscn` | Three cars in one `ScholaEnvironment`, from scratch or from the committed policy | None |
-| `scenes/component_demo.tscn`, `scripts/component_demo.gd` | Keyboard controller and live component HUD | Local inspection |
-| `scenes/action_display.tscn`, `scripts/action_display.gd` | On-screen steering wheel, pedals and speed | None |
-| `scripts/race_track_agent.gd` | Placement and reset of the composed agent | `RaceTrackAgent` |
-| `scripts/race_track_environment.gd` | Reset, reward and episode end | `RaceTrackEnvironment` |
-| `scripts/race_track_controls.gd` | The car's vehicle actuator, which keeps the last action | None |
-| `scripts/road_ahead_sensor.gd` | Distance to the next obstacle in each lane | None |
-| `scripts/track.gd` | Track distance, closest centre point, direction, start positions, walls, obstacles and random layouts | `RaceTrackSpline` |
-| `scripts/arcade_vehicle.gd` | Grounded grip, downforce and drift | None |
-| `scripts/brake_lights.gd` | Brake lights | None |
-| `scripts/model_switcher.gd` | Keys 1-4 and R in the inference scene | None |
-| `scripts/manual_driver.gd` | Manual driving after M | None |
-| `scripts/car_spawner.gd` | + and - in the inference scene | None |
-| `scripts/obstacle_dropper.gd` | Dropping and removing obstacles with the mouse | None |
-| `scripts/reward_chart.gd` | The training scenes' reward chart | None |
-| `scripts/race_track_hud.gd`, `scenes/hud_panel.tres` | Panel style, colours and title shared by the on-screen panels | None |
-| `scripts/editor_trainer.gd` | Starts `train.py` when the training scene runs from the editor | None |
-| `scripts/multi_agent_environment.gd`, `scripts/multi_agent_trainer.gd`, `scripts/multi_agent_status.gd` | Per-car rewards and endings, editor training and on-screen rewards of the three-car scenes | None |
-| `demo_check.gd` | Python-free policy scoring | None |
-| `train.py` | PPO training, test drives, best-policy saving and ONNX export | None |
-| `train_multi_agent.py` | Starts Schola's RLlib trainer for the three-car scenes | None |
-| `../../addons/schola/components/path_sensor_3d.gd` | Track-relative observation component | Track features |
+| File                                                                                                    | Contents                                                                                              | AMD's equivalent                |
+| ------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- | ------------------------------- |
+| `scenes/race_track.tscn`                                                                                | Ground, sky and sun, track curve, road, embankment and obstacle positions                             | The track and road in each map  |
+| `scenes/car.tscn`                                                                                       | The car, its wheels and camera, and its `ScholaAgent`                                                 | `RaceTrackAgent`, a `SportsCar` |
+| `scenes/race_track_train.tscn`                                                                          | Track, a `ScholaEnvironment` with the car, and `ScholaTrainingConnector`                              | `Maps/RaceTrackTrain`           |
+| `scenes/race_track_inference.tscn`                                                                      | Track, car and `ScholaInferenceStepper`                                                               | `Maps/RaceTrackInference`       |
+| `scenes/race_track_multi_agent_train.tscn`, `scenes/race_track_multi_agent_pretrained.tscn`             | Three cars in one `ScholaEnvironment`, from scratch or from the committed policy                      | None                            |
+| `scenes/component_demo.tscn`, `scripts/component_demo.gd`                                               | Keyboard controller and live component HUD                                                            | Local inspection                |
+| `scenes/action_display.tscn`, `scripts/action_display.gd`                                               | On-screen steering wheel, pedals and speed                                                            | None                            |
+| `scripts/race_track_agent.gd`                                                                           | Placement and reset of the composed agent                                                             | `RaceTrackAgent`                |
+| `scripts/race_track_environment.gd`                                                                     | Reset, reward and episode end                                                                         | `RaceTrackEnvironment`          |
+| `scripts/race_track_controls.gd`                                                                        | The car's vehicle actuator, which keeps the last action                                               | None                            |
+| `scripts/road_ahead_sensor.gd`                                                                          | Distance to the next obstacle in each lane                                                            | None                            |
+| `scripts/track.gd`                                                                                      | Track distance, closest centre point, direction, start positions, walls, obstacles and random layouts | `RaceTrackSpline`               |
+| `scripts/arcade_vehicle.gd`                                                                             | Grounded grip, downforce and drift                                                                    | None                            |
+| `scripts/brake_lights.gd`                                                                               | Brake lights                                                                                          | None                            |
+| `scripts/model_switcher.gd`                                                                             | Keys 1-4 and R in the inference scene                                                                 | None                            |
+| `scripts/manual_driver.gd`                                                                              | Manual driving after M                                                                                | None                            |
+| `scripts/car_spawner.gd`                                                                                | + and - in the inference scene                                                                        | None                            |
+| `scripts/obstacle_dropper.gd`                                                                           | Dropping and removing obstacles with the mouse                                                        | None                            |
+| `scripts/reward_chart.gd`                                                                               | The training scenes' reward chart                                                                     | None                            |
+| `scripts/race_track_hud.gd`, `scenes/hud_panel.tres`                                                    | Panel style, colours and title shared by the on-screen panels                                         | None                            |
+| `scripts/editor_trainer.gd`                                                                             | Starts `train.py` when the training scene runs from the editor                                        | None                            |
+| `scripts/multi_agent_environment.gd`, `scripts/multi_agent_trainer.gd`, `scripts/multi_agent_status.gd` | Per-car rewards and endings, editor training and on-screen rewards of the three-car scenes            | None                            |
+| `demo_check.gd`                                                                                         | Python-free policy scoring                                                                            | None                            |
+| `train.py`                                                                                              | PPO training, test drives, best-policy saving and ONNX export                                         | None                            |
+| `train_multi_agent.py`                                                                                  | Starts Schola's RLlib trainer for the three-car scenes                                                | None                            |
+| `../../addons/schola/components/path_sensor_3d.gd`                                                      | Track-relative observation component                                                                  | Track features                  |

@@ -36,10 +36,10 @@ Open `res://examples/camera_target/scenes/camera_target_inference.tscn` and pres
 
 ## Files
 
-| File | Contents |
-| --- | --- |
-| `scenes/camera_target.tscn` | The room, the ball and the agent; the root is the `ScholaEnvironment` |
-| `scenes/camera_target_train.tscn` | The example with `ScholaTrainingConnector` for training from Python |
-| `scenes/camera_target_inference.tscn` | The example with `ScholaInferenceStepper` and a timer that moves the ball every 3 seconds |
-| `scripts/camera_target_environment.gd` | Reset, ball placement and reward |
-| `train.py` | Starts the training scene, checks the camera pipeline, trains PPO and exports ONNX |
+| File                                   | Contents                                                                                  |
+| -------------------------------------- | ----------------------------------------------------------------------------------------- |
+| `scenes/camera_target.tscn`            | The room, the ball and the agent; the root is the `ScholaEnvironment`                     |
+| `scenes/camera_target_train.tscn`      | The example with `ScholaTrainingConnector` for training from Python                       |
+| `scenes/camera_target_inference.tscn`  | The example with `ScholaInferenceStepper` and a timer that moves the ball every 3 seconds |
+| `scripts/camera_target_environment.gd` | Reset, ball placement and reward                                                          |
+| `train.py`                             | Starts the training scene, checks the camera pipeline, trains PPO and exports ONNX        |

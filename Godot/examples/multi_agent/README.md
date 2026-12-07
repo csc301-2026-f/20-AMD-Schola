@@ -3,10 +3,10 @@
 Two agents walk a number line from 0 to 9 in one `ScholaEnvironment`, trained
 together through `ScholaTrainingConnector` by Schola's Python trainer.
 
-| Agent | Action space | Observation space |
-|---|---|---|
-| `runner` | `Discrete(3)`: back, stay, forward | `Box(2)`: own and partner position, 0..1 |
-| `hopper` | `MultiDiscrete([2, 2])`: back button, forward button, each 0 or 1 | `Discrete(10)`: own position |
+| Agent    | Action space                                                      | Observation space                        |
+| -------- | ----------------------------------------------------------------- | ---------------------------------------- |
+| `runner` | `Discrete(3)`: back, stay, forward                                | `Box(2)`: own and partner position, 0..1 |
+| `hopper` | `MultiDiscrete([2, 2])`: back button, forward button, each 0 or 1 | `Discrete(10)`: own position             |
 
 - An agent's episode ends when it reaches 9 (`terminated`) or after
   `max_steps` steps (`truncated`). Agents can finish on different steps; a
