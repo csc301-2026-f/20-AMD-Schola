@@ -737,6 +737,9 @@ void ScholaTrainingHost::_exit_tree() {
 void ScholaTrainingHost::_bind_methods() {
 	godot::ClassDB::bind_method(godot::D_METHOD("initialize_session"), &ScholaTrainingHost::initialize_session);
 	godot::ClassDB::bind_method(godot::D_METHOD("set_autoreset_mode", "mode"), &ScholaTrainingHost::set_autoreset_mode);
+	BIND_CONSTANT(AUTORESET_SAME_STEP);
+	BIND_CONSTANT(AUTORESET_NEXT_STEP);
+	BIND_CONSTANT(AUTORESET_DISABLED);
 	godot::ClassDB::bind_method(godot::D_METHOD("define"), &ScholaTrainingHost::define);
 	godot::ClassDB::bind_method(godot::D_METHOD("reset", "request"), &ScholaTrainingHost::reset);
 	godot::ClassDB::bind_method(godot::D_METHOD("step", "request"), &ScholaTrainingHost::step);

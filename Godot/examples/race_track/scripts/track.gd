@@ -28,6 +28,8 @@ const WALL_SEGMENT_LENGTH := 1.5
 const WALL_THICKNESS := 0.5
 const WALL_HEIGHT := 1.2
 const WALL_OVERLAP := 0.15
+const OBSTACLE_GROUP := &"obstacle"
+const WALL_GROUP := &"wall"
 const OFFSET_META := "track_offset"
 const SIDE_META := "track_side"
 
@@ -66,6 +68,7 @@ func direction_at(offset: float) -> Vector3:
 	return (center_at(start + 1.0) - center_at(start)).normalized()
 
 
+## Returns the signed shortest distance, wrapping across the start/finish line.
 func offset_between(from_offset: float, to_offset: float) -> float:
 	var length := curve.get_baked_length()
 	return wrapf(to_offset - from_offset, -length * 0.5, length * 0.5)
@@ -96,6 +99,7 @@ func is_clear(offset: float) -> bool:
 	return true
 
 
+## Checks an ahead/behind window while wrapping across the start/finish line.
 func is_near(point: float, offset: float, ahead: float, behind: float) -> bool:
 	var length := curve.get_baked_length()
 	var gap := fposmod(point - offset, length)
@@ -114,7 +118,7 @@ func _ready() -> void:
 func _build_walls() -> void:
 	var walls := StaticBody3D.new()
 	walls.name = "TrackWalls"
-	walls.add_to_group("wall")
+	walls.add_to_group(WALL_GROUP)
 	add_child(walls)
 	var length := curve.get_baked_length()
 	var segments := ceili(length / WALL_SEGMENT_LENGTH)
@@ -258,7 +262,7 @@ func _make_obstacle_parts() -> void:
 
 func _new_obstacle() -> StaticBody3D:
 	var body := StaticBody3D.new()
-	body.add_to_group("obstacle")
+	body.add_to_group(OBSTACLE_GROUP)
 	add_child(body)
 	var collision := CollisionShape3D.new()
 	collision.shape = _obstacle_shape

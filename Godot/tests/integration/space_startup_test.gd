@@ -11,7 +11,6 @@ const FIXTURES := "res://tests/inference/fixtures/"
 const STATUS_OK := 0
 const STATUS_INVALID_DATA := 3
 const STATUS_FAILED_PRECONDITION := 5
-const AUTORESET_DISABLED := 2
 
 
 # A playable agent whose spaces come only from the two space hooks. `calls`
@@ -210,7 +209,7 @@ func test_training_host_starts_a_session_from_code_defined_spaces() -> void:
 	spaces.observation.n = 9
 	agent.returned = _spaces(ScholaSpaces.discrete(4), ScholaSpaces.discrete(4))
 
-	assert_int(host.set_autoreset_mode(AUTORESET_DISABLED)["status"]["code"]).is_equal(STATUS_OK)
+	assert_int(host.set_autoreset_mode(ScholaTrainingHost.AUTORESET_DISABLED)["status"]["code"]).is_equal(STATUS_OK)
 	var definition := host.define()
 	assert_int(definition["status"]["code"]).is_equal(STATUS_OK)
 	var coder: Dictionary = definition["value"]["environments"][0]["agents"]["coder"]

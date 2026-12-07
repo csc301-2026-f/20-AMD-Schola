@@ -48,7 +48,7 @@ func test_each_car_gets_its_own_action_and_reward_and_a_crashed_car_leaves_the_t
 	scene.add_child(host)
 	await get_tree().physics_frame
 	assert_int(host.initialize_session().status.code).is_equal(0)
-	assert_int(host.set_autoreset_mode(2).status.code).is_equal(0)
+	assert_int(host.set_autoreset_mode(ScholaTrainingHost.AUTORESET_DISABLED).status.code).is_equal(0)
 	assert_int(host.define().status.code).is_equal(0)
 	assert_int(host.reset({}).status.code).is_equal(0)
 	var agents := environment.get_agents()
@@ -126,7 +126,7 @@ func test_cars_that_all_finish_on_the_first_step_race_again_after_auto_reset() -
 	scene.add_child(host)
 	await get_tree().physics_frame
 	assert_int(host.initialize_session().status.code).is_equal(0)
-	assert_int(host.set_autoreset_mode(0).status.code).is_equal(0)
+	assert_int(host.set_autoreset_mode(ScholaTrainingHost.AUTORESET_SAME_STEP).status.code).is_equal(0)
 	assert_int(host.define().status.code).is_equal(0)
 	assert_int(host.reset({}).status.code).is_equal(0)
 

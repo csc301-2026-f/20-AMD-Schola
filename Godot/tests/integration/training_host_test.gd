@@ -13,9 +13,9 @@ const STATUS_INVALID_DATA := 3
 const STATUS_FAILED_PRECONDITION := 5
 const STATUS_CLOSED := 7
 
-const AUTORESET_SAME_STEP := 0
-const AUTORESET_NEXT_STEP := 1
-const AUTORESET_DISABLED := 2
+const AUTORESET_SAME_STEP := ScholaTrainingHost.AUTORESET_SAME_STEP
+const AUTORESET_NEXT_STEP := ScholaTrainingHost.AUTORESET_NEXT_STEP
+const AUTORESET_DISABLED := ScholaTrainingHost.AUTORESET_DISABLED
 
 
 class StepCountEnvironment extends TestEnvironment:

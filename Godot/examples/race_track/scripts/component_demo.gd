@@ -1,7 +1,6 @@
 # Copyright (c) 2026 Advanced Micro Devices, Inc. All Rights Reserved.
 extends Node3D
 
-const AUTORESET_DISABLED := 2
 const STATUS_OK := 0
 const SMOKE_STEPS := 360
 const SMOKE_STEER_AFTER := 95
@@ -38,7 +37,7 @@ func _ready() -> void:
 	telemetry = Label.new()
 	panel.add_child(telemetry)
 	await get_tree().physics_frame
-	if not _accept(host.initialize_session()) or not _accept(host.set_autoreset_mode(AUTORESET_DISABLED)) or not _accept(host.define()):
+	if not _accept(host.initialize_session()) or not _accept(host.set_autoreset_mode(ScholaTrainingHost.AUTORESET_DISABLED)) or not _accept(host.define()):
 		return
 	action_key = agent.get_effective_action_space().spaces.keys()[0]
 	running = _accept(host.reset({}))

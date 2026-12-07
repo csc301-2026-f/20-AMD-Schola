@@ -17,7 +17,6 @@ const LineEnvironment := preload("res://examples/multi_agent/line_environment.gd
 
 const STATUS_INVALID_ARGUMENT := 1
 const STATUS_FAILED_PRECONDITION := 5
-const AUTORESET_DISABLED := 2
 
 # Hopper actions, as [back pressed, forward pressed].
 const HOP_FORWARD := [0, 1]
@@ -100,7 +99,7 @@ func _add_two_agent_environment(root: Node) -> void:
 
 # Python's start and define, then the first reset.
 func _start_episode() -> void:
-	_assert_ok(_client.start(AUTORESET_DISABLED))
+	_assert_ok(_client.start(ScholaTrainingHost.AUTORESET_DISABLED))
 	_assert_ok(_client.define())
 	_assert_ok(_client.reset({}))
 
@@ -127,7 +126,7 @@ func _assert_ok(result: Dictionary) -> void:
 
 
 func test_definition_lists_both_agents_with_their_own_spaces() -> void:
-	_assert_ok(_client.start(AUTORESET_DISABLED))
+	_assert_ok(_client.start(ScholaTrainingHost.AUTORESET_DISABLED))
 
 	var definition: Dictionary = _client.define()
 
@@ -227,7 +226,7 @@ func test_unfinished_agents_are_truncated_at_the_step_limit() -> void:
 
 func test_agent_ids_and_order_stay_the_same_over_several_episodes() -> void:
 	_environment.max_steps = 1
-	_assert_ok(_client.start(AUTORESET_DISABLED))
+	_assert_ok(_client.start(ScholaTrainingHost.AUTORESET_DISABLED))
 	_assert_ok(_client.define())
 
 	for episode in 3:

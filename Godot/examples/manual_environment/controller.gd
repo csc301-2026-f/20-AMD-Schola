@@ -2,7 +2,6 @@
 
 extends Node
 
-const AUTORESET_DISABLED := 2
 const Monitor := preload("res://addons/schola/ui/schola_monitor.gd")
 const ManualEnvironment := preload("res://examples/manual_environment/environment.gd")
 
@@ -28,7 +27,7 @@ func _ready() -> void:
 
 
 func _initialize() -> void:
-	for operation in [host.initialize_session, host.set_autoreset_mode.bind(AUTORESET_DISABLED), host.define]:
+	for operation in [host.initialize_session, host.set_autoreset_mode.bind(ScholaTrainingHost.AUTORESET_DISABLED), host.define]:
 		var result: Dictionary = operation.call()
 		if not _show_result(result):
 			return

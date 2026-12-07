@@ -1,8 +1,6 @@
 # Copyright (c) 2026 Advanced Micro Devices, Inc. All Rights Reserved.
 extends Node
 
-const AUTORESET_DISABLED := 2
-
 @onready var _host: ScholaTrainingHost = $TrainingHost
 @onready var _environment: ScholaEnvironment = $Environment
 @onready var _agent: ScholaAgent = $Environment/Robot
@@ -29,7 +27,7 @@ func _run() -> void:
 func _run_episodes() -> bool:
 	if not _check("Initialize", _host.initialize_session()):
 		return false
-	if not _check("Autoreset disabled", _host.set_autoreset_mode(AUTORESET_DISABLED)):
+	if not _check("Autoreset disabled", _host.set_autoreset_mode(ScholaTrainingHost.AUTORESET_DISABLED)):
 		return false
 	var definition := _host.define()
 	if not _check("Define", definition):

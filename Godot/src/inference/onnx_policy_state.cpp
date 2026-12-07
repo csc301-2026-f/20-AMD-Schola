@@ -39,6 +39,7 @@ Status OnnxPolicyState::copy_from(const PolicyState &p_other) {
 }
 
 Status OnnxPolicyState::notify_state_update() {
+	// Shift the history and append the new state returned by this inference.
 	for (Buffer &buffer : buffers) {
 		float *sequence = buffer.sequence();
 		const int64_t size = buffer.state_size;
