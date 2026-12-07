@@ -1,10 +1,29 @@
 # Schola for Godot
 
-Schola for Godot brings AMD's reinforcement-learning toolkit to Godot 4.7. Built for game developers, machine learning researchers, and simulation developers, it allows AI agents to train through trial and error in Godot's 3D physics worlds and then run natively inside the game, without Python. CSC301 Team 20 develops this C++ GDExtension (native Godot plugin) port in partnership with AMD.
+Schola for Godot brings AMD's reinforcement learning (RL) toolkit to Godot 4.7. Built for game developers, machine learning researchers, and simulation developers, it allows AI agents to learn through trial and error in Godot's 3D physics worlds before running natively inside a game, without Python. CSC301 Team 20 develops this C++ Godot port in partnership with AMD.
 
-**The problem:** to train an agent in a game engine with reinforcement learning (RL), developers must connect the game to Python training libraries, keep both sides in sync at every step, and then find a way to run the trained model in the finished game, where Python is not available.
+**The problem:** to train agents in a game engine through RL, developers must connect the game to Python RL libraries, keep both sides in sync at every step, and run the learned policy in the game, where Python is not available.
 
-**Contents:** [Partner](#partner) · [Key features](#key-features) · <!-- [Demo video](#demo-video) · -->[Access and installation](#access-and-installation) · [Where to start](#where-to-start) · [Core workflows](#core-workflows) · [Project overview](#project-overview) · [Non-Functional Requirements](#non-functional-requirements) · [Automated testing and distribution](#automated-testing-and-distribution) · [Maintaining and integrating the codebase](#maintaining-and-integrating-the-codebase) · [Project resources](#project-resources) · [License](#license)
+**Jump to:** <!-- [Demo video](#demo-video) · -->
+[Access and installation](#access-and-installation) ·
+[Where to start](#where-to-start) ·
+[Non-Functional Requirements](#non-functional-requirements) ·
+[Automated testing/distribution](#automated-testing-and-distribution) ·
+[Maintaining the codebase](#maintaining-and-integrating-the-codebase) ·
+[Troubleshooting](#troubleshooting) ·
+[Glossary](#glossary)
+
+## Choose your path
+
+| I want to...                         | Start here                                                                                                                                         | Rough time                               |
+| ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------- |
+| See a trained agent drive, no Python | [RaceTrack quick start](Godot/examples/race_track/README.md#quick-start-watch-the-trained-policy) (needs a [source build](#work-on-schola-itself)) | About 30 minutes, mostly the first build |
+| Add Schola to my own Godot game      | [Use the plugin in your Godot project](#use-the-plugin-in-your-godot-project)                                                                      | About 5 minutes                          |
+| Train my own agent                   | [Core workflows](#core-workflows), then [Train with Python](Godot/README.md#train-with-python)                                                     | About 1 hour for a first run             |
+| Ship a game with a trained model     | [Running a trained policy](Godot/README.md#running-a-trained-policy) and [Export a game](Godot/docs/distribution.md#export-a-game)                 | About 15 minutes                         |
+| Fix a bug or add a feature           | [Work on Schola itself](#work-on-schola-itself), then the [codebase map](Godot/docs/maintenance.md) and [CONTRIBUTING.md](CONTRIBUTING.md)         | Half a day to a first PR                 |
+
+New to reinforcement learning? Read the [glossary](#glossary) first.
 
 ## Partner
 
@@ -41,7 +60,7 @@ Permission: Athena sample
 2. Extract it and copy `addons/schola/` into your project's `addons/` folder.
 3. Enable **AMD Schola** under **Project Settings > Plugins**.
 
-**For training** (supported on Windows x86_64, Linux x86_64, and macOS arm64, Python 3.12), use a package that also contains `addons/schola_training/` and the Schola Python wheel, or [build from source](#work-on-schola-itself). Releases after D4 and dev builds include both on every platform. A dev build is the `schola-plugin-<platform>-<arch>` artifact of a successful `main` run of [Godot CI](https://github.com/csc301-2026-f/20-AMD-Schola/actions/workflows/godot.yml). See [Train from a package](Godot/docs/distribution.md#train-from-a-package). On macOS, also clear the download quarantine as described in [macOS: Gatekeeper and quarantine](Godot/docs/distribution.md#macos-gatekeeper-and-quarantine).
+**For training** (supported on Windows x86_64, Linux x86_64, and macOS arm64, Python 3.12), use a package that also contains `addons/schola_training/` and the Schola Python wheel, or [build from source](#work-on-schola-itself). Dev builds, and releases from D5 on, include both on every platform. A dev build is the `schola-plugin-<platform>-<arch>` artifact of a successful `main` run of [Godot CI](https://github.com/csc301-2026-f/20-AMD-Schola/actions/workflows/godot.yml). See [Train from a package](Godot/docs/distribution.md#train-from-a-package). On macOS, also clear the download quarantine as described in [macOS: Gatekeeper and quarantine](Godot/docs/distribution.md#macos-gatekeeper-and-quarantine).
 
 ### Work on Schola itself
 
@@ -82,7 +101,7 @@ For image observations, see the [camera example](Godot/examples/camera_target/RE
 1. **Describe the task.** Add a `ScholaEnvironment` with child `ScholaAgent` nodes. Define observation and action spaces in the Inspector or in code, and implement `_reset_episode(seed, options)` and `_get_step_result(agent)` for rewards and episode endings. See [code-defined spaces](Godot/examples/code_defined_spaces/README.md).
 2. **Add sensors and actuators.** Use the built-in sensors (ray, camera, path, velocity) and actuators (movement, rotation, teleport, vehicle), or write your own observation and action hooks. See the [component guide](Godot/README.md#reusable-sensors-and-actuators) and the [interactive component example](Godot/examples/us8_components/README.md).
 3. **Check your setup.** Inspector warnings and the Schola dock flag missing or mismatched setup, and the episode monitor shows rewards and episode endings while the scene runs. The [manual environment example](Godot/examples/manual_environment/README.md) tests reset, actions, and results without Python.
-4. **Train with Python.** Install the training add-on and Python client from a [dev build](Godot/docs/distribution.md#train-from-a-package), or from source on Windows, Linux, or macOS arm64. Add a `ScholaTrainingConnector` to the training scene, start Godot, and connect the trainer over localhost gRPC. Keep the connector in training scenes only; see the [training guide](Godot/README.md#train-with-python) for timeouts and reconnecting.
+4. **Train with Python.** Install the training add-on and Python client from a [release or dev package](Godot/docs/distribution.md#train-from-a-package), or from source on Windows, Linux, or macOS arm64. Add a `ScholaTrainingConnector` to the training scene, start Godot, and connect the trainer over localhost gRPC. Keep the connector in training scenes only; see the [training guide](Godot/README.md#train-with-python) for timeouts and reconnecting.
 5. **Train several agents.** One environment can hold agents with different spaces, each ending its episode independently. Use RLlib for mixed agents; see the [two-agent example](Godot/examples/multi_agent/README.md). Our Windows RLlib run completed 4,096 steps and 300 episodes ([US12](Godot/docs/user_stories/US12.md)).
 6. **Run the policy in your game.** Export to ONNX, assign it to `ScholaOnnxPolicy`, and list the agents in `ScholaInferenceStepper`. No Python needed. See [policy setup and observation stacking](Godot/README.md#running-a-trained-policy).
 
@@ -130,15 +149,15 @@ The training connector uses the same gRPC protocol and Python wrappers as Unreal
 
 ## Non-Functional Requirements
 
-| Requirement | What it means | Evidence |
-| --- | --- | --- |
-| Validated inputs | Spaces reject invalid definitions and values. Inspector warnings point out missing or mismatched agent and component setup. | [Space unit tests](Godot/tests/unit/spaces_test.cpp), [space integration tests](Godot/tests/integration/spaces_test.gd), and [component tests](Godot/tests/integration/components_parity_test.gd) |
-| Reliable episode lifecycle | Reset, step, per-agent results, episode completion, invalid actions, and session failures each have clear, defined behavior. | [Training-host integration tests](Godot/tests/integration/training_host_test.gd) and [multi-agent tests](Godot/tests/integration/multi_agent_training_test.gd) |
-| Bounded communication and recovery | The connector has start and step timeouts and can reconnect after a normal session. It tells apart waiting, a closed session, and a failure. | [Connector integration tests](Godot/tests/integration/training_connector_test.gd), native transport tests under `Godot/tests/transport/`, and [reconnection guidance](Godot/README.md#train-with-python) |
-| Local inference and portable distribution | Trained ONNX policies run without Python, and game exports can leave out the training add-on. | Native inference tests under `Godot/tests/inference/` and [packaging CI](.github/workflows/godot-packages.yml), which loads the package in a clean project |
-| Maintainability | The core code does not include engine or third-party library headers, and each module converts its own data. Pinned dependencies, clang-format, code review, and automated tests protect every change. | [Development contract](Godot/docs/development_contract.md), [dependency lock](Godot/dependencies.lock.json), and [CI](.github/workflows/godot.yml) |
-| Useful Godot diagnostics | Inspector warnings, named errors, the Schola dock, and a text episode monitor help with setup and debugging. We do not claim screen-reader support or a full accessibility audit. | [UI guide](Godot/README.md#inspect-the-schola-ui) |
-| Communication boundary | By default, training listens only on your own machine (loopback). We have not documented a setup with authentication or TLS for untrusted networks, so train only on trusted local machines. | [Connector configuration](Godot/README.md#train-with-python) |
+| Requirement                               | What it means                                                                                                                                                                                          | Evidence                                                                                                                                                                                                 |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Validated inputs                          | Spaces reject invalid definitions and values. Inspector warnings point out missing or mismatched agent and component setup.                                                                            | [Space unit tests](Godot/tests/unit/spaces_test.cpp), [space integration tests](Godot/tests/integration/spaces_test.gd), and [component tests](Godot/tests/integration/components_parity_test.gd)        |
+| Reliable episode lifecycle                | Reset, step, per-agent results, episode completion, invalid actions, and session failures each have clear, defined behavior.                                                                           | [Training-host integration tests](Godot/tests/integration/training_host_test.gd) and [multi-agent tests](Godot/tests/integration/multi_agent_training_test.gd)                                           |
+| Bounded communication and recovery        | The connector has start and step timeouts and can reconnect after a normal session. It tells apart waiting, a closed session, and a failure.                                                           | [Connector integration tests](Godot/tests/integration/training_connector_test.gd), native transport tests under `Godot/tests/transport/`, and [reconnection guidance](Godot/README.md#train-with-python) |
+| Local inference and portable distribution | Trained ONNX policies run without Python, and game exports can leave out the training add-on.                                                                                                          | Native inference tests under `Godot/tests/inference/` and [packaging CI](.github/workflows/godot-packages.yml), which loads the package in a clean project                                               |
+| Maintainability                           | The core code does not include engine or third-party library headers, and each module converts its own data. Pinned dependencies, clang-format, code review, and automated tests protect every change. | [Development contract](Godot/docs/development_contract.md), [dependency lock](Godot/dependencies.lock.json), and [CI](.github/workflows/godot.yml)                                                       |
+| Useful Godot diagnostics                  | Inspector warnings, named errors, the Schola dock, and a text episode monitor help with setup and debugging. We do not claim screen-reader support or a full accessibility audit.                      | [UI guide](Godot/README.md#inspect-the-schola-ui)                                                                                                                                                        |
+| Communication boundary                    | By default, training listens only on your own machine (loopback). We have not documented a setup with authentication or TLS for untrusted networks, so train only on trusted local machines.           | [Connector configuration](Godot/README.md#train-with-python)                                                                                                                                             |
 
 The [verification record](Godot/docs/verification.md) lists all CI, local, and trainer evidence. RaceTrack demonstrates learning; the protocol and inference tests cover compatibility.
 
@@ -179,6 +198,35 @@ The handoff includes:
 - a record of [what is complete and what remains](Godot/docs/user_stories/remaining.md)
 
 When extending either engine, keep the shared protocol and Python interfaces compatible.
+
+## Troubleshooting
+
+| Symptom                                                                      | Fix                                                                                                                                                               |
+| ---------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Godot reports `Cannot get class 'ScholaEnvironment'` or another Schola class | The native extension is missing, built for another platform, or out of date. Copy the whole `addons/schola/` folder from one package, or rebuild with SCons.      |
+| `Cannot get class 'ScholaTrainingConnector'`                                 | The training add-on is missing. Copy `addons/schola_training/` from the same package, or build it with the gRPC package installed.                                |
+| macOS says a library cannot be opened                                        | Clear the download quarantine as described in [macOS: Gatekeeper and quarantine](Godot/docs/distribution.md#macos-gatekeeper-and-quarantine), then restart Godot. |
+| A `.onnx` policy will not load and the file is tiny                          | Git LFS did not download it. Run `git lfs install`, then `git lfs pull`.                                                                                          |
+| A policy loads but reports that spaces do not match                          | The model was trained for different sensors or actuators. Retrain after changing an agent's components.                                                           |
+| Python cannot connect, or the connector times out                            | Start the training scene first, use the same port in Godot and Python, and connect within `start_timeout_sec` (45 s by default).                                  |
+
+More fixes: [installation troubleshooting](Godot/docs/distribution.md#troubleshooting) and [RaceTrack troubleshooting](Godot/examples/race_track/README.md#troubleshooting).
+
+## Glossary
+
+- **Reinforcement learning (RL):** training a program by trial and error. It tries actions, receives a reward score, and gradually prefers actions that earn more reward.
+- **Agent:** the character or object being trained, such as the RaceTrack car. In Godot it is a `ScholaAgent` node.
+- **Environment:** the world the agent acts in, plus the rules for scoring it and starting over. In Godot it is a `ScholaEnvironment` node.
+- **Observation:** what the agent senses each step, for example its speed and the distance to walls.
+- **Action:** what the agent does each step, for example steering and throttle.
+- **Reward:** the score the environment gives after each action. Training tries to maximize the total.
+- **Episode:** one attempt from start to finish, such as one run around the track. The environment resets between episodes.
+- **Policy (model):** the trained decision-maker that turns observations into actions.
+- **Sensor / actuator:** a reusable component that produces observations (sensor) or applies actions (actuator).
+- **Trainer:** the Python library that improves the policy. Schola supports Stable-Baselines3 and RLlib.
+- **gRPC:** the local network connection Godot and the Python trainer use to talk during training.
+- **ONNX:** a standard file format for trained models. Schola runs ONNX policies inside the game with no Python.
+- **GDExtension:** Godot's mechanism for adding native C++ code to the engine. Schola for Godot is one.
 
 ## Project resources
 

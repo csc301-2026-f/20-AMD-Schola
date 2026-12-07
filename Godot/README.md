@@ -4,6 +4,8 @@ This directory contains the Godot port of AMD Schola. The design keeps reusable 
 
 Repository workflow and contribution requirements are defined in [`CONTRIBUTING.md`](../CONTRIBUTING.md). Binding engineering rules are defined in the [`Godot development contract`](docs/development_contract.md). This guide contains the supported toolchain and executable development commands.
 
+**New contributor?** Follow [Supported toolchain](#supported-toolchain) and [Build and run](#build-and-run), run the tests, open `Godot/project.godot`, and press F6 on the [RaceTrack inference scene](examples/race_track/README.md#quick-start-watch-the-trained-policy). Then read [Directory structure](#directory-structure), [Module boundaries](#module-boundaries), and the [codebase map](docs/maintenance.md) before your first change.
+
 ## Current plugin and automation
 
 Start with the [root README](../README.md) for the current user workflows. To install runtime/editor packages, follow [the distribution guide](docs/distribution.md). To find implementation code, tests, and shared interfaces, use [the AMD codebase map](docs/maintenance.md).
@@ -14,15 +16,15 @@ Runner jobs have timeouts, and SCons caches save time on the CI. The optional 90
 
 ## Supported toolchain
 
-| Component | Initial baseline |
-| --- | --- |
-| Godot | 4.7.2 |
-| `godot-cpp` | `10.0.0-stable` (`507ed9d840c01a3c5b2a39af8bb4000bfac30bf5`) |
-| C++ | C++17, matching `godot-cpp` |
-| Python | 3.12 in CI; 3.7 or newer for SCons 4.10.1 |
-| SCons | 4.10.1 |
-| Primary CI | Windows Server 2022, x86-64, MSVC |
-| Local development | Linux/GCC, Windows/MSVC, and macOS/Apple Clang |
+| Component         | Initial baseline                                             |
+| ----------------- | ------------------------------------------------------------ |
+| Godot             | 4.7.2                                                        |
+| `godot-cpp`       | `10.0.0-stable` (`507ed9d840c01a3c5b2a39af8bb4000bfac30bf5`) |
+| C++               | C++17, matching `godot-cpp`                                  |
+| Python            | 3.12 in CI; 3.7 or newer for SCons 4.10.1                    |
+| SCons             | 4.10.1                                                       |
+| Primary CI        | Windows Server 2022, x86-64, MSVC                            |
+| Local development | Linux/GCC, Windows/MSVC, and macOS/Apple Clang               |
 
 You can find the pinned dependencies in [`dependencies.lock.json`](dependencies.lock.json). `godot-cpp` and Catch2 are pinned Git submodules. We use ONNX Runtime 1.30.0 (CPU, C API) for the Windows x86_64, Linux x86_64, and macOS arm64 builds. Prebuilt packages repacked from the signature-verified Microsoft NuGet distribution are committed with Git LFS under [`vendor/onnxruntime/`](vendor/onnxruntime/README.md). You can fetch them with `git lfs pull --include="Godot/vendor/onnxruntime/*.tar.gz" --exclude=""`, and confirm the checksum and install the package with `python Godot/tools/setup_onnxruntime.py`. No outside downloads are needed besides these before building the plugin.
 
@@ -269,12 +271,12 @@ The native adapter calls `_act` for all acting agents, then `_observe` and
 `_get_step_result` for each agent in scene-tree order. The result hook returns a
 Dictionary with these fields:
 
-| Field | Type | Default |
-| --- | --- | --- |
-| `reward` | Finite int or float within float32 range | Required |
-| `terminated` | bool: natural episode ending | `false` |
-| `truncated` | bool: user-defined external cutoff | `false` |
-| `info` | Dictionary of String/StringName keys and values | `{}` |
+| Field        | Type                                            | Default  |
+| ------------ | ----------------------------------------------- | -------- |
+| `reward`     | Finite int or float within float32 range        | Required |
+| `terminated` | bool: natural episode ending                    | `false`  |
+| `truncated`  | bool: user-defined external cutoff              | `false`  |
+| `info`       | Dictionary of String/StringName keys and values | `{}`     |
 
 Both flags may be true. Unknown fields, incorrect types, missing rewards, and
 nonfinite or overflowing rewards produce an error naming the agent. Values are
@@ -377,17 +379,17 @@ You must implement `_observe() -> Variant` for a sensor or `_act(action: Variant
 - **Fixed layout.** Changing components, IDs, order or spaces after initialization requires recreating the environment or session. The whole action is validated before any actuator runs; actions are not rolled back if a later actuator fails.
 - **Unreal mapping.** `ScholaSensor` and `ScholaActuator` play the role of Unreal Schola's sensor and actuator components. Movement sets `CharacterBody3D` velocity instead of accumulating pawn input, teleport adds world-axis offsets as Unreal does, ray queries run on the main thread instead of optional worker tracing, a single generated ray points straight ahead, and cameras read Godot `SubViewport`s instead of SceneCapture.
 
-| Component | What it does |
-|---|---|
-| `ScholaRayCastSensor3D` | Each ray reports `[tag flags..., hit, normalized distance]` in `[0, 1]`. Use a list of `RayCast3D` paths, or `use_generated_rays` with `origin_path`, `num_rays`, `ray_degrees` and `ray_length` for a fan around local -Z. `tracked_tags` names Godot groups; `draw_debug` draws the rays. |
-| `ScholaMovementActuator3D` | Box input sets the enabled local velocity axes of a `CharacterBody3D`. Your body loop still calls `move_and_slide()`. |
-| `ScholaRotationActuator3D` | Box input rotates a `Node3D` by a local Euler increment in degrees. |
-| `ScholaTeleportActuator3D` | MultiDiscrete input moves a node by a world-space offset per axis; `sweep=true` stops at obstacles. |
-| `ScholaVehicleActuator3D` | Box input drives a `VehicleBody3D`: steering in `[-1, 1]`, then throttle and brake as one signed value, two separate values, or none (`pedal_mode`). |
-| `ScholaVelocitySensor3D` | Reports the linear velocity of a physics body, in world or local axes, divided by `velocity_scale`. |
-| `ScholaPathSensor3D` | Reports the offset to the nearest point on a `Path3D`, the path direction there, and optionally progress along the path, in the body's frame. `look_ahead` samples further along the curve. |
-| `ScholaCameraSensor` | Reads rendered `SubViewport` frames as float32 `[channels, height, width]` in `[0, 1]`, in Color, Depth or ColorDepth mode. |
-| `ScholaFakeCameraSensor` | Produces the same image layout without rendering, for headless tests. |
+| Component                  | What it does                                                                                                                                                                                                                                                                                |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ScholaRayCastSensor3D`    | Each ray reports `[tag flags..., hit, normalized distance]` in `[0, 1]`. Use a list of `RayCast3D` paths, or `use_generated_rays` with `origin_path`, `num_rays`, `ray_degrees` and `ray_length` for a fan around local -Z. `tracked_tags` names Godot groups; `draw_debug` draws the rays. |
+| `ScholaMovementActuator3D` | Box input sets the enabled local velocity axes of a `CharacterBody3D`. Your body loop still calls `move_and_slide()`.                                                                                                                                                                       |
+| `ScholaRotationActuator3D` | Box input rotates a `Node3D` by a local Euler increment in degrees.                                                                                                                                                                                                                         |
+| `ScholaTeleportActuator3D` | MultiDiscrete input moves a node by a world-space offset per axis; `sweep=true` stops at obstacles.                                                                                                                                                                                         |
+| `ScholaVehicleActuator3D`  | Box input drives a `VehicleBody3D`: steering in `[-1, 1]`, then throttle and brake as one signed value, two separate values, or none (`pedal_mode`).                                                                                                                                        |
+| `ScholaVelocitySensor3D`   | Reports the linear velocity of a physics body, in world or local axes, divided by `velocity_scale`.                                                                                                                                                                                         |
+| `ScholaPathSensor3D`       | Reports the offset to the nearest point on a `Path3D`, the path direction there, and optionally progress along the path, in the body's frame. `look_ahead` samples further along the curve.                                                                                                 |
+| `ScholaCameraSensor`       | Reads rendered `SubViewport` frames as float32 `[channels, height, width]` in `[0, 1]`, in Color, Depth or ColorDepth mode.                                                                                                                                                                 |
+| `ScholaFakeCameraSensor`   | Produces the same image layout without rendering, for headless tests.                                                                                                                                                                                                                       |
 
 For camera sensors, check the viewport setup before running your scene:
 
@@ -661,15 +663,15 @@ Everything lives under `Godot/`:
 
 Each layer in `src/` has one job, and new code goes in the layer whose job it matches. User-facing Godot APIs belong in `bindings/`. `runtime/` and `training/` only register and set up their library. They do not define user story APIs.
 
-| Layer | What it covers | Library | Depends on |
-| --- | --- | --- | --- |
-| `core/` | Spaces, environments, lifecycle, connector loop and policies | both | Standard C++ only |
-| `bindings/` | Godot nodes, resources and the Inspector | runtime | `core`, `interop`, `inference`, Godot |
-| `inference/` | ONNX policies without Python. The only layer with ONNX Runtime headers | runtime | `core`, ONNX Runtime. `register_types` also uses `bindings/inference/` |
-| `interop/` | Godot values ↔ core types | both | `core`, `godot-cpp` |
-| `transport/grpc/` | `GrpcConnector`, the server Python connects to | training | `core`, gRPC, Protocol Buffers |
-| `training/` | `ScholaTrainingConnector` and `HostTrainingBackend` (US3) | training | `core`, `interop`, `transport`, Godot |
-| `runtime/` | Registers the runtime classes | runtime | `bindings`, `inference` |
+| Layer             | What it covers                                                         | Library  | Depends on                                                             |
+| ----------------- | ---------------------------------------------------------------------- | -------- | ---------------------------------------------------------------------- |
+| `core/`           | Spaces, environments, lifecycle, connector loop and policies           | both     | Standard C++ only                                                      |
+| `bindings/`       | Godot nodes, resources and the Inspector                               | runtime  | `core`, `interop`, `inference`, Godot                                  |
+| `inference/`      | ONNX policies without Python. The only layer with ONNX Runtime headers | runtime  | `core`, ONNX Runtime. `register_types` also uses `bindings/inference/` |
+| `interop/`        | Godot values ↔ core types                                              | both     | `core`, `godot-cpp`                                                    |
+| `transport/grpc/` | `GrpcConnector`, the server Python connects to                         | training | `core`, gRPC, Protocol Buffers                                         |
+| `training/`       | `ScholaTrainingConnector` and `HostTrainingBackend` (US3)              | training | `core`, `interop`, `transport`, Godot                                  |
+| `runtime/`        | Registers the runtime classes                                          | runtime  | `bindings`, `inference`                                                |
 
 To elaborate on each layer:
 
@@ -700,22 +702,22 @@ Every layer depends on the core. The core does not depend on other layers. In ot
 
 Use this table to find the main code for each user story.
 
-| User story | Primary location |
-| --- | --- |
-| US1: Define an environment | `src/core/environment/` |
-| US2: Declare spaces | `src/core/spaces/` |
-| US3: Connect Python training tools | `src/core/connector/`, `src/transport/grpc/`, `src/training/bindings/`, and `addons/schola_training/` |
-| US4: Execute the episode lifecycle | `src/core/lifecycle/` and the Godot-facing training host |
-| US5: Configure through Godot | `src/bindings/` and `examples/basic_environment/` |
-| US7: Run and ship an ONNX policy | `src/core/policy/`, `src/core/stepper/`, `src/inference/`, `src/bindings/inference/`, and `addons/schola/` |
-| US8: Reusable sensors and actuators | `src/bindings/components/` and `addons/schola/components/` |
-| US9: Debug an environment without Python | `examples/manual_environment/` and the `ScholaMonitor` UI in `addons/schola/ui/` |
-| US10: Stack recent observations | `src/core/adapters/` |
-| US11: Camera observations | `addons/schola/components/camera_sensor.gd` and `examples/camera_target/` |
-| US12: Train multiple agents | `examples/multi_agent/` and `tests/integration/multi_agent_training_test.gd`, using the US1, US3, and US4 code above |
-| US13: Production example | `examples/race_track/` |
-| US14: Recurrent state from ONNX metadata | `src/inference/` |
-| US15: Define spaces in code | `src/bindings/environment/schola_agent.*`, `src/bindings/environment/godot_agent_adapter.*`, and `examples/code_defined_spaces/` |
+| User story                               | Primary location                                                                                                                 |
+| ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| US1: Define an environment               | `src/core/environment/`                                                                                                          |
+| US2: Declare spaces                      | `src/core/spaces/`                                                                                                               |
+| US3: Connect Python training tools       | `src/core/connector/`, `src/transport/grpc/`, `src/training/bindings/`, and `addons/schola_training/`                            |
+| US4: Execute the episode lifecycle       | `src/core/lifecycle/` and the Godot-facing training host                                                                         |
+| US5: Configure through Godot             | `src/bindings/` and `examples/basic_environment/`                                                                                |
+| US7: Run and ship an ONNX policy         | `src/core/policy/`, `src/core/stepper/`, `src/inference/`, `src/bindings/inference/`, and `addons/schola/`                       |
+| US8: Reusable sensors and actuators      | `src/bindings/components/` and `addons/schola/components/`                                                                       |
+| US9: Debug an environment without Python | `examples/manual_environment/` and the `ScholaMonitor` UI in `addons/schola/ui/`                                                 |
+| US10: Stack recent observations          | `src/core/adapters/`                                                                                                             |
+| US11: Camera observations                | `addons/schola/components/camera_sensor.gd` and `examples/camera_target/`                                                        |
+| US12: Train multiple agents              | `examples/multi_agent/` and `tests/integration/multi_agent_training_test.gd`, using the US1, US3, and US4 code above             |
+| US13: Production example                 | `examples/race_track/`                                                                                                           |
+| US14: Recurrent state from ONNX metadata | `src/inference/`                                                                                                                 |
+| US15: Define spaces in code              | `src/bindings/environment/schola_agent.*`, `src/bindings/environment/godot_agent_adapter.*`, and `examples/code_defined_spaces/` |
 
 For acceptance criteria and delivered behavior, see the
 [user stories](docs/user_stories/README.md). For engineering
