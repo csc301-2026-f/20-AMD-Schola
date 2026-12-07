@@ -43,7 +43,7 @@ New to reinforcement learning? Read the [glossary](#glossary) first.
 <!--
 ## Demo video
 
-[Watch the D5 demo](<VIDEO_LINK>)
+[Watch the demo](<VIDEO_LINK>)
 
 Permission: Athena sample
 - Partner: Alexander Cann, <DATE>, by email reply.
@@ -60,7 +60,7 @@ Permission: Athena sample
 2. Extract it and copy `addons/schola/` into your project's `addons/` folder.
 3. Enable **AMD Schola** under **Project Settings > Plugins**.
 
-**For training** (supported on Windows x86_64, Linux x86_64, and macOS arm64, Python 3.12), use a package that also contains `addons/schola_training/` and the Schola Python wheel, or [build from source](#work-on-schola-itself). Dev builds, and releases from D5 on, include both on every platform. A dev build is the `schola-plugin-<platform>-<arch>` artifact of a successful `main` run of [Godot CI](https://github.com/csc301-2026-f/20-AMD-Schola/actions/workflows/godot.yml). See [Train from a package](Godot/docs/distribution.md#train-from-a-package). On macOS, also clear the download quarantine as described in [macOS: Gatekeeper and quarantine](Godot/docs/distribution.md#macos-gatekeeper-and-quarantine).
+**For training** (supported on Windows x86_64, Linux x86_64, and macOS arm64, Python 3.12), use a package that also contains `addons/schola_training/` and the Schola Python wheel, or [build from source](#work-on-schola-itself). Dev builds include both on every platform. A dev build is the `schola-plugin-<platform>-<arch>` artifact of a successful `main` run of [Godot CI](https://github.com/csc301-2026-f/20-AMD-Schola/actions/workflows/godot.yml). See [Train from a package](Godot/docs/distribution.md#train-from-a-package). On macOS, also clear the download quarantine as described in [macOS: Gatekeeper and quarantine](Godot/docs/distribution.md#macos-gatekeeper-and-quarantine).
 
 ### Work on Schola itself
 
