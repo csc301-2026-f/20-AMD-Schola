@@ -35,7 +35,7 @@ INSTALL.md                   This guide
 BUILD.txt                    Source commit, platform, architecture, package scope
 ```
 
-Windows and Linux x86_64 ZIPs also include:
+Each ZIP also includes:
 
 ```text
 addons/schola_training/
@@ -45,18 +45,19 @@ python/                        Schola wheel from the same commit
 licenses/grpc/                 gRPC and bundled dependency notices
 ```
 
-macOS arm64 includes the runtime and editor addon. The pinned prebuilt gRPC packages and the supported Python training workflow cover Windows and Linux. The ZIPs leave out the Godot editor, Python interpreter, and trainer dependencies such as PyTorch, Stable-Baselines3, and Ray. Install Godot and Python separately, then install the trainer extra you use. The training libraries already contain native gRPC and Protocol Buffers, so the headers, static archives, and code generators are only needed for source builds. Example scenes, policies, and tests live in the repository so developers can choose what to add to their own projects.
+The pinned prebuilt gRPC packages and the Python training workflow cover Windows x86_64, Linux x86_64, and macOS arm64. The ZIPs leave out the Godot editor, Python interpreter, and trainer dependencies such as PyTorch, Stable-Baselines3, and Ray. Install Godot and Python separately, then install the trainer extra you use. The training libraries already contain native gRPC and Protocol Buffers, so the headers, static archives, and code generators are only needed for source builds. Example scenes, policies, and tests live in the repository so developers can choose what to add to their own projects.
 
 ## Install into your project
 
 1. Use Godot 4.7.2 and download the archive matching your operating system and CPU. When downloading from Actions, extract the artifact wrapper first to obtain the plugin ZIP.
 2. Close Godot. Extract the plugin ZIP outside your project, then copy `addons/schola/` into your project's `addons/`. Keep `LICENSE.txt`, `licenses/`, and `BUILD.txt` with your distribution records.
-3. Open the project. Godot imports `schola.gdextension` and loads the platform's debug runtime. Enable **AMD Schola** under **Project Settings > Plugins** to show the Schola dock and Inspector tools.
-4. Confirm native types such as `ScholaEnvironment`, `ScholaAgent`, and `ScholaOnnxPolicy` are available. Follow the repository README's workflows to create an environment or run an ONNX policy.
+3. On macOS, clear the download quarantine before opening the project, as described below.
+4. Open the project. Godot imports `schola.gdextension` and loads the platform's debug runtime. Enable **AMD Schola** under **Project Settings > Plugins** to show the Schola dock and Inspector tools.
+5. Confirm native types such as `ScholaEnvironment`, `ScholaAgent`, and `ScholaOnnxPolicy` are available. Follow the repository README's workflows to create an environment or run an ONNX policy.
 
-## Train from the Windows or Linux package
+## Train from a package
 
-1. With Godot closed, also copy `addons/schola_training/` into your project's `addons/`. Install and update both addons from the same ZIP.
+1. With Godot closed, also copy `addons/schola_training/` into your project's `addons/`. Install and update both addons from the same ZIP. On macOS, clear its quarantine flag too (see below).
 2. In an active Python 3.12 virtual environment, run the command below from the extracted ZIP directory. Replace `<wheel-filename>` with the filename in `python/`. Use `[rllib]` in place of `[sb3]` for RLlib. Pip installs the selected trainer and other Python dependencies.
 
    ```sh
@@ -66,6 +67,16 @@ macOS arm64 includes the runtime and editor addon. The pinned prebuilt gRPC pack
 3. Add `ScholaTrainingConnector` to your training scene, run the scene, then connect the Python trainer as described in [Train with Python](../README.md#train-with-python). The packaged binaries and wheel replace the source build and editable install steps in that guide.
 
 To update, close Godot and replace the installed addon directories with the ones from the new archive. If you train, upgrade the wheel in the same Python environment with `pip install --force-reinstall --no-deps` and the new wheel path, then run the install command with your trainer extra to resolve any dependency changes. Retain the previous ZIP and `BUILD.txt` to roll back. Preserve your environment scenes and models outside the addon directories.
+
+### macOS: Gatekeeper and quarantine
+
+The macOS arm64 package needs macOS 14 or newer, the minimum of the bundled ONNX Runtime. Its libraries are not signed or notarized. When a browser downloads the ZIP, macOS can mark every extracted file with the `com.apple.quarantine` attribute. Gatekeeper may then refuse to load the native libraries, typically when Godot is opened from Finder rather than from a terminal with developer-tool access. Godot then reports that the library could not be opened, and the Schola types are missing. After copying the addons, and again after each update, run this from your project directory:
+
+```sh
+xattr -dr com.apple.quarantine addons/schola addons/schola_training
+```
+
+Skip `addons/schola_training` if you installed only the runtime. The command removes the download flag only from these addon files. It does not change Gatekeeper's settings for anything else. Packages you build yourself are never quarantined.
 
 ## Export a game
 
@@ -85,7 +96,7 @@ scons -C Godot schola schola_training platform=linux target=template_release
 python Godot/tools/package_plugin.py --platform linux --arch x86_64 --output Godot/build/Schola-Godot-linux-x86_64.zip
 ```
 
-Use `platform=windows` on Windows. The packager uses `pip wheel --no-deps` to build the Python wheel on Linux and Windows. On macOS, skip gRPC setup, use `platform=macos arch=arm64`, and build `schola` alone. Match the packager arguments to the build. Inspect the resulting archive and install it into a separate clean project before distributing it. CI automates the native installation check for each package platform.
+Use `platform=windows` on Windows and `platform=macos arch=arm64` on macOS. The packager uses `pip wheel --no-deps` to build the Python wheel. Match the packager arguments to the build. Inspect the resulting archive and install it into a separate clean project before distributing it. CI automates the native installation check for each package platform.
 
 ## Publish a release
 
@@ -102,7 +113,8 @@ Before building, the workflow rejects any other tag format, a tag that shares a 
 
 - **Missing native classes:** check Godot version, platform/architecture, the extension descriptor, and that the complete `bin/<platform>/` directory was copied. Read the editor's first native-library error before investigating scene scripts.
 - **Missing ONNX Runtime:** restore the complete plugin package; copying only the Schola native library is insufficient.
-- **Missing training connector:** on Windows or Linux x86_64, check that both addon directories were installed from the same ZIP. Use a current ZIP if yours predates training support. The macOS ZIP includes the runtime and editor addon.
+- **macOS says a library cannot be opened or its developer cannot be verified:** clear the quarantine flag as described in [macOS: Gatekeeper and quarantine](#macos-gatekeeper-and-quarantine), then restart Godot. Do not approve the libraries one at a time in System Settings; there are several, and each update brings new copies.
+- **Missing training connector:** check that both addon directories were installed from the same ZIP. Use a current ZIP if yours predates training support on your platform.
 - **Model does not load:** check that the file exists and matches the agent's effective observation/action spaces, including stacking and recurrent state. Read the model-loading diagnostic.
 - **Python cannot connect:** start the training scene first, use the same localhost port in Python and Godot, and connect within `start_timeout_sec`. See [training configuration](../README.md#train-with-python).
 - **Headless import crashes after completing:** the known Godot first-import shutdown issue can require a retry. CI retries the known crash codes up to three times and fails persistent errors.

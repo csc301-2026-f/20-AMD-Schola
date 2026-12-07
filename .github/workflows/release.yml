@@ -117,6 +117,6 @@ jobs:
           else
             gh release create "$TAG" "${assets[@]}" --verify-tag --repo "$GITHUB_REPOSITORY" \
               --title "${TITLE:-$TAG}" \
-              --notes "Schola for Godot packages built and load-tested at commit $TARGET. Each ZIP's BUILD.txt lists its platform and contents; INSTALL.md explains setup."
+              --notes "Schola for Godot packages built and load-tested at commit $TARGET. Each ZIP's BUILD.txt lists its platform and contents; INSTALL.md explains setup. Every package includes the runtime and editor addon, the training addon, and the Schola Python wheel. The macOS arm64 package needs macOS 14 or newer and is not notarized; clear its quarantine flag as described in INSTALL.md."
           fi
           echo "Release: https://github.com/$GITHUB_REPOSITORY/releases/tag/$TAG" >> "$GITHUB_STEP_SUMMARY"

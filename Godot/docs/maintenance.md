@@ -26,11 +26,11 @@ This guide explains how to maintain the Godot port and integrate it into AMD Sch
 
 ## Set up and validate a checkout
 
-Follow [the developer README](../README.md#build-and-run), including Git LFS, pinned submodules, Python 3.12, the supported C++ compiler, Godot 4.7.2, and native dependency installers. Build the runtime and training extensions on Windows or Linux. For inference-only use, the `schola` target needs ONNX Runtime but no gRPC installation.
+Follow [the developer README](../README.md#build-and-run), including Git LFS, pinned submodules, Python 3.12, the supported C++ compiler, Godot 4.7.2, and native dependency installers. Build the runtime and training extensions on Windows, Linux or macOS arm64. For inference-only use, the `schola` target needs ONNX Runtime but no gRPC installation.
 
 Run Catch2 unit, inference, and transport suites plus GdUnit4 integration tests using [the documented commands](../README.md#supported-toolchain). Build with `integration_tests=yes` to include the native test helpers used by the training integration suites, as CI does. These tests exercise protocol/lifecycle behavior; also follow the production example's story record for real training, learning evidence, export, and playback validation.
 
-For distributions, use [the package guide](distribution.md). Record the source commit and platform when reporting failures. The Windows and Linux ZIPs include the prebuilt training addon and Python wheel. Use a source checkout to build or modify Schola itself.
+For distributions, use [the package guide](distribution.md). Record the source commit and platform when reporting failures. Every platform ZIP includes the prebuilt training addon and Python wheel. Use a source checkout to build or modify Schola itself.
 
 ## Make a change
 
@@ -50,7 +50,7 @@ Update dependency versions centrally in the lock, acquisition scripts, manifests
 
 ## Known boundaries and evidence
 
-- Runtime archives target Windows/Linux x86_64 and macOS arm64. Committed training dependencies and the documented Python CLI workflow target Windows/Linux.
+- Runtime archives, committed training dependencies, and the documented Python CLI workflow target Windows/Linux x86_64 and macOS arm64.
 - Real camera capture depends on a compatible renderer/viewport; a deterministic fake camera test does not prove every rendered export works.
 - Training defaults to trusted localhost use. Remote authentication/TLS deployment is not supplied by these instructions.
 - Story records distinguish merged code, synthetic fixtures, real-trainer checks, and remaining upstream limitations. Consult [the story index](user_stories/README.md) and [remaining work](user_stories/remaining.md) before expanding scope.

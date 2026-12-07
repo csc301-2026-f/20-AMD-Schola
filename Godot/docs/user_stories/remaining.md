@@ -17,7 +17,7 @@ RaceTrack demonstrates the full train, export, and play loop with a committed tr
 **Known limits:**
 
 - Camera capture needs a rendering display. Headless training works only with non-visual sensors or the fake camera.
-- Training is supported on Windows and Linux. macOS packages include the runtime only.
+- Training is supported on Windows x86_64, Linux x86_64 and macOS arm64 (macOS 14 or newer). The macOS package is not notarized, so users clear its quarantine flag after downloading it. CI does not train on any platform, and runs the native suites only on Windows.
 - No trainer-exported attention or sequence-dimension policy exists yet, because of a shared RLlib export limitation ([US14](US14.md)).
 - The training connector has no authentication or TLS, so train only on trusted local machines.
 
