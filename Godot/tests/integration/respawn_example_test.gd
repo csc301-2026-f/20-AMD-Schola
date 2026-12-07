@@ -12,7 +12,6 @@ extends GdUnitTestSuite
 
 const RespawnEnvironment := preload("res://examples/respawn/respawn_environment.gd")
 
-const AUTORESET_DISABLED := 2
 const BACK := 0
 const STAY := 1
 const FORWARD := 2
@@ -60,7 +59,7 @@ func _use_respawn_on_finish() -> void:
 
 # Returns the reset observations: {agent_id: observation}.
 func _start_episode() -> Dictionary:
-	_assert_ok(_client.start(AUTORESET_DISABLED))
+	_assert_ok(_client.start(ScholaTrainingHost.AUTORESET_DISABLED))
 	_assert_ok(_client.define())
 	var reset: Dictionary = _client.reset({})
 	_assert_ok(reset)
@@ -81,7 +80,7 @@ func _assert_ok(result: Dictionary) -> void:
 
 
 func test_definition_declares_every_possible_walker_with_one_type() -> void:
-	_assert_ok(_client.start(AUTORESET_DISABLED))
+	_assert_ok(_client.start(ScholaTrainingHost.AUTORESET_DISABLED))
 	var definition: Dictionary = _client.define()
 	_assert_ok(definition)
 	var agents: Dictionary = definition.value[0]
@@ -205,7 +204,7 @@ func test_settings_stay_in_range() -> void:
 
 func test_a_capacity_change_applies_to_the_next_session() -> void:
 	_environment.capacity = 8
-	_assert_ok(_client.start(AUTORESET_DISABLED))
+	_assert_ok(_client.start(ScholaTrainingHost.AUTORESET_DISABLED))
 	var definition: Dictionary = _client.define()
 	_assert_ok(definition)
 	assert_int((definition.value[0] as Dictionary).size()).is_equal(8)
