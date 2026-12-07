@@ -21,13 +21,13 @@ flowchart LR
     LOOP --> HB --> HOST --> ENV
 ```
 
-| Component | Role | Code |
-| --- | --- | --- |
-| `ScholaTrainingConnector` | The node you add to a training scene. Owns one session at a time and creates a fresh `ScholaTrainingHost` for each one. | `Godot/src/training/bindings/schola_training_connector.*` |
-| `GrpcConnector` | Implements `GymService`. Receives Python's calls on gRPC threads and hands them to the main thread; never touches Godot itself. | `Godot/src/transport/grpc/grpc_connector.*` |
-| Message conversion | Converts between protobuf and core types: spaces, points, definitions, states, and errors. | `Godot/src/transport/grpc/space_conversion.*`, `training_messages.*` |
+| Component                    | Role                                                                                                                                                | Code                                                                               |
+| ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| `ScholaTrainingConnector`    | The node you add to a training scene. Owns one session at a time and creates a fresh `ScholaTrainingHost` for each one.                             | `Godot/src/training/bindings/schola_training_connector.*`                          |
+| `GrpcConnector`              | Implements `GymService`. Receives Python's calls on gRPC threads and hands them to the main thread; never touches Godot itself.                     | `Godot/src/transport/grpc/grpc_connector.*`                                        |
+| Message conversion           | Converts between protobuf and core types: spaces, points, definitions, states, and errors.                                                          | `Godot/src/transport/grpc/space_conversion.*`, `training_messages.*`               |
 | `Connector`, `ConnectorLoop` | Engine-independent session logic: enforces Python's call order and runs each call on a `TrainingBackend`. Tested with a fake connector and backend. | `Godot/src/core/connector/connector.*`, `Godot/tests/unit/connector_loop_test.cpp` |
-| `HostTrainingBackend` | Adapts the runtime's `ScholaTrainingHost` to the core `TrainingBackend` interface. | `Godot/src/training/bindings/host_training_backend.*` |
+| `HostTrainingBackend`        | Adapts the runtime's `ScholaTrainingHost` to the core `TrainingBackend` interface.                                                                  | `Godot/src/training/bindings/host_training_backend.*`                              |
 
 The training extension only reaches the runtime through bound Godot methods, so an exported game can leave out `addons/schola_training/` entirely.
 
@@ -59,13 +59,13 @@ sequenceDiagram
     Note over G: keep the port and wait for the next session
 ```
 
-| Python call | What Godot does |
-| --- | --- |
-| `StartGymConnector` | Accepts any of the protocol's auto-reset modes: `SAME_STEP` (the default), `NEXT_STEP` or `DISABLED`. |
-| `RequestTrainingDefinition` | Returns every environment's agents with their observation and action spaces. The definition is fixed for the session; later requests get the same answer. |
-| `UpdateState` with `reset` | Resets the named environments with their seeds and options and returns their initial observations. |
-| `UpdateState` with `step` | Applies one action per unfinished agent, advances one physics frame, and returns each agent's observation, reward, `terminated` and `truncated`. Under `SAME_STEP`, environments that finished are reset in the same reply. |
-| `UpdateState` with `status: CLOSED` | Ends the session normally. |
+| Python call                         | What Godot does                                                                                                                                                                                                             |
+| ----------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `StartGymConnector`                 | Accepts any of the protocol's auto-reset modes: `SAME_STEP` (the default), `NEXT_STEP` or `DISABLED`.                                                                                                                       |
+| `RequestTrainingDefinition`         | Returns every environment's agents with their observation and action spaces. The definition is fixed for the session; later requests get the same answer.                                                                   |
+| `UpdateState` with `reset`          | Resets the named environments with their seeds and options and returns their initial observations.                                                                                                                          |
+| `UpdateState` with `step`           | Applies one action per unfinished agent, advances one physics frame, and returns each agent's observation, reward, `terminated` and `truncated`. Under `SAME_STEP`, environments that finished are reset in the same reply. |
+| `UpdateState` with `status: CLOSED` | Ends the session normally.                                                                                                                                                                                                  |
 
 Each physics frame blocks until Python's next update, so an action and its reward always land on the same frame. The game does not respond while it waits.
 
@@ -81,14 +81,14 @@ When Python closes a session normally, the connector keeps the port and waits fo
 
 A failed call reaches Python as a gRPC error whose message starts with the call's name. Godot then ends the session and rejects any later call in it.
 
-| Godot status | gRPC code | Typical cause |
-| --- | --- | --- |
-| `INVALID_ARGUMENT`, `INVALID_DATA` | `INVALID_ARGUMENT` | Unknown environment or agent, an action outside its space, malformed data |
-| `NOT_FOUND` | `NOT_FOUND` | The scene has no `ScholaEnvironment`, or an action names an agent that is not part of its environment |
-| `FAILED_PRECONDITION`, `INCOMPATIBLE` | `FAILED_PRECONDITION` | A call out of order, such as `UpdateState` before `StartGymConnector`, or an unsupported space type |
-| `TIMEOUT` | `DEADLINE_EXCEEDED` | Python did not connect within `start_timeout_sec`, or sent no update within `step_timeout_sec` |
-| `CLOSED` | `UNAVAILABLE` | Godot closed the session, or Python disconnected |
-| `RUNTIME_FAILURE` | `INTERNAL` | The game failed to reset or step, or the port could not be opened |
+| Godot status                          | gRPC code             | Typical cause                                                                                         |
+| ------------------------------------- | --------------------- | ----------------------------------------------------------------------------------------------------- |
+| `INVALID_ARGUMENT`, `INVALID_DATA`    | `INVALID_ARGUMENT`    | Unknown environment or agent, an action outside its space, malformed data                             |
+| `NOT_FOUND`                           | `NOT_FOUND`           | The scene has no `ScholaEnvironment`, or an action names an agent that is not part of its environment |
+| `FAILED_PRECONDITION`, `INCOMPATIBLE` | `FAILED_PRECONDITION` | A call out of order, such as `UpdateState` before `StartGymConnector`, or an unsupported space type   |
+| `TIMEOUT`                             | `DEADLINE_EXCEEDED`   | Python did not connect within `start_timeout_sec`, or sent no update within `step_timeout_sec`        |
+| `CLOSED`                              | `UNAVAILABLE`         | Godot closed the session, or Python disconnected                                                      |
+| `RUNTIME_FAILURE`                     | `INTERNAL`            | The game failed to reset or step, or the port could not be opened                                     |
 
 If the port is already in use, the connector reports which address failed and suggests `-ScholaPort=<n>`.
 

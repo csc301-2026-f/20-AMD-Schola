@@ -63,16 +63,16 @@ We recommend [Conventional Commits](https://www.conventionalcommits.org/) so his
 
 We follow the angular convention for additional common types such as:
 
-| Type | Use for |
-| ---- | ------- |
-| `feat` | New behavior or capability |
-| `fix` | Bug fixes |
-| `docs` | README, Sphinx, or other documentation |
-| `test` | Tests only |
-| `refactor` | Code changes that are not fixes or features |
-| `build` | Build scripts, dependencies, or third-party rebuilds |
-| `ci` | Continuous-integration workflows and checks |
-| `chore` | Maintenance (tooling, configs) that does not fit above |
+| Type       | Use for                                                |
+| ---------- | ------------------------------------------------------ |
+| `feat`     | New behavior or capability                             |
+| `fix`      | Bug fixes                                              |
+| `docs`     | README, Sphinx, or other documentation                 |
+| `test`     | Tests only                                             |
+| `refactor` | Code changes that are not fixes or features            |
+| `build`    | Build scripts, dependencies, or third-party rebuilds   |
+| `ci`       | Continuous-integration workflows and checks            |
+| `chore`    | Maintenance (tooling, configs) that does not fit above |
 
 Optional scopes help when a change is localized, for example `godot`, `python`, `proto`, or `docs`.
 
@@ -109,7 +109,6 @@ New source and build-script files should include the standard AMD copyright noti
 
 - C++: `// Copyright (c) <year> Advanced Micro Devices, Inc. All Rights Reserved.`
 - Python, SCons, and GDScript: `# Copyright (c) <year> Advanced Micro Devices, Inc. All Rights Reserved.`
-
 
 ### Protocol buffers and generated code
 

@@ -4,10 +4,10 @@ Schola is a native plugin installed into a Godot project. Our dev and release/pr
 
 ## Channels and package contents
 
-| Channel | Trigger | Destination | Revision |
-| --- | --- | --- | --- |
-| Dev | Push to `main`; required PR checks also build candidate packages | Successful [Godot Actions run](https://github.com/csc301-2026-f/20-AMD-Schola/actions/workflows/godot.yml), under Artifacts | The run's source commit, recorded in `BUILD.txt` |
-| Release/prod | A maintainer runs the [release workflow](#publish-a-release) on `main` | [GitHub releases](https://github.com/csc301-2026-f/20-AMD-Schola/releases) | The commit the release tag points to |
+| Channel      | Trigger                                                                | Destination                                                                                                                 | Revision                                         |
+| ------------ | ---------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
+| Dev          | Push to `main`; required PR checks also build candidate packages       | Successful [Godot Actions run](https://github.com/csc301-2026-f/20-AMD-Schola/actions/workflows/godot.yml), under Artifacts | The run's source commit, recorded in `BUILD.txt` |
+| Release/prod | A maintainer runs the [release workflow](#publish-a-release) on `main` | [GitHub releases](https://github.com/csc301-2026-f/20-AMD-Schola/releases)                                                  | The commit the release tag points to             |
 
 The reusable `godot-packages.yml` builds the packaged extensions in debug and release configurations, extracts the archive into a clean project, and verifies the native classes load with the pinned Godot editor. Upload occurs after this check succeeds. The release workflow publishes only archives that passed this check.
 
