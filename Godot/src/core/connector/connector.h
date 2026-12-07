@@ -2,11 +2,6 @@
 
 #pragma once
 
-// Dependency on US4
-#if !__has_include("core/lifecycle/training_backend.h")
-#error "US3 needs TrainingBackend and the training types from core/lifecycle/"
-#endif
-
 #include "core/common/status.h"
 #include "core/lifecycle/training_backend.h"
 #include "core/lifecycle/training_types.h"

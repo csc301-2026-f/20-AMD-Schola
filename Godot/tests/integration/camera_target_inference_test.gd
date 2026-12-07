@@ -12,7 +12,7 @@ var policy: ScholaOnnxPolicy
 
 func test_inference_scene_turns_the_agent_by_the_exported_action_with_a_fake_camera() -> void:
 	var lines := FileAccess.get_file_as_string(EXPECTED).split("\n")
-	var scene := instantiate_with_exported_policy()
+	var scene := _instantiate_with_exported_policy()
 	var camera: Node = scene.get_node("CameraTarget/Agent/Camera")
 	var fake := ScholaFakeCameraSensor.new()
 	fake.name = "Camera"
@@ -25,7 +25,7 @@ func test_inference_scene_turns_the_agent_by_the_exported_action_with_a_fake_cam
 
 	for frame in 30:
 		await get_tree().physics_frame
-	assert_running(scene)
+	_assert_running(scene)
 
 	var stepper: ScholaInferenceStepper = scene.get_node("InferenceStepper")
 	var body: Node3D = scene.get_node("CameraTarget/Agent/Body")
@@ -39,17 +39,17 @@ func test_inference_scene_turns_the_agent_with_the_real_camera(
 	_do_skip := DisplayServer.get_name() == "headless",
 	_skip_reason := "The real camera needs a rendering display."
 ) -> void:
-	var scene := instantiate_with_exported_policy()
+	var scene := _instantiate_with_exported_policy()
 	add_child(scene)
 
 	for frame in 60:
 		await get_tree().physics_frame
 		RenderingServer.force_draw(false)
-	assert_running(scene)
+	_assert_running(scene)
 	assert_float(scene.get_node("CameraTarget/Agent/Body").rotation_degrees.y).is_not_equal(0.0)
 
 
-func instantiate_with_exported_policy() -> Node:
+func _instantiate_with_exported_policy() -> Node:
 	var scene: Node = auto_free(load(SCENE).instantiate())
 	var stepper: ScholaInferenceStepper = scene.get_node("InferenceStepper")
 	assert_str(stepper.policy.model_path).is_equal(TRAINED_MODEL)
@@ -61,7 +61,7 @@ func instantiate_with_exported_policy() -> Node:
 	return scene
 
 
-func assert_running(scene: Node) -> void:
+func _assert_running(scene: Node) -> void:
 	var agent: ScholaAgent = scene.get_node("CameraTarget/Agent")
 	assert_array(failures).is_empty()
 	assert_bool(policy.is_initialized()).is_true()

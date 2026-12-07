@@ -14,6 +14,22 @@ const CLEAR_AFTER_START := 45.0
 const CLEAR_BEFORE_START := 15.0
 const CLEAR_BEFORE_JUMP := 30.0
 const CLEAR_AFTER_JUMP := 45.0
+const PLACEMENT_ATTEMPTS := 20
+const SPARSE_SINGLES := Vector2i(0, 2)
+const LIGHT_THRESHOLD := 0.2
+const LIGHT_SINGLES := Vector2i(3, 8)
+const BUSY_THRESHOLD := 0.65
+const BUSY_SINGLES := Vector2i(6, 10)
+const BUSY_CLUSTERS := Vector2i(0, 1)
+const DENSE_THRESHOLD := 0.9
+const DENSE_SINGLES := Vector2i(8, 12)
+const DENSE_CLUSTERS := Vector2i(1, 2)
+const WALL_SEGMENT_LENGTH := 1.5
+const WALL_THICKNESS := 0.5
+const WALL_HEIGHT := 1.2
+const WALL_OVERLAP := 0.15
+const OFFSET_META := "track_offset"
+const SIDE_META := "track_side"
 
 @export var obstacles := PackedVector2Array()
 @export var obstacle_size := Vector3(2.5, 1.0, 1.0)
@@ -22,6 +38,8 @@ const CLEAR_AFTER_JUMP := 45.0
 
 var map_obstacles := PackedVector2Array()
 var _obstacle_bodies: Array[StaticBody3D] = []
+var _obstacle_shape: BoxShape3D
+var _obstacle_mesh: BoxMesh
 
 
 static func find_for(node: Node) -> RaceTrackPath:
@@ -69,32 +87,45 @@ func transform_at(offset: float) -> Transform3D:
 
 
 func is_clear(offset: float) -> bool:
-	var length := curve.get_baked_length()
 	var blocked := Array(jumps)
 	for obstacle in obstacles:
 		blocked.append(obstacle.x)
 	for start in blocked:
-		var ahead := fposmod(start - offset, length)
-		if ahead < START_CLEAR_AHEAD or ahead > length - START_CLEAR_BEHIND:
+		if is_near(start, offset, START_CLEAR_AHEAD, START_CLEAR_BEHIND):
 			return false
 	return true
 
-## Sample both edges into solid walls; width stays in metres when course points shrink.
+
+func is_near(point: float, offset: float, ahead: float, behind: float) -> bool:
+	var length := curve.get_baked_length()
+	var gap := fposmod(point - offset, length)
+	return gap < ahead or gap > length - behind
+
+
 func _ready() -> void:
+	_build_walls()
+	_make_obstacle_parts()
+	map_obstacles = obstacles
+	set_obstacles(obstacles)
+	_add_jumps()
+
+
+## Sample both edges into solid walls; width stays in metres when course points shrink.
+func _build_walls() -> void:
 	var walls := StaticBody3D.new()
 	walls.name = "TrackWalls"
 	walls.add_to_group("wall")
 	add_child(walls)
 	var length := curve.get_baked_length()
-	var segments := ceili(length / 1.5)
+	var segments := ceili(length / WALL_SEGMENT_LENGTH)
 	var material := StandardMaterial3D.new()
 	material.albedo_color = Color(0.55, 0.58, 0.62)
 	for side in [-1.0, 1.0]:
 		for index in segments:
 			var a := _edge(length * index / segments, side)
 			var b := _edge(length * (index + 1) / segments, side)
-			var size := Vector3(0.5, 1.2, a.distance_to(b) + 0.15)
-			var pose := Transform3D(Basis.looking_at((b - a).normalized(), Vector3.UP), (a + b) * 0.5 + Vector3.UP * 0.6)
+			var size := Vector3(WALL_THICKNESS, WALL_HEIGHT, a.distance_to(b) + WALL_OVERLAP)
+			var pose := Transform3D(Basis.looking_at((b - a).normalized(), Vector3.UP), (a + b) * 0.5 + Vector3.UP * WALL_HEIGHT * 0.5)
 			var shape := BoxShape3D.new()
 			shape.size = size
 			var collision := CollisionShape3D.new()
@@ -108,9 +139,6 @@ func _ready() -> void:
 			visual.material_override = material
 			visual.transform = pose
 			walls.add_child(visual)
-	map_obstacles = obstacles
-	set_obstacles(obstacles)
-	_add_jumps()
 
 
 func _add_jumps() -> void:
@@ -157,19 +185,19 @@ static func set_solid(body: CollisionObject3D, solid: bool) -> void:
 func random_obstacle_layout(rng: RandomNumberGenerator) -> PackedVector2Array:
 	var layout := PackedVector2Array()
 	var density := rng.randf()
-	var singles := rng.randi_range(0, 2)
+	var singles := rng.randi_range(SPARSE_SINGLES.x, SPARSE_SINGLES.y)
 	var clusters := 0
-	if density >= 0.9:
-		singles = rng.randi_range(8, 12)
-		clusters = rng.randi_range(1, 2)
-	elif density >= 0.65:
-		singles = rng.randi_range(6, 10)
-		clusters = rng.randi_range(0, 1)
-	elif density >= 0.2:
-		singles = rng.randi_range(3, 8)
+	if density >= DENSE_THRESHOLD:
+		singles = rng.randi_range(DENSE_SINGLES.x, DENSE_SINGLES.y)
+		clusters = rng.randi_range(DENSE_CLUSTERS.x, DENSE_CLUSTERS.y)
+	elif density >= BUSY_THRESHOLD:
+		singles = rng.randi_range(BUSY_SINGLES.x, BUSY_SINGLES.y)
+		clusters = rng.randi_range(BUSY_CLUSTERS.x, BUSY_CLUSTERS.y)
+	elif density >= LIGHT_THRESHOLD:
+		singles = rng.randi_range(LIGHT_SINGLES.x, LIGHT_SINGLES.y)
 	var length := curve.get_baked_length()
 	for cluster in clusters:
-		for attempt in 20:
+		for attempt in PLACEMENT_ATTEMPTS:
 			var candidate := PackedVector2Array()
 			var offset := rng.randf() * length
 			var open := LANE if rng.randf() < 0.5 else -LANE
@@ -183,8 +211,8 @@ func random_obstacle_layout(rng: RandomNumberGenerator) -> PackedVector2Array:
 				layout.append_array(candidate)
 				break
 	for single in singles:
-		for attempt in 20:
-			var candidate := PackedVector2Array([Vector2(rng.randf() * length, LANES[rng.randi_range(0, 2)])])
+		for attempt in PLACEMENT_ATTEMPTS:
+			var candidate := PackedVector2Array([Vector2(rng.randf() * length, LANES[rng.randi_range(0, LANES.size() - 1)])])
 			if _fits(candidate, layout):
 				layout.append_array(candidate)
 				break
@@ -197,8 +225,7 @@ func _fits(candidate: PackedVector2Array, layout: PackedVector2Array) -> bool:
 		if obstacle.x < CLEAR_AFTER_START or obstacle.x > length - CLEAR_BEFORE_START:
 			return false
 		for jump in jumps:
-			var ahead := fposmod(jump - obstacle.x, length)
-			if ahead < CLEAR_BEFORE_JUMP or ahead > length - CLEAR_AFTER_JUMP:
+			if is_near(jump, obstacle.x, CLEAR_BEFORE_JUMP, CLEAR_AFTER_JUMP):
 				return false
 		for other in layout:
 			if absf(offset_between(obstacle.x, other.x)) < OBSTACLE_SPACING:
@@ -209,8 +236,8 @@ func _fits(candidate: PackedVector2Array, layout: PackedVector2Array) -> bool:
 func _move_obstacle(body: StaticBody3D, offset: float, side: float) -> void:
 	var forward := direction_at(offset)
 	body.global_transform = Transform3D(Basis.looking_at(-forward, Vector3.UP), center_at(offset) + Vector3.UP.cross(forward).normalized() * side + Vector3.UP * obstacle_size.y * 0.5)
-	body.set_meta("track_offset", offset)
-	body.set_meta("track_side", side)
+	body.set_meta(OFFSET_META, offset)
+	body.set_meta(SIDE_META, side)
 
 
 func add_obstacle(offset: float, side: float) -> StaticBody3D:
@@ -219,24 +246,28 @@ func add_obstacle(offset: float, side: float) -> StaticBody3D:
 	return body
 
 
+func _make_obstacle_parts() -> void:
+	var material := StandardMaterial3D.new()
+	material.albedo_color = Color(0.95, 0.45, 0.1)
+	_obstacle_mesh = BoxMesh.new()
+	_obstacle_mesh.size = obstacle_size
+	_obstacle_mesh.material = material
+	_obstacle_shape = BoxShape3D.new()
+	_obstacle_shape.size = obstacle_size
+
+
 func _new_obstacle() -> StaticBody3D:
 	var body := StaticBody3D.new()
 	body.add_to_group("obstacle")
 	add_child(body)
-	var shape := BoxShape3D.new()
-	shape.size = obstacle_size
 	var collision := CollisionShape3D.new()
-	collision.shape = shape
+	collision.shape = _obstacle_shape
 	body.add_child(collision)
-	var mesh := BoxMesh.new()
-	mesh.size = obstacle_size
-	var material := StandardMaterial3D.new()
-	material.albedo_color = Color(0.95, 0.45, 0.1)
 	var visual := MeshInstance3D.new()
-	visual.mesh = mesh
-	visual.material_override = material
+	visual.mesh = _obstacle_mesh
 	body.add_child(visual)
 	return body
+
 
 func _edge(offset: float, side: float) -> Vector3:
 	var tangent := direction_at(offset)

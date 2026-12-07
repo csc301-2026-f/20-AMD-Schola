@@ -4,10 +4,7 @@ extends Control
 const STEPS_PER_POINT := 256
 const SMOOTHING := 0.1
 const PLOT := Rect2(16.0, 44.0, 208.0, 64.0)
-const LINE := Color(0.3, 0.85, 0.4)
-const MUTED := Color(1.0, 1.0, 1.0, 0.7)
 const BASELINE := Color(1.0, 1.0, 1.0, 0.25)
-const PANEL: StyleBoxFlat = preload("res://examples/race_track/scenes/hud_panel.tres")
 
 @export var environment_path: NodePath
 @onready var environment: RaceTrackEnvironment = get_node(environment_path)
@@ -34,8 +31,7 @@ func _on_step_rewarded(reward: float) -> void:
 
 func _draw() -> void:
 	var font := get_theme_default_font()
-	draw_style_box(PANEL, Rect2(Vector2.ZERO, size))
-	draw_string(font, Vector2(14.0, 26.0), "REWARD PER SECOND", HORIZONTAL_ALIGNMENT_LEFT, -1.0, 14, MUTED)
+	RaceTrackHud.draw_panel(self, "REWARD PER SECOND")
 	var lowest := 0.0
 	var highest := 1.0
 	for point in points:
@@ -43,8 +39,8 @@ func _draw() -> void:
 		highest = maxf(highest, point)
 	var zero := remap(0.0, lowest, highest, PLOT.end.y, PLOT.position.y)
 	draw_line(Vector2(PLOT.position.x, zero), Vector2(PLOT.end.x, zero), BASELINE, 1.0)
-	draw_string(font, Vector2(PLOT.position.x, 128.0), "0", HORIZONTAL_ALIGNMENT_LEFT, -1.0, 12, MUTED)
-	draw_string(font, Vector2(PLOT.position.x, 128.0), "%d steps" % _steps, HORIZONTAL_ALIGNMENT_RIGHT, PLOT.size.x, 12, MUTED)
+	draw_string(font, Vector2(PLOT.position.x, 128.0), "0", HORIZONTAL_ALIGNMENT_LEFT, -1.0, 12, RaceTrackHud.MUTED)
+	draw_string(font, Vector2(PLOT.position.x, 128.0), "%d steps" % _steps, HORIZONTAL_ALIGNMENT_RIGHT, PLOT.size.x, 12, RaceTrackHud.MUTED)
 	if points.is_empty():
 		return
 	draw_string(font, Vector2(PLOT.position.x, 26.0), "%.1f" % points[-1], HORIZONTAL_ALIGNMENT_RIGHT, PLOT.size.x, 16)
@@ -53,5 +49,5 @@ func _draw() -> void:
 		var along := index / maxf(points.size() - 1.0, 1.0)
 		line.append(Vector2(lerpf(PLOT.position.x, PLOT.end.x, along), remap(points[index], lowest, highest, PLOT.end.y, PLOT.position.y)))
 	if line.size() > 1:
-		draw_polyline(line, LINE, 2.0, true)
-	draw_circle(line[-1], 4.0, LINE)
+		draw_polyline(line, RaceTrackHud.GREEN, 2.0, true)
+	draw_circle(line[-1], 4.0, RaceTrackHud.GREEN)

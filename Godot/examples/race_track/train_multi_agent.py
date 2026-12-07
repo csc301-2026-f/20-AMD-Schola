@@ -11,6 +11,8 @@ from schola.scripts.launch import main as schola
 
 POLICY = Path(__file__).resolve().parent / "policies" / "race_track.onnx"
 AGENT_TYPE = "race_car"
+HOST = "127.0.0.1"
+TRAIN_BATCH_SIZE = 2048
 LOG_STD = -1.5
 SCRATCH = ["--fcnet-hiddens", "64", "64", "--learning-rate", "0.0003"]
 PRETRAINED = [
@@ -97,11 +99,11 @@ def main():
         "--timesteps",
         str(args.steps),
         "--train-batch-size-per-learner",
-        "2048",
+        str(TRAIN_BATCH_SIZE),
         *(PRETRAINED if args.pretrained else SCRATCH),
         "editor",
         "--url",
-        "127.0.0.1",
+        HOST,
         "--port",
         str(args.port),
     ]

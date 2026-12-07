@@ -237,12 +237,12 @@ The training and inference scenes show the agent's latest action in the bottom-l
 
 | File | Contents | AMD's equivalent |
 |---|---|---|
-| `scenes/race_track.tscn` | Ground, track curve, road, embankment and obstacle positions | The track and road in each map |
+| `scenes/race_track.tscn` | Ground, sky and sun, track curve, road, embankment and obstacle positions | The track and road in each map |
 | `scenes/car.tscn` | The car, its wheels and camera, and its `ScholaAgent` | `RaceTrackAgent`, a `SportsCar` |
 | `scenes/race_track_train.tscn` | Track, a `ScholaEnvironment` with the car, and `ScholaTrainingConnector` | `Maps/RaceTrackTrain` |
 | `scenes/race_track_inference.tscn` | Track, car and `ScholaInferenceStepper` | `Maps/RaceTrackInference` |
 | `scenes/race_track_multi_agent_train.tscn`, `scenes/race_track_multi_agent_pretrained.tscn` | Three cars in one `ScholaEnvironment`, from scratch or from the committed policy | None |
-| `scenes/component_demo.tscn`, `scripts/component_demo.gd`, `scenes/hud_panel.tres` | Keyboard controller, live component HUD and its panel style | Local inspection |
+| `scenes/component_demo.tscn`, `scripts/component_demo.gd` | Keyboard controller and live component HUD | Local inspection |
 | `scenes/action_display.tscn`, `scripts/action_display.gd` | On-screen steering wheel, pedals and speed | None |
 | `scripts/race_track_agent.gd` | Placement and reset of the composed agent | `RaceTrackAgent` |
 | `scripts/race_track_environment.gd` | Reset, reward and episode end | `RaceTrackEnvironment` |
@@ -256,6 +256,7 @@ The training and inference scenes show the agent's latest action in the bottom-l
 | `scripts/car_spawner.gd` | + and - in the inference scene | None |
 | `scripts/obstacle_dropper.gd` | Dropping and removing obstacles with the mouse | None |
 | `scripts/reward_chart.gd` | The training scenes' reward chart | None |
+| `scripts/race_track_hud.gd`, `scenes/hud_panel.tres` | Panel style, colours and title shared by the on-screen panels | None |
 | `scripts/editor_trainer.gd` | Starts `train.py` when the training scene runs from the editor | None |
 | `scripts/multi_agent_environment.gd`, `scripts/multi_agent_trainer.gd`, `scripts/multi_agent_status.gd` | Per-car rewards and endings, editor training and on-screen rewards of the three-car scenes | None |
 | `demo_check.gd` | Python-free policy scoring | None |

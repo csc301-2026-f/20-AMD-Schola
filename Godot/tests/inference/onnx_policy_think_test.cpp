@@ -5,14 +5,12 @@
 #include "core/spaces/space.h"
 #include "inference/onnx_policy.h"
 #include "inference/onnx_policy_state.h"
-#include "test_fixtures_path.h"
+#include "test_helpers.h"
 
 #include <catch_amalgamated.hpp>
 
 #include <cmath>
 #include <cstdint>
-#include <fstream>
-#include <iterator>
 #include <limits>
 #include <memory>
 #include <string>
@@ -21,26 +19,11 @@
 
 using Catch::Matchers::ContainsSubstring;
 using namespace schola;
+using schola::testing::box;
+using schola::testing::definition;
+using schola::testing::load_fixture;
 
 namespace {
-
-Status load(OnnxPolicy &r_policy, const std::string &p_name) {
-	std::ifstream file(std::string(SCHOLA_TEST_FIXTURES_DIR) + "/" + p_name, std::ios::binary);
-	REQUIRE(file.is_open());
-	std::vector<uint8_t> bytes((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
-	return r_policy.load_model(bytes.data(), bytes.size(), p_name);
-}
-
-Space box(int32_t p_size, float p_bound = 10.0f) {
-	return Space(BoxSpace{ std::vector<float>(p_size, -p_bound), std::vector<float>(p_size, p_bound), { p_size } });
-}
-
-InteractionDefinition definition(Space p_observation, Space p_action) {
-	InteractionDefinition result;
-	result.observation_space = std::move(p_observation);
-	result.action_space = std::move(p_action);
-	return result;
-}
 
 struct Fixture {
 	OnnxPolicy policy;
@@ -48,7 +31,7 @@ struct Fixture {
 	Point action;
 
 	Fixture(const std::string &p_model, const InteractionDefinition &p_definition) {
-		REQUIRE(load(policy, p_model).is_ok());
+		REQUIRE(load_fixture(policy, p_model).is_ok());
 		Status status = policy.init(p_definition);
 		INFO(status.get_message());
 		REQUIRE(status.is_ok());
@@ -189,7 +172,7 @@ TEST_CASE("think preserves representable integer actions", "[inference][regressi
 TEST_CASE("init rejects spaces that do not fit the model", "[inference]") {
 	OnnxPolicy policy;
 	REQUIRE(policy.init(definition(box(3), box(3))).get_code() == StatusCode::FAILED_PRECONDITION);
-	REQUIRE(load(policy, "box_scale.onnx").is_ok());
+	REQUIRE(load_fixture(policy, "box_scale.onnx").is_ok());
 
 	Status wrong_size = policy.init(definition(box(2), box(3)));
 	REQUIRE(wrong_size.get_code() == StatusCode::INCOMPATIBLE);
@@ -199,7 +182,7 @@ TEST_CASE("init rejects spaces that do not fit the model", "[inference]") {
 	REQUIRE(wrong_kind.get_code() == StatusCode::INCOMPATIBLE);
 	REQUIRE_FALSE(policy.is_ready());
 
-	REQUIRE(load(policy, "dict_obs.onnx").is_ok());
+	REQUIRE(load_fixture(policy, "dict_obs.onnx").is_ok());
 	Status missing_key = policy.init(definition(Space(DictSpace{ { { "a", box(2) } } }), box(3)));
 	REQUIRE(missing_key.get_code() == StatusCode::INCOMPATIBLE);
 	REQUIRE_THAT(missing_key.get_message(), ContainsSubstring("'b' has no matching observation"));
@@ -261,7 +244,7 @@ TEST_CASE("think accepts any state that fits the model", "[inference]") {
 
 TEST_CASE("think rejects a state created before the model was reloaded", "[inference]") {
 	Fixture fixture("counter.onnx", definition(box(1), box(2)));
-	REQUIRE(load(fixture.policy, "counter_seq_declared.onnx").is_ok());
+	REQUIRE(load_fixture(fixture.policy, "counter_seq_declared.onnx").is_ok());
 	REQUIRE(fixture.policy.init(definition(box(1), box(2))).is_ok());
 
 	Status status = fixture.think(Point(BoxPoint{ { 0.0f } }));

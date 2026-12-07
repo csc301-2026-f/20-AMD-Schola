@@ -7,7 +7,6 @@
 #include "core/environment/interaction_definition.h"
 #include "core/spaces/point.h"
 
-#include <cstdint>
 #include <vector>
 
 namespace schola::testing {

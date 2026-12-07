@@ -2,16 +2,10 @@
 
 #pragma once
 
-#include "core/environment/agent.h"
-#include "core/environment/interaction_definition.h"
-
-// Dependency on US4
-#if !__has_include("core/common/types.h")
-#error "US1 needs the shared AgentId type from core/common/types.h"
-#endif
-
 #include "core/common/status.h"
 #include "core/common/types.h"
+#include "core/environment/agent.h"
+#include "core/environment/interaction_definition.h"
 #include "core/spaces/point.h"
 
 #include <cstdint>

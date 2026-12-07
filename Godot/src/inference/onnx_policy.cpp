@@ -360,7 +360,7 @@ Status write_observation(Binding &r_binding, const Point &p_point) {
 	return Status::ok();
 }
 
-Status read_integer(const Binding &p_binding, size_t p_index, int32_t &r_value) {
+Status read_action_integer(const Binding &p_binding, size_t p_index, int32_t &r_value) {
 	const int64_t value = p_binding.element_type == ONNX_TENSOR_ELEMENT_DATA_TYPE_INT64
 			? read_raw<int64_t>(p_binding.buffer, p_index)
 			: read_raw<int32_t>(p_binding.buffer, p_index);
@@ -380,11 +380,11 @@ Status read_action(const Binding &p_binding, Point &r_point) {
 		return Status::ok();
 	}
 	if (DiscretePoint *discrete = r_point.get_if<DiscretePoint>(); discrete && p_binding.kind == SpaceKind::DISCRETE) {
-		return read_integer(p_binding, 0, discrete->value);
+		return read_action_integer(p_binding, 0, discrete->value);
 	}
 	if (MultiDiscretePoint *multi_discrete = r_point.get_if<MultiDiscretePoint>(); multi_discrete && p_binding.kind == SpaceKind::MULTI_DISCRETE && multi_discrete->values.size() == p_binding.element_count) {
 		for (size_t i = 0; i < multi_discrete->values.size(); ++i) {
-			Status status = read_integer(p_binding, i, multi_discrete->values[i]);
+			Status status = read_action_integer(p_binding, i, multi_discrete->values[i]);
 			if (!status.is_ok()) {
 				return status;
 			}
@@ -767,6 +767,33 @@ struct OnnxPolicy::Impl {
 		}
 		return Status::ok();
 	}
+
+	Status check_state(PolicyState &p_state, const std::string &p_context, OnnxPolicyState *&r_state) const {
+		bool fits = false;
+		if (states.empty()) {
+			r_state = nullptr;
+			fits = dynamic_cast<EmptyPolicyState *>(&p_state) != nullptr;
+		} else {
+			r_state = dynamic_cast<OnnxPolicyState *>(&p_state);
+			fits = r_state != nullptr;
+		}
+		if (!fits) {
+			return Status::error(StatusCode::INVALID_ARGUMENT, p_context + "the state does not fit this model; create it with create_initial_state()");
+		}
+		if (r_state == nullptr) {
+			return Status::ok();
+		}
+		const std::vector<OnnxPolicyState::Buffer> &buffers = r_state->get_buffers();
+		bool matches = buffers.size() == states.size();
+		for (size_t i = 0; matches && i < buffers.size(); ++i) {
+			const StateLayout &layout = states[i];
+			matches = buffers[i].state_size == layout.state_size && buffers[i].sequence_length == sequence_length(layout);
+		}
+		if (!matches) {
+			return Status::error(StatusCode::INVALID_ARGUMENT, p_context + "the state no longer matches the model; create a new state after reloading");
+		}
+		return Status::ok();
+	}
 };
 
 OnnxPolicy::OnnxPolicy() :
@@ -900,22 +927,8 @@ Status OnnxPolicy::think(const Point &p_observation, PolicyState &p_state, Point
 	}
 	const std::string context = "think(" + impl->model_name + "): ";
 	OnnxPolicyState *state = nullptr;
-	if (is_recurrent()) {
-		state = dynamic_cast<OnnxPolicyState *>(&p_state);
-		if (state == nullptr) {
-			return Status::error(StatusCode::INVALID_ARGUMENT, context + "the state does not fit this model; create it with create_initial_state()");
-		}
-		const std::vector<OnnxPolicyState::Buffer> &buffers = state->get_buffers();
-		bool matches = buffers.size() == impl->states.size();
-		for (size_t i = 0; matches && i < buffers.size(); ++i) {
-			const StateLayout &layout = impl->states[i];
-			matches = buffers[i].state_size == layout.state_size && buffers[i].sequence_length == impl->sequence_length(layout);
-		}
-		if (!matches) {
-			return Status::error(StatusCode::INVALID_ARGUMENT, context + "the state no longer matches the model; create a new state after reloading");
-		}
-	} else if (dynamic_cast<EmptyPolicyState *>(&p_state) == nullptr) {
-		return Status::error(StatusCode::INVALID_ARGUMENT, context + "the state does not fit this model; create it with create_initial_state()");
+	if (Status status = impl->check_state(p_state, context, state); !status.is_ok()) {
+		return status;
 	}
 
 	for (Binding &binding : impl->observations) {

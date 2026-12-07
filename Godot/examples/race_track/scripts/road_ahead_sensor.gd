@@ -24,16 +24,18 @@ func _observe() -> Variant:
 		return null
 	var length := track.curve.get_baked_length()
 	var here := track.progress_of(car.global_position)
-	var values := PackedFloat32Array([1.0, 1.0, 1.0])
+	var values := PackedFloat32Array()
+	values.resize(RaceTrackPath.LANES.size())
+	values.fill(1.0)
 	for node in get_tree().get_nodes_in_group("obstacle"):
 		var body := node as CollisionObject3D
 		if body == null or body == car or not track.is_ancestor_of(body) or not body.visible or body.collision_layer == 0:
 			continue
-		var offset: float = body.get_meta("track_offset", 0.0)
+		var offset: float = body.get_meta(RaceTrackPath.OFFSET_META, 0.0)
 		var ahead := fposmod(offset - here, length)
 		if ahead > view_distance:
 			continue
-		var side: float = body.get_meta("track_side", 0.0)
+		var side: float = body.get_meta(RaceTrackPath.SIDE_META, 0.0)
 		for lane in RaceTrackPath.LANES.size():
 			if absf(side - RaceTrackPath.LANES[lane]) < LANE_HALF_WIDTH:
 				values[lane] = minf(values[lane], ahead / view_distance)

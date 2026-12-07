@@ -11,21 +11,21 @@ const SWITCHER_MODELS: Array[String] = [
 ]
 const EXPORTED_MODEL := "res://tests/inference/fixtures/schola_ppo_race_car.onnx"
 
+var _failures: Array[String] = []
+
 
 func test_inference_scene_drives_the_car_with_a_schola_exported_policy() -> void:
-	var scene: Node = auto_free(load(SCENE).instantiate())
+	var scene := _new_scene()
 	var stepper: ScholaInferenceStepper = scene.get_node("InferenceStepper")
 	assert_str(stepper.policy.model_path).is_equal(TRAINED_MODEL)
 
-	_use_exported_model(scene)
+	_open(scene)
 	var policy: ScholaOnnxPolicy = stepper.policy
-	var failures := _collect_failures([stepper])
-	add_child(scene)
 
 	await _wait_physics_frames(60)
 	var car: VehicleBody3D = scene.get_node("Car")
 	var agent: ScholaAgent = scene.get_node("Car/Agent")
-	assert_array(failures).is_empty()
+	assert_array(_failures).is_empty()
 	assert_bool(policy.is_initialized()).is_true()
 	assert_array(Array(stepper.get_configuration_errors())).is_empty()
 	assert_array(Array(agent.get_configuration_errors())).is_empty()
@@ -37,27 +37,25 @@ func test_inference_scene_drives_the_car_with_a_schola_exported_policy() -> void
 
 
 func test_inference_scene_shows_the_actions_the_policy_chose() -> void:
-	var scene: Node = auto_free(load(SCENE).instantiate())
-	_use_exported_model(scene)
-	add_child(scene)
+	var scene := _open(_new_scene())
 
 	await _wait_physics_frames(60)
 	var controls: RaceTrackControls = scene.get_node("Car/Agent/Controls")
 	assert_object(scene.get_node("ActionDisplay").controls).is_same(controls)
 	assert_object(scene.get_node("ActionDisplay").car).is_same(scene.get_node("Car"))
-	assert_float(absf(controls.action[0]) + absf(controls.action[1])).is_greater(0.0)
+	assert_bool(_is_driving(controls)).is_true()
 
 
 func test_model_switcher_changes_model_in_place_and_r_restarts_the_car() -> void:
-	var scene: Node = auto_free(load(SCENE).instantiate())
+	var scene := _new_scene()
 	var switcher: Node = scene.get_node("ModelSwitcher")
 	var models: Array[String] = []
-	for path in switcher.stepper_paths:
-		models.append((switcher.get_node(path) as ScholaInferenceStepper).policy.model_path)
+	for stepper in _steppers(scene):
+		models.append(stepper.policy.model_path)
 	assert_array(models).contains_exactly(SWITCHER_MODELS)
 
-	var steppers := _use_exported_model(scene)
-	add_child(scene)
+	_open(scene)
+	var steppers := _steppers(scene)
 	assert_array(steppers.map(func(stepper: ScholaInferenceStepper) -> bool: return stepper.enabled)).contains_exactly([false, false, false, true])
 
 	assert_str(switcher.text).contains(switcher.names[3])
@@ -82,10 +80,7 @@ func test_model_switcher_changes_model_in_place_and_r_restarts_the_car() -> void
 
 
 func test_plus_adds_a_driving_car_ahead_and_minus_removes_the_last_added() -> void:
-	var scene: Node = auto_free(load(SCENE).instantiate())
-	var steppers := _use_exported_model(scene)
-	var failures := _collect_failures(steppers)
-	add_child(scene)
+	var scene := _open(_new_scene())
 	var spawner: Node = scene.get_node("CarSpawner")
 	var agent: RaceTrackAgent = scene.get_node("Car/Agent")
 	var track := agent.track
@@ -103,9 +98,9 @@ func test_plus_adds_a_driving_car_ahead_and_minus_removes_the_last_added() -> vo
 	assert_object(get_viewport().get_camera_3d()).is_same(scene.get_node("Car/Camera"))
 
 	await _wait_physics_frames(60)
-	assert_array(failures).is_empty()
+	assert_array(_failures).is_empty()
 	for added: RaceTrackAgent in [first, second]:
-		assert_float(absf(added.controls.action[0]) + absf(added.controls.action[1])).is_greater(0.0)
+		assert_bool(_is_driving(added.controls)).is_true()
 
 	await _press_and_step(KEY_MINUS)
 	assert_array(spawner.added).contains_exactly([first])
@@ -115,13 +110,11 @@ func test_plus_adds_a_driving_car_ahead_and_minus_removes_the_last_added() -> vo
 	assert_array(spawner.added).is_empty()
 	assert_bool(is_instance_valid(first)).is_false()
 	assert_bool(is_instance_valid(agent)).is_true()
-	assert_array(failures).is_empty()
+	assert_array(_failures).is_empty()
 
 
 func test_an_added_car_avoids_obstacles_and_r_lines_the_cars_up() -> void:
-	var scene: Node = auto_free(load(SCENE).instantiate())
-	_use_exported_model(scene)
-	add_child(scene)
+	var scene := _open(_new_scene())
 	var spawner: Node = scene.get_node("CarSpawner")
 	var agent: RaceTrackAgent = scene.get_node("Car/Agent")
 	var track := agent.track
@@ -141,10 +134,7 @@ func test_an_added_car_avoids_obstacles_and_r_lines_the_cars_up() -> void:
 
 
 func test_h_hides_and_shows_the_rays_of_every_car() -> void:
-	var scene: Node = auto_free(load(SCENE).instantiate())
-	_use_exported_model(scene)
-	var failures := _collect_failures([scene.get_node("InferenceStepper")])
-	add_child(scene)
+	var scene := _open(_new_scene())
 	var agent: RaceTrackAgent = scene.get_node("Car/Agent")
 	var spawner: Node = scene.get_node("CarSpawner")
 	await get_tree().physics_frame
@@ -161,14 +151,12 @@ func test_h_hides_and_shows_the_rays_of_every_car() -> void:
 	await _press_and_step(KEY_H)
 	for shown: RaceTrackAgent in [agent, spawner.added[0], spawner.added[1]]:
 		assert_bool(_shows_rays(shown)).is_true()
-	assert_array(failures).is_empty()
+	assert_array(_failures).is_empty()
 
 
 func test_m_hands_the_car_to_the_keyboard_and_back_to_the_ai() -> void:
-	var scene: Node = auto_free(load(SCENE).instantiate())
-	var steppers := _use_exported_model(scene)
-	var failures := _collect_failures(steppers)
-	add_child(scene)
+	var scene := _open(_new_scene())
+	var steppers := _steppers(scene)
 	var agent: RaceTrackAgent = scene.get_node("Car/Agent")
 	var driver: Label = scene.get_node("ManualDriver")
 	var switcher: Label = scene.get_node("ModelSwitcher")
@@ -199,19 +187,17 @@ func test_m_hands_the_car_to_the_keyboard_and_back_to_the_ai() -> void:
 	assert_bool(steppers[1].enabled).is_true()
 	for stepper in steppers:
 		assert_int(stepper.remove_agent(agent)).is_equal(0)
-	assert_float(absf(added.controls.action[0]) + absf(added.controls.action[1])).is_greater(0.0)
+	assert_bool(_is_driving(added.controls)).is_true()
 	assert_array(Array(agent.controls.action)).contains_exactly([0.0, 0.0])
 
 	await _press_and_step(KEY_M)
 	assert_bool(driver.visible).is_false()
-	assert_float(absf(agent.controls.action[0]) + absf(agent.controls.action[1])).is_greater(0.0)
-	assert_array(failures).is_empty()
+	assert_bool(_is_driving(agent.controls)).is_true()
+	assert_array(_failures).is_empty()
 
 
 func test_clicking_drops_an_obstacle_ahead_in_that_lane() -> void:
-	var scene: Node = auto_free(load(SCENE).instantiate())
-	_use_exported_model(scene)
-	add_child(scene)
+	var scene := _open(_new_scene())
 	var dropper: Node = scene.get_node("ObstacleDropper")
 	var car: VehicleBody3D = scene.get_node("Car")
 	var track: RaceTrackPath = scene.get_node("Car/Agent").track
@@ -228,25 +214,23 @@ func test_clicking_drops_an_obstacle_ahead_in_that_lane() -> void:
 	var offset := track.progress_of(body.global_position)
 	assert_float(offset - track.progress_of(car.global_position)).is_between(45.0, 60.0)
 	var left := Vector3.UP.cross(track.direction_at(offset)).normalized()
-	assert_float((body.global_position - track.center_at(offset)).dot(left)).is_equal_approx(2.5, 0.1)
+	assert_float((body.global_position - track.center_at(offset)).dot(left)).is_equal_approx(RaceTrackPath.LANE, 0.1)
 	assert_float(body.global_position.y - track.center_at(offset).y).is_equal_approx(0.5, 0.05)
 
 	dropper.drop(0.0)
 	assert_int(dropper.dropped.size()).is_equal(2)
-	assert_float(dropper.dropped[1].offset - dropper.dropped[0].offset).is_greater_equal(25.0)
+	assert_float(dropper.dropped[1].offset - dropper.dropped[0].offset).is_greater_equal(RaceTrackPath.OBSTACLE_SPACING)
 
 	await _press(KEY_R)
 	assert_array(dropper.dropped).is_empty()
 
 
 func test_right_click_and_delete_remove_dropped_obstacles() -> void:
-	var scene: Node = auto_free(load(SCENE).instantiate())
-	_use_exported_model(scene)
-	add_child(scene)
+	var scene := _open(_new_scene())
 	var dropper: Node = scene.get_node("ObstacleDropper")
 	await get_tree().physics_frame
-	dropper.drop(2.5)
-	dropper.drop(-2.5)
+	dropper.drop(RaceTrackPath.LANE)
+	dropper.drop(-RaceTrackPath.LANE)
 	dropper.drop(0.0)
 	var first: StaticBody3D = dropper.dropped[0].body
 	var first_id := first.get_instance_id()
@@ -264,9 +248,7 @@ func test_right_click_and_delete_remove_dropped_obstacles() -> void:
 
 
 func test_removed_map_obstacle_comes_back_with_r() -> void:
-	var scene: Node = auto_free(load(SCENE).instantiate())
-	_use_exported_model(scene)
-	add_child(scene)
+	var scene := _open(_new_scene())
 	var dropper: Node = scene.get_node("ObstacleDropper")
 	var track: RaceTrackPath = scene.get_node("Car/Agent").track
 	await get_tree().physics_frame
@@ -287,11 +269,8 @@ func test_removed_map_obstacle_comes_back_with_r() -> void:
 
 
 func test_a_hidden_obstacle_does_not_block_the_car() -> void:
-	var scene: Node = auto_free(load(SCENE).instantiate())
-	var steppers := _use_exported_model(scene)
-	add_child(scene)
-	for stepper in steppers:
-		stepper.enabled = false
+	var scene := _open(_new_scene())
+	_stop_ai(scene)
 	var agent: RaceTrackAgent = scene.get_node("Car/Agent")
 	var car := agent.car
 	car.contact_monitor = true
@@ -310,11 +289,8 @@ func test_a_hidden_obstacle_does_not_block_the_car() -> void:
 
 
 func test_brake_lights_turn_on_only_while_braking() -> void:
-	var scene: Node = auto_free(load(SCENE).instantiate())
-	var steppers := _use_exported_model(scene)
-	add_child(scene)
-	for stepper in steppers:
-		stepper.enabled = false
+	var scene := _open(_new_scene())
+	_stop_ai(scene)
 	var car: VehicleBody3D = scene.get_node("Car")
 	var controls: RaceTrackControls = scene.get_node("Car/Agent/Controls")
 	var lights: Node = car.get_node("BrakeLights")
@@ -337,17 +313,14 @@ func test_brake_lights_turn_on_only_while_braking() -> void:
 
 
 func test_road_ahead_sensor_reports_the_nearest_obstacle_in_each_lane() -> void:
-	var scene: Node = auto_free(load(SCENE).instantiate())
-	var steppers := _use_exported_model(scene)
-	add_child(scene)
-	for stepper in steppers:
-		stepper.enabled = false
+	var scene := _open(_new_scene())
+	_stop_ai(scene)
 	await get_tree().physics_frame
 	var agent: RaceTrackAgent = scene.get_node("Car/Agent")
 	var sensor: RaceTrackRoadAheadSensor = agent.get_node("RoadAhead")
 	var track := agent.track
 	var here := track.progress_of(agent.car.global_position)
-	track.set_obstacles(PackedVector2Array([Vector2(here + 30.0, 2.5), Vector2(here + 45.0, 0.0), Vector2(here + 90.0, -2.5)]))
+	track.set_obstacles(PackedVector2Array([Vector2(here + 30.0, RaceTrackPath.LANE), Vector2(here + 45.0, 0.0), Vector2(here + 90.0, -RaceTrackPath.LANE)]))
 	var values: PackedFloat32Array = sensor._observe()
 	assert_float(values[0]).is_equal_approx(0.5, 0.02)
 	assert_float(values[1]).is_equal_approx(0.75, 0.02)
@@ -359,6 +332,33 @@ func test_road_ahead_sensor_reports_the_nearest_obstacle_in_each_lane() -> void:
 			dropper.remove(child)
 	values = sensor._observe()
 	assert_float(values[0]).is_equal(1.0)
+
+
+func _new_scene() -> Node:
+	return auto_free(load(SCENE).instantiate())
+
+
+func _open(scene: Node) -> Node:
+	_failures = _collect_failures(_use_exported_model(scene))
+	add_child(scene)
+	return scene
+
+
+func _steppers(scene: Node) -> Array[ScholaInferenceStepper]:
+	var steppers: Array[ScholaInferenceStepper] = []
+	var switcher: Node = scene.get_node("ModelSwitcher")
+	for path in switcher.stepper_paths:
+		steppers.append(switcher.get_node(path))
+	return steppers
+
+
+func _stop_ai(scene: Node) -> void:
+	for stepper in _steppers(scene):
+		stepper.enabled = false
+
+
+func _is_driving(controls: RaceTrackControls) -> bool:
+	return absf(controls.action[0]) + absf(controls.action[1]) > 0.0
 
 
 func _shows_rays(agent: RaceTrackAgent) -> bool:
@@ -412,12 +412,9 @@ func _press(keycode: Key) -> void:
 
 
 func _use_exported_model(scene: Node) -> Array[ScholaInferenceStepper]:
-	var steppers: Array[ScholaInferenceStepper] = []
-	var switcher: Node = scene.get_node("ModelSwitcher")
-	for path in switcher.stepper_paths:
-		var stepper: ScholaInferenceStepper = switcher.get_node(path)
+	var steppers := _steppers(scene)
+	for stepper in steppers:
 		var policy := ScholaOnnxPolicy.new()
 		policy.model_path = EXPORTED_MODEL
 		stepper.policy = policy
-		steppers.append(stepper)
 	return steppers

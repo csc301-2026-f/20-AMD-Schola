@@ -38,7 +38,7 @@ func add() -> void:
 	var offset := _next_free_offset(added)
 	if offset < 0.0:
 		return
-	var car: VehicleBody3D = car_scene.instantiate()
+	var car: ArcadeVehicle = car_scene.instantiate()
 	var paint := StandardMaterial3D.new()
 	paint.albedo_color = PAINTS[added.size() % PAINTS.size()]
 	for part in ["Body", "Cabin"]:
@@ -78,12 +78,10 @@ func _next_free_offset(others: Array[RaceTrackAgent]) -> float:
 
 func _is_clear(offset: float, others: Array[RaceTrackAgent]) -> bool:
 	var track := agent.track
-	var length := track.curve.get_baked_length()
 	if not track.is_clear(offset):
 		return false
 	for body in get_tree().get_nodes_in_group("obstacle"):
-		var ahead := fposmod(body.get_meta("track_offset", 0.0) - offset, length)
-		if body.visible and (ahead < CLEAR_AHEAD or ahead > length - CLEAR_BEHIND):
+		if body.visible and track.is_near(body.get_meta(RaceTrackPath.OFFSET_META, 0.0), offset, CLEAR_AHEAD, CLEAR_BEHIND):
 			return false
 	for other in others:
 		if absf(track.offset_between(offset, track.progress_of(other.car.global_position))) < SPACING:

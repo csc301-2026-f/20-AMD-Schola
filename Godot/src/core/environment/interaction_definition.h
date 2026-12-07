@@ -2,11 +2,6 @@
 
 #pragma once
 
-// Dependency on US2
-#if !__has_include("core/spaces/space.h")
-#error "US1 needs the Space type from core/spaces/space.h"
-#endif
-
 #include "core/spaces/space.h"
 
 #include <string>

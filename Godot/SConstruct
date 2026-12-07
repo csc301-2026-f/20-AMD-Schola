@@ -109,6 +109,10 @@ def objects_in(directory, builder, sources, suffix):
 
 
 def use_onnxruntime(target_environment, install_directory):
+    # SCons configures unselected builders too. Core-only invocations must not
+    # probe or install dependencies belonging to runtime and inference targets.
+    if core_tests_only:
+        return []
     if not (ONNXRUNTIME_DIR / "include" / "onnxruntime_c_api.h").is_file():
         print("ONNX Runtime is missing. Run: python tools/setup_onnxruntime.py")
         sys.exit(1)
@@ -300,8 +304,19 @@ def requires_grpc(target):
     return not target.name.startswith(("libschola.", "schola."))
 
 
+def is_core_test_target(target):
+    target = Path(str(target).replace("\\", "/"))
+    return target.as_posix() == "unit_tests" or target.name in (
+        "schola_core_tests",
+        "schola_core_tests.exe",
+    )
+
+
 # SCons evaluates every builder before selecting requested targets. Avoid
 # configuring transport dependencies when only independent targets are requested.
+core_tests_only = bool(COMMAND_LINE_TARGETS) and all(
+    is_core_test_target(target) for target in COMMAND_LINE_TARGETS
+)
 grpc_enabled = not COMMAND_LINE_TARGETS or any(
     requires_grpc(target) for target in COMMAND_LINE_TARGETS
 )

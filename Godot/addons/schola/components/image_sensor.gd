@@ -67,13 +67,20 @@ func _image_values(image: Image, indices: PackedInt32Array) -> PackedFloat32Arra
 		_report_readback_format(image.get_format())
 		return values
 	readback_error = ""
-	values.resize(indices.size() * width * height)
-	var offset := 0
+	# Decode in the engine instead of calling get_pixel() per value. RGBAF holds
+	# the same floats as get_pixel(), including alpha 1.0 for RGB8.
+	var rgba := image.duplicate() as Image
+	rgba.clear_mipmaps()
+	rgba.convert(Image.FORMAT_RGBAF)
+	var data := rgba.get_data()
 	for channel in indices:
-		for y in height:
-			for x in width:
-				values[offset] = image.get_pixel(x, y)[channel]
-				offset += 1
+		# RGBAF pixels are four 4-byte floats. Dropping the first 4 * channel
+		# bytes moves this channel into red, and FORMAT_RF keeps only red.
+		var shifted := data.slice(4 * channel)
+		shifted.resize(data.size())
+		var plane := Image.create_from_data(width, height, false, Image.FORMAT_RGBAF, shifted)
+		plane.convert(Image.FORMAT_RF)
+		values.append_array(plane.get_data().to_float32_array())
 	return values
 
 func _report_readback_format(format: int) -> void:

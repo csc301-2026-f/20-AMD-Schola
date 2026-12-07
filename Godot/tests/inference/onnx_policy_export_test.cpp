@@ -5,12 +5,12 @@
 #include "core/spaces/space.h"
 #include "inference/onnx_policy.h"
 #include "test_fixtures_path.h"
+#include "test_helpers.h"
 
 #include <catch_amalgamated.hpp>
 
 #include <cstdint>
 #include <fstream>
-#include <iterator>
 #include <memory>
 #include <sstream>
 #include <string>
@@ -18,6 +18,9 @@
 #include <vector>
 
 using namespace schola;
+using schola::testing::box;
+using schola::testing::definition;
+using schola::testing::read_fixture;
 
 namespace {
 
@@ -53,21 +56,12 @@ Expected read_expected(const std::string &p_name) {
 }
 
 void load_and_init(OnnxPolicy &r_policy, const std::string &p_name, Space p_observation, Space p_action) {
-	std::ifstream file(std::string(SCHOLA_TEST_FIXTURES_DIR) + "/" + p_name + ".onnx", std::ios::binary);
-	REQUIRE(file.is_open());
-	std::vector<uint8_t> bytes((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
+	const std::vector<uint8_t> bytes = read_fixture(p_name + ".onnx");
 	REQUIRE(r_policy.load_model(bytes.data(), bytes.size(), p_name).is_ok());
 
-	InteractionDefinition definition;
-	definition.observation_space = std::move(p_observation);
-	definition.action_space = std::move(p_action);
-	Status status = r_policy.init(definition);
+	Status status = r_policy.init(definition(std::move(p_observation), std::move(p_action)));
 	INFO(status.get_message());
 	REQUIRE(status.is_ok());
-}
-
-Space box(int32_t p_size) {
-	return Space(BoxSpace{ std::vector<float>(p_size, -1.0f), std::vector<float>(p_size, 1.0f), { p_size } });
 }
 
 Point think(OnnxPolicy &r_policy, const Point &p_observation, const Space &p_action_space) {
@@ -80,13 +74,20 @@ Point think(OnnxPolicy &r_policy, const Point &p_observation, const Space &p_act
 	return action;
 }
 
+void require_close(const std::vector<float> &p_values, const std::vector<float> &p_expected, double p_margin) {
+	REQUIRE(p_values.size() == p_expected.size());
+	for (size_t i = 0; i < p_values.size(); ++i) {
+		REQUIRE(p_values[i] == Catch::Approx(p_expected[i]).margin(p_margin));
+	}
+}
+
 } // namespace
 
 TEST_CASE("an exported PPO policy with a Discrete action matches Python", "[inference]") {
 	const Expected expected = read_expected("schola_ppo_discrete");
 	OnnxPolicy policy;
 	const Space action_space(DiscreteSpace{ 3 });
-	load_and_init(policy, "schola_ppo_discrete", box(4), action_space);
+	load_and_init(policy, "schola_ppo_discrete", box(4, 1.0f), action_space);
 
 	Point action = think(policy, Point(BoxPoint{ expected.observation }), action_space);
 	REQUIRE(action.get_if<DiscretePoint>()->value == static_cast<int32_t>(expected.action[0]));
@@ -95,23 +96,19 @@ TEST_CASE("an exported PPO policy with a Discrete action matches Python", "[infe
 TEST_CASE("an exported PPO policy with a Box action matches Python", "[inference]") {
 	const Expected expected = read_expected("schola_ppo_box");
 	OnnxPolicy policy;
-	const Space action_space = box(2);
-	load_and_init(policy, "schola_ppo_box", box(3), action_space);
+	const Space action_space = box(2, 1.0f);
+	load_and_init(policy, "schola_ppo_box", box(3, 1.0f), action_space);
 
 	Point action = think(policy, Point(BoxPoint{ expected.observation }), action_space);
-	const std::vector<float> &values = action.get_if<BoxPoint>()->values;
-	REQUIRE(values.size() == expected.action.size());
-	for (size_t i = 0; i < values.size(); ++i) {
-		REQUIRE(values[i] == Catch::Approx(expected.action[i]).margin(1e-6));
-	}
+	require_close(action.get_if<BoxPoint>()->values, expected.action, 1e-6);
 }
 
 TEST_CASE("an exported RLlib LSTM policy matches Python across steps", "[inference]") {
 	const std::vector<Expected> steps = read_expected_steps("schola_rllib_lstm");
 	REQUIRE(steps.size() == 6);
 	OnnxPolicy policy;
-	const Space action_space = box(2);
-	load_and_init(policy, "schola_rllib_lstm", box(4), action_space);
+	const Space action_space = box(2, 1.0f);
+	load_and_init(policy, "schola_rllib_lstm", box(4, 1.0f), action_space);
 	REQUIRE(policy.is_recurrent());
 
 	std::unique_ptr<PolicyState> state;
@@ -121,11 +118,7 @@ TEST_CASE("an exported RLlib LSTM policy matches Python across steps", "[inferen
 		Status status = policy.think(Point(BoxPoint{ p_step.observation }), *state, action);
 		INFO(status.get_message());
 		REQUIRE(status.is_ok());
-		const std::vector<float> &values = action.get_if<BoxPoint>()->values;
-		REQUIRE(values.size() == p_step.action.size());
-		for (size_t i = 0; i < values.size(); ++i) {
-			REQUIRE(values[i] == Catch::Approx(p_step.action[i]).margin(1e-5));
-		}
+		require_close(action.get_if<BoxPoint>()->values, p_step.action, 1e-5);
 	};
 
 	for (const Expected &step : steps) {
@@ -139,8 +132,8 @@ TEST_CASE("an exported policy with a state sequence uses the length from its met
 	const std::vector<Expected> steps = read_expected_steps("schola_memory_seq");
 	REQUIRE(steps.size() == 6);
 	OnnxPolicy policy;
-	const Space action_space = box(2);
-	load_and_init(policy, "schola_memory_seq", box(4), action_space);
+	const Space action_space = box(2, 1.0f);
+	load_and_init(policy, "schola_memory_seq", box(4, 1.0f), action_space);
 
 	std::unique_ptr<PolicyState> state;
 	REQUIRE(policy.create_initial_state(state).is_ok());
@@ -150,11 +143,7 @@ TEST_CASE("an exported policy with a state sequence uses the length from its met
 		Status status = policy.think(Point(BoxPoint{ step.observation }), *state, action);
 		INFO(status.get_message());
 		REQUIRE(status.is_ok());
-		const std::vector<float> &values = action.get_if<BoxPoint>()->values;
-		REQUIRE(values.size() == step.action.size());
-		for (size_t i = 0; i < values.size(); ++i) {
-			REQUIRE(values[i] == Catch::Approx(step.action[i]).margin(1e-5));
-		}
+		require_close(action.get_if<BoxPoint>()->values, step.action, 1e-5);
 	}
 }
 
@@ -162,7 +151,7 @@ TEST_CASE("an exported PPO policy with a Dict observation matches Python", "[inf
 	const Expected expected = read_expected("schola_ppo_dict");
 	OnnxPolicy policy;
 	const Space action_space(MultiDiscreteSpace{ { 3, 2 } });
-	load_and_init(policy, "schola_ppo_dict", Space(DictSpace{ { { "position", box(2) }, { "target", box(2) } } }), action_space);
+	load_and_init(policy, "schola_ppo_dict", Space(DictSpace{ { { "position", box(2, 1.0f) }, { "target", box(2, 1.0f) } } }), action_space);
 
 	DictPoint observation{ {
 			{ "position", Point(BoxPoint{ { expected.observation[0], expected.observation[1] } }) },
@@ -175,8 +164,8 @@ TEST_CASE("an exported PPO policy with a Dict observation matches Python", "[inf
 TEST_CASE("an exported PPO policy for the RaceTrack car's component spaces matches Python", "[inference]") {
 	const Expected expected = read_expected("schola_ppo_race_car");
 	OnnxPolicy policy;
-	const Space action_space(DictSpace{ { { "00000000:Controls", box(2) } } });
-	load_and_init(policy, "schola_ppo_race_car", Space(DictSpace{ { { "00000000:Track", box(6) }, { "00000001:Velocity", box(3) }, { "00000002:Rays", box(75) }, { "00000003:RoadAhead", box(3) } } }), action_space);
+	const Space action_space(DictSpace{ { { "00000000:Controls", box(2, 1.0f) } } });
+	load_and_init(policy, "schola_ppo_race_car", Space(DictSpace{ { { "00000000:Track", box(6, 1.0f) }, { "00000001:Velocity", box(3, 1.0f) }, { "00000002:Rays", box(75, 1.0f) }, { "00000003:RoadAhead", box(3, 1.0f) } } }), action_space);
 
 	const auto track_end = expected.observation.begin() + 6;
 	const auto velocity_end = track_end + 3;
@@ -190,11 +179,7 @@ TEST_CASE("an exported PPO policy for the RaceTrack car's component spaces match
 	Point action = think(policy, Point(observation), action_space);
 	const Point *controls = action.get_if<DictPoint>()->find("00000000:Controls");
 	REQUIRE(controls != nullptr);
-	const std::vector<float> &values = controls->get_if<BoxPoint>()->values;
-	REQUIRE(values.size() == expected.action.size());
-	for (size_t i = 0; i < values.size(); ++i) {
-		REQUIRE(values[i] == Catch::Approx(expected.action[i]).margin(1e-6));
-	}
+	require_close(controls->get_if<BoxPoint>()->values, expected.action, 1e-6);
 }
 
 TEST_CASE("an exported PPO policy for the camera example's component spaces matches Python", "[inference]") {
@@ -208,9 +193,5 @@ TEST_CASE("an exported PPO policy for the camera example's component spaces matc
 	Point action = think(policy, Point(DictPoint{ { { "00000000:Camera", Point(BoxPoint{ expected.observation }) } } }), action_space);
 	const Point *rotation = action.get_if<DictPoint>()->find("00000000:Rotation");
 	REQUIRE(rotation != nullptr);
-	const std::vector<float> &values = rotation->get_if<BoxPoint>()->values;
-	REQUIRE(values.size() == expected.action.size());
-	for (size_t i = 0; i < values.size(); ++i) {
-		REQUIRE(values[i] == Catch::Approx(expected.action[i]).margin(1e-6));
-	}
+	require_close(rotation->get_if<BoxPoint>()->values, expected.action, 1e-6);
 }

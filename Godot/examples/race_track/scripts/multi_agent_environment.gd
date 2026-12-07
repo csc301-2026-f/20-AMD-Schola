@@ -62,11 +62,9 @@ func _retire(racer: RaceTrackAgent, episode_step: int) -> void:
 
 func _set_racing(racer: RaceTrackAgent, value: bool) -> void:
 	racing[racer] = value
-	racer.car.visible = value
+	RaceTrackPath.set_solid(racer.car, value)
 	racer.car.freeze = not value
 	racer.car.set_physics_process(value)
-	racer.car.collision_layer = 1 if value else 0
-	racer.car.collision_mask = 1 if value else 0
 
 
 func _show(racer: RaceTrackAgent) -> void:

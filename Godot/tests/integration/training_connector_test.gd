@@ -116,6 +116,17 @@ func _assert_ok(result: Dictionary) -> void:
 	assert_bool(result.ok).override_failure_message(result.message).is_true()
 
 
+# Asks the OS for a free localhost port, as free_port() does in the native
+# transport tests. A random port can already be taken: on Windows the 49152-65535
+# range is also handed out to outgoing connections.
+func _free_port() -> int:
+	var server := TCPServer.new()
+	assert_int(server.listen(0, "127.0.0.1")).is_equal(OK)
+	var port := server.get_local_port()
+	server.stop()
+	return port
+
+
 # --- HostTrainingBackend -------------------------------------------------------
 
 
@@ -246,7 +257,7 @@ func test_connector_gives_up_and_reports_when_python_never_connects() -> void:
 	var root := _scene_root()
 	_add_environment(root)
 	var connector: Node = ClassDB.instantiate("ScholaTrainingConnector")
-	connector.port = 50000 + randi() % 10000
+	connector.port = _free_port()
 	connector.start_timeout_sec = 0.2
 	var errors: Array[String] = []
 	connector.training_finished.connect(func(error: String) -> void: errors.append(error))
@@ -270,7 +281,7 @@ func test_connector_waits_for_python_to_come_back_after_a_session_closes() -> vo
 	var root := _scene_root()
 	_add_two_agent_environment(root)
 	var connector: Node = ClassDB.instantiate("ScholaTrainingConnector")
-	var port := 50000 + randi() % 10000
+	var port := _free_port()
 	connector.port = port
 	# Python's second session can take seconds to arrive. The port is closed
 	# for a moment between sessions, so its first try is refused and gRPC
