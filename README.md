@@ -4,7 +4,8 @@ Schola for Godot brings AMD's reinforcement learning (RL) toolkit to Godot 4.7. 
 
 **The problem:** to train agents in a game engine through RL, developers must connect the game to Python RL libraries, keep both sides in sync at every step, and run the learned policy in the game, where Python is not available.
 
-**Jump to:** <!-- [Demo video](#demo-video) · -->
+**Jump to:**
+[Demo video](#demo-video) ·
 [Access and installation](#access-and-installation) ·
 [Where to start](#where-to-start) ·
 [Non-Functional Requirements](#non-functional-requirements) ·
@@ -40,15 +41,11 @@ New to reinforcement learning? Read the [glossary](#glossary) first.
 - **No Python in your game:** export the trained model as an ONNX file (a standard model format) and run it directly in Godot.
 - **Editor tools:** Inspector warnings and a Schola dock catch setup problems early, and an episode monitor shows rewards and episode endings.
 
-<!--
 ## Demo video
 
-[Watch the demo](<VIDEO_LINK>)
+[Watch the demo on YouTube](https://youtu.be/NELBHYOX2II).
 
-Permission: Athena sample
-- Partner: Alexander Cann, <DATE>, by email reply.
-- "I agree", <FULL_NAME>, <DATE>.
--->
+**Permission:** Teaching team only.
 
 ## Access and installation
 
